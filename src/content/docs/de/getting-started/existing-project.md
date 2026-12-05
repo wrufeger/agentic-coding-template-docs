@@ -3,7 +3,7 @@ title: Bestehendes Projekt
 description: Ein Projekt mit eigener Doku oder eigenem KI-Setup mit act-adopt übernehmen.
 sidebar:
   order: 2
-sourceHash: c5800dc039f5783744318becf88788bfddd0d095697f18872691e20945e077db
+sourceHash: 49fb381a1d48aa342b5cb34ad5f5dfcd36eff04bfa59497e13ff7289f9a4d055
 ---
 
 Ein Projekt, das schon Doku, eine `CLAUDE.md` oder ein älteres KI-Setup hat, läuft über `act-adopt`, nicht allein
@@ -134,5 +134,5 @@ auf `confirm` (jede Nachricht wird gezeigt und erst nach deinem Ja gesendet); `l
 
 Lehnst du den Umbau ab, brich nach der Sichtung ab und führe `python .act/scripts/init.py --target <dir>` aus. Es
 überschreibt nie eine Datei, ergänzt `.act/` und alles, was fehlt, und lässt eine bestehende `CLAUDE.md`
-unverändert, der dann noch der Import der Regeln fehlt. Aus einem Projekt gestartet, übernimmt es dessen eigene
+unverändert, der dann noch der Import der Regeln fehlt. Es schreibt die `README.md` des Gerüsts nur, wenn das Wurzelverzeichnis keine hat (`adopt.py --apply` ebenso). Aus einem Projekt gestartet, übernimmt es dessen eigene
 Skills, Regeln, Ausnahmen, Overrides, Topics und Agents, sofern `--carry` nicht weniger nennt.

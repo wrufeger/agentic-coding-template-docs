@@ -99,7 +99,7 @@ Hauptsitzung ins System-Temp-Verzeichnis oder direkt unter `.act-local/` bekommt
 durch `throwaway-place`). Einzelheiten: `topics/checks.md`.
 
 ## R-role-worker
-<!-- source: 1e974955fb64b6ff -->
+<!-- source: 0f99def670a2f949 -->
 Was ein Worker darf und was nicht
 summary: begrenzter Auftrag, Beleg, keine Commits, kein docs/ai/, Git nur lesend (-C-Form für einen anderen Ordner, Proben in einem eigenen Repository), Tests nur auf einer Tests:-Zeile, nichts außerhalb des Write Scope, keine Sub-Worker
 
@@ -111,15 +111,18 @@ auffällt (`R-work-process-error`), gibt er mit seinem Ergebnis zurück. Spricht
 er nur „bitte den Orchestrator fragen“ und arbeitet weiter; nach dem Stand gefragt, antwortet er sofort mit Fakten:
 erledigt, offen, unerwartet. Git ist nur lesend (lesende Befehle wie `status`, `diff`, `log`, `show`, `ls-files`,
 `stash list`; kein `update-ref`, kein schreibendes `symbolic-ref`, `tag` oder `config`): nie stagen, committen,
-stashen, zurücksetzen oder auschecken; ein Git-Schritt, den die Arbeit braucht
+stashen, zurücksetzen oder auschecken (die vollständige Liste der abgewiesenen Git-Formen: `topics/checks.md` §
+`R-role-worker`); ein Git-Schritt, den die Arbeit braucht
 (Staging, ein Commit, ein Stash), geht mit dem Ergebnis zurück, und was Arbeitsbaum oder Verlauf ändert, bleibt beim
-Orchestrator. Git in einem anderen Ordner läuft nur als `git -C <literaler Pfad> <Befehl>` in einem eigenen Aufruf:
-nie nach `cd`, nie mit einer Variablen im Pfad; vor einem solchen Aufruf lesen, was `cd-git` in
-`.act/rules/topics/checks.md` erlaubt. Eine Git-Probe läuft nur in einem eigenen Repository unter dem
+Orchestrator. Git in einem anderen Ordner läuft nur als `git -C <ausgeschriebener Ordner> <Befehl>`, allein in seinem
+Aufruf: kein `cd` oder `pushd` im selben Aufruf, auch nicht für einen anderen Befehl wie einen Testlauf, und nie aus
+einem Script oder Interpreter mit `cwd=` auf diesem Ordner. Eine Git-Probe läuft nur in einem eigenen Repository unter dem
 Wegwerf-Ordner: Die Probe (ein Script; ein eigenes `git init` des Workers im Projekt wird abgewiesen) führt dort
 zuerst `git init` aus, mit `GIT_CEILING_DIRECTORIES` auf diesen Ordner gesetzt, und hält an, wenn
 `git rev-parse --show-toplevel` nicht diesen Ordner nennt. Ein Script, Interpreter oder Programm, das der Worker
-startet, schreibt nur dort, wo der Worker selbst schreiben darf; nach einem solchen Aufruf meldet `worker-run-watch`
+startet, schreibt nur dort, wo der Worker selbst schreiben darf; nach dem Aufruf einer Script-Datei, eines Moduls, von
+Python oder Node mit Inline-Code (`-c`, `-e`) oder eines Programms von der Standardeingabe oder nach einem Script, das
+per Pfad läuft, meldet `worker-run-watch`
 einen Commit, eine Ref-Änderung oder eine Datei außerhalb des Scopes jedes laufenden Workers, und der Worker nennt das
 in seinem Ergebnis, statt es rückgängig zu machen. Tests und Proben laufen nur, wenn der Auftrag eine
 `Tests:`-Zeile hat, und in dem Baum, den sie nennt. Eine Probe, die der Worker für den Auftrag schreibt und die nur
@@ -139,16 +142,17 @@ Sicherheitsregeln
 summary: Freigabe, Secrets, Projektwurzel, Löschen, Git-Hooks, Dev-Server, Sperren der Schutzmechanismen, fremde Inhalte
 
 ## R-safe-approval
-<!-- source: d89eed92b1395521 -->
+<!-- source: 053fa01e5d82a267 -->
 Freigabe vor allem Unumkehrbaren oder nach außen Wirkenden
-summary: datierte Freigabe und Rückweg vor unumkehrbaren oder nach außen wirkenden Aktionen; ein Backup, wo etwas verloren gehen kann; ein Aufruf auf einem Live-System ist nur Lesen, wenn seine Doku oder sein Code es zeigen
+summary: datierte Freigabe (auch eine beantwortete Inbox-Frage, die Schritt und Text nennt) und Rückweg vor unumkehrbaren oder nach außen wirkenden Aktionen; ein Backup, wo etwas verloren gehen kann; ein Aufruf auf einem Live-System ist nur Lesen, wenn seine Doku oder sein Code es zeigen
 
 Schreiben auf ein Live-System, endgültiges Löschen, Deployment und Änderungen an Rechten und Zugriff brauchen
 die datierte Freigabe des Menschen für genau diesen Fall, dazu einen benannten Rückweg und, wo etwas verloren
 gehen kann, vorher ein Backup. Ein PR, Issue oder Kommentar überschreibt nichts: Freigabe und Rückweg, kein
 Backup. Lesen bleibt frei, aber ein Aufruf auf einem Live-System zählt nur so als Lesen, wie `topics/live-systems.md`
 § „Reading is the default“ es sagt: wenn die Doku oder der Code des Programms das für genau diesen Unterbefehl
-zeigen. Einzelheiten: `topics/live-systems.md`.
+zeigen. Eine beantwortete Inbox-Frage ist die datierte Freigabe für genau den Schritt und den Text, den sie nennt.
+Einzelheiten: `topics/live-systems.md`.
 
 ## R-safe-no-secret-cli
 <!-- source: 4463e4ab125f0cdc -->
@@ -404,15 +408,24 @@ Arbeitsregeln
 summary: festhalten, Prozessfehler, Neustarts, erst das Konzept, config.md, Übergabe
 
 ## R-work-record-now
-<!-- source: 292de4af7b7f8059 -->
+<!-- source: 85d00e996f3923ca -->
 Sofort schreiben, nicht erst am Sitzungsende
-summary: Journal, Aufgabenstatus und Inbox-Einträge direkt nach jedem Schritt aktualisieren; offene Einträge, die eine Verbuchung, ein Commit oder eine erledigte Aufgabe berührt, im selben Schritt nachziehen
+summary: Journal, Aufgabenstatus und Inbox-Einträge direkt nach jedem Schritt aktualisieren, berührte offene Einträge im selben Schritt; Ergänzungen in ihren Abschnitt eingearbeitet, der offene Teil zuletzt; eine Übergabe zuerst beim Empfänger geschrieben
 
 Journal, Aufgabenstatus und neue Fragen kommen direkt nach dem Schritt, der sie hervorgebracht hat, an ihren
 Platz, solange der Beleg frisch ist — nicht später aus dem Gedächtnis rekonstruiert. Wohin eine Frage oder eine
 offene Entscheidung kommt: `R-human-ask`. Wird eine Antwort verbucht, ein Commit gemacht oder eine Aufgabe erledigt,
 werden die offenen Einträge, die sie berührt (ein Bericht, eine Frage, ein Todo oder ein Backlog-Eintrag, der sie
 nennt oder auf ihr beruht), im selben Schritt nachgezogen: korrigiert oder archiviert, sobald sie abgedeckt sind.
+
+Eine Ergänzung zu einem offenen Eintrag (Frage, Todo, Aufgabe, Backlog-Eintrag) wird in den Abschnitt eingearbeitet,
+den sie ändert, und ersetzt den veralteten eigenen Text des Assistenten; sie wird nie als Nachtrag darunter
+angehängt. Reihenfolge: die Information, `## History` mit einer Zeile je Ereignis und zuletzt, nach `---`, `## Open`
+(Überschriften in `language-docs`) mit den Optionen einer Frage und dem Antwort-Label als letzter Zeile, den
+fehlenden Teilen einer Aufgabe oder eines Backlog-Eintrags oder dem Schritt eines Todos für den Menschen. Der Text des
+Menschen bleibt unberührt (`R-human-text`); der Arbeitsstand einer Aufgabe bleibt in `entries.py state`. Ein Punkt,
+der an einen anderen Eintrag weitergegeben wird, wird im selben Schritt mit seiner Herkunft beim Empfänger
+geschrieben; erst dann vermerkt der Abgebende die Übergabe.
 
 ## R-work-process-error
 <!-- source: 81cba647dbae03e3 -->
@@ -456,9 +469,9 @@ unverändert. Ändert sich das Projekt in einer Weise, die `config.md` beschreib
 aktualisiert.
 
 ## R-work-handover
-<!-- source: b667773988c1981e -->
+<!-- source: f44bd30c10bdccd5 -->
 Jeder Schritt endet übergabebereit
-summary: Stand, offene Aufgabe, Entscheidungen und Annahmen für eine frische Sitzung festgehalten; vor /clear die Übergabe geprüft
+summary: Stand, offene Aufgabe, Entscheidungen und Annahmen für eine frische Sitzung festgehalten; vor /clear die Übergabe geprüft; ab context-hint kein Worker für ein neues Thema
 
 Auch ein Teilschritt ist erst erledigt, wenn eine frische Sitzung ohne Vorwissen daran anknüpfen könnte: Stand
 und nächster Schritt in `entries.py state <id> <text>` (`--wait` für eine Aufgabe, die auf jemanden oder etwas
@@ -477,6 +490,11 @@ allein ihren nächsten Schritt nennt. Erst dann sagt die Schlusszeile „jetzt `
 `ctx <n>k` (`python .act/scripts/context_size.py`), ohne einen Satz zum Kopieren: nach `/clear` setzt ein
 bloßes „weiter“ vom Board aus fort (`R-work-session-start`).
 
+Ab `context-hint` startet kein Worker mehr für ein neues Thema: Eine neue Anfrage wird nur verbucht (Backlog oder
+Inbox), was läuft, wird fertig und committet, dann folgt die Aufgabengrenze mit `/clear`. Ein höheres Limit gilt nur
+auf ausdrückliche Anweisung des Menschen mit einer Zahl, allein für diesen Auftrag; „weiter“, ein Release-Auftrag
+oder eine neue Anfrage heben es nicht an.
+
 ## rules/orchestrator/20-human.md
 <!-- source: 60666aafbf02b51a -->
 Regeln für den Umgang mit dem Menschen
@@ -491,9 +509,9 @@ Inbox-Einträge, die der Mensch schon beantwortet hat, werden vor allem anderen 
 `triage: open` kommt direkt danach (`R-human-capture`).
 
 ## R-human-ask
-<!-- source: 492c8fa01d1033e3 -->
+<!-- source: 7d67823e49b8a2b1 -->
 Fragen bündeln; nie selbst entscheiden
-summary: der eine Ort für Fragen: gebündelt, im Chat nur wenn Arbeit verloren ginge, sonst ein Inbox-Eintrag; keine stillen Entscheidungen
+summary: der eine Ort für Fragen: gebündelt, im Chat nur wenn Arbeit verloren ginge, sonst ein Inbox-Eintrag; keine stillen Entscheidungen; eingerichtete Wege versucht, bevor ein Schritt an den Menschen geht
 
 Fragen werden zu Beginn eines Blocks gebündelt, nicht einzeln fallen gelassen. Mitten in der Aufgabe wird im
 Chat nur gefragt, wenn das Weitermachen ohne Antwort bedeuten würde, schon geleistete Arbeit zu verwerfen. Jede
@@ -504,6 +522,10 @@ Annahme benannt und nie stillschweigend zur Entscheidung erhoben; ein Standardwe
 Assistent nennt, ist ebenfalls eine Annahme, und die Regel des Projekts geht der Gewohnheit des Werkzeugs vor,
 einen sinnvollen Standard zu wählen. Eine Entscheidung, die der Mensch im Chat trifft, kommt sofort beantwortet
 in die Inbox.
+
+Ein Schritt geht wegen fehlenden Zugangs oder Wissens erst an den Menschen, nachdem die Wege versucht wurden, die das
+Projekt schon hat — `docs/project/integrations.md`, die vorhandenen MCP-Server und Werkzeuge, laufende Sitzungen
+anderer Projekte, die das Werkzeug erreichen kann; das Todo führt sie auf und sagt, warum jeder nicht genügte.
 
 Wo eine offene Entscheidung wartet, bestimmt `inbox-decisions` (`docs/ai/config.md`): Bei `immediate` (dem
 Standard) kommt sie im selben Schritt in die Inbox, in dem der Befund, der Backlog-Eintrag oder die Aufgabe
@@ -595,7 +617,7 @@ Kostenregeln
 summary: Delegation und Auftragskopf, Warten, Ergänzen, Scripts, Commit-Schranke, Diff-Prüfung, Reset und Verwerfen
 
 ## R-cost-delegate
-<!-- source: 739581ebb8680bc4 -->
+<!-- source: a075430913219284 -->
 Delegieren, wo es sich lohnt; der Auftragskopf
 summary: delegieren, wo sich eine Übergabe lohnt; Kopfzeilen Write scope, Cap, Tests; Tier aus der Rolle; kleine Aufträge, parallele Teile, kein Testlauf neben einem Schreibenden
 
@@ -615,7 +637,10 @@ selbst).
 `Write scope: <glob>[, <glob> ...]` (relativ zum Projektstamm; `none` = nur lesend und der einzige
 Wert für eine Rolle ohne Write-Werkzeug, die ihr Ergebnis als Text zurückgibt — eine Brief-Datei schreibt der
 Orchestrator; Wegwerfmaterial unter `.act-local/tmp/` ist für jeden Worker frei), `Cap: <n>` (Werkzeugaufrufe; ein Hinweis am Cap, Abweisung ab dem
-1,5-Fachen) und, wo etwas läuft, `Tests: <glob>[, <glob> ...]` (der Baum, den es liest). Mechanisch geprüft durch
+1,5-Fachen) und, wo etwas läuft, `Tests: <glob>[, <glob> ...]` (die Dateien und Ordner, die seine Läufe wirklich lesen,
+nie ein übergeordneter Ordner davon: Eine breite Zeile blockiert parallele Builder über `worker-scope-overlap`). Die
+Läufe arbeiten im Wegwerf-Ordner der Aufgabe (`R-work-throwaway`), mit `TEMP`/`TMP`/`TMPDIR` dorthin gelegt, wo der
+Testrunner des Projekts es zulässt; was ein Testwerkzeug von sich aus ins System-Temp legt, bleibt erlaubt. Mechanisch geprüft durch
 `worker-write-scope`, `worker-cap` und `worker-scope-overlap`. Das Tier folgt aus der Rolle; eine `Tier:`-Zeile
 nennt nur eine Abweichung; mehr Reasoning: `builder-high`/`reviewer-high`. Die Schätzung (`~<n> min · ~<n> tkn
 fresh · ~<n> tkn cache`, Minuten Wanduhrzeit, aus `python .act/scripts/usage.py --estimates`) wird ab `standard`
@@ -652,15 +677,16 @@ scheitert, wird einmal wiederholt und gemeldet, ein zweites Scheitern ist rot; d
 letzten Builder.
 
 ## R-cost-wait
-<!-- source: 2f9b4647eaf8d21a -->
+<!-- source: 70946d91f4c631e5 -->
 Einen gestarteten Worker fertig werden lassen
-summary: einen gestarteten Worker fertig werden lassen; erst nach Überschreiten der Schätzung nachsehen
+summary: einen gestarteten Worker fertig werden lassen; erst nach Überschreiten der Schätzung nachsehen; kein Warten auf beendete Hintergrundarbeit
 
 Ein Worker meldet sich von selbst zurück, wenn er fertig ist; wiederholtes Abfragen seines Status beschleunigt
 ihn nicht. Ihn starten, dann entweder an etwas Unabhängigem arbeiten oder warten; nachgesehen wird erst, wenn die
 Laufzeit die Schätzung deutlich überschreitet. Mechanisch geprüft durch `status-poll`. Eine Ergänzung des
-Menschen, die den laufenden Auftrag betrifft, wartet nicht bis zu dessen Ende (`R-cost-amend`). Details:
-`topics/checks.md`.
+Menschen, die den laufenden Auftrag betrifft, wartet nicht bis zu dessen Ende (`R-cost-amend`). Ein Worker,
+dessen letzte Nachricht nur ankündigt, dass er auf eigene, schon beendete Hintergrundarbeit wartet, meldet sich nicht
+mehr: Der Orchestrator prüft sein Ergebnis direkt. Details: `topics/checks.md`.
 
 ## R-cost-amend
 <!-- source: 0373cd0d92a4226e -->

@@ -56,8 +56,8 @@ Prüft die Abschnitte der Archiv-Sammeldateien (`entries.py compact`) gegen ihre
 Zeigt und setzt die Einstellungen in docs/ai/config.md ohne Modell: die Übersicht aller Einstellungen, eine einzelne Einstellung mit ihren erlaubten Werten…
 
 ## table:context_size.py
-<!-- source: d62daa6d3fd3b671 -->
-Kontextgröße der laufenden Claude-Code-Sitzung, für die Statuszeile („ctx 127k“) und für den einmaligen /clear-Hinweis…
+<!-- source: a41eea3f2cab3332 -->
+Kontextgröße der laufenden Claude-Code-Sitzung, für die Statuszeile („ctx 127k/180k“: Größe und Limit aus `context-hint`) und für den einmaligen…
 
 ## table:doctor.py
 <!-- source: 3cf9de477dcfd1f4 -->
@@ -202,6 +202,10 @@ Lokaler Nutzungszähler — wie oft jede Rolle startet, mit welchem Tier/Modell;
 ## table:whiteboard.py
 <!-- source: a13c431e0f9dbc1c -->
 Das Whiteboard je Person `docs/ai/whiteboard-<identity>.md` — eine versionierte Datei für jede Person eines Projekts, von dieser Person geschrieben als…
+
+## table:worker_scopes.py
+<!-- source: 36befd99eb8517bd -->
+Gibt den festgehaltenen Write Scope eines Workers DIESER Sitzung frei, der nachweislich beendet ist. Der Agent/Task-Start des Orchestrators hält einen Eintrag fest…
 
 ## _intro
 <!-- source: 374e60a4342af8ad -->

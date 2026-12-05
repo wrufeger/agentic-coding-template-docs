@@ -3,7 +3,7 @@ title: Neues Projekt
 description: Ein neues Projekt aus dem Template einrichten, mit dem Assistenten oder von Hand.
 sidebar:
   order: 1
-sourceHash: 13b3efb3367ecf536398dd2f174121bd66d6b2dea9503e700984111a69c15f56
+sourceHash: e8c89aa262f4dffa0c00482838d95abe02e39d0c609e7363e0a150f7b23e4d50
 ---
 
 ## Das Template holen
@@ -95,7 +95,7 @@ Zehn feste Schritte, jeder ausgegeben als `[n/10]`:
    `.github/` (Beitragshinweise, Sicherheit, Verhaltenskodex, Barrierefreiheit, Vorlagen für Issues und Pull Requests),
    und fragt, ob seine LICENSE bleibt. Im Klon wie mit `--target` legt es dann das eigene `CHANGELOG.md` des Projekts mit
    einem leeren Abschnitt `## [Unreleased]` an, außer `changelog` in § Formats steht auf `release-notes-only` oder `off`
-   oder das Projekt führt schon ein Changelog unter anderem Namen; eine vorhandene Datei wird nie überschrieben.
+   oder das Projekt führt schon ein Changelog unter anderem Namen; eine vorhandene Datei wird nie überschrieben. Mit `--target` schreibt es außerdem die `README.md` des Gerüsts, wenn das Wurzelverzeichnis keine hat (gleich welcher Name oder welche Schreibweise); eine vorhandene bleibt. Aus einem Template-Checkout gestartet, warnt `--target` vor nicht committeten Änderungen unter dessen `.act/`.
 9. Schreibt `.act-lock.json` (die festgehaltene Quelle und Version des Templates) und `.act/MANIFEST.json`.
 10. Macht den ersten Commit. Er nimmt nur die Pfade mit, die dieser Lauf geschrieben hat; anderes, das im Ziel schon gestaged ist, bleibt gestaged und wird in der Ausgabe genannt. Ein Pfad, den die `.gitignore` des Ziels ignoriert (eine Allowlist wie `*`, `!docs/`), bleibt aus dem Commit heraus, der ihn nennt; eine ignorierte `CHANGELOG.md` wird nicht angelegt.
 

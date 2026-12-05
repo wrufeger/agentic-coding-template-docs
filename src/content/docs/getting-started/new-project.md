@@ -91,7 +91,7 @@ Ten fixed steps, each printed as `[n/10]`:
    (contributing, security, code of conduct, accessibility, issue and pull request templates), and asks whether to keep
    its LICENSE. In place and with `--target` alike it then creates the project's own `CHANGELOG.md` with an empty
    `## [Unreleased]` section, unless `changelog` in § Formats is `release-notes-only` or `off` or the project already
-   keeps a changelog under another name; an existing file is never overwritten.
+   keeps a changelog under another name; an existing file is never overwritten. With `--target` it also writes the scaffold `README.md` when the root has none (any name or case); an existing one stays. Run from a template checkout, `--target` warns about uncommitted changes under that checkout's `.act/`.
 9. Writes `.act-lock.json` (the recorded template source and version) and `.act/MANIFEST.json`.
 10. Makes the first commit. It takes only the paths this run wrote; anything else already staged in the target stays staged and is named in the output. A path the target's `.gitignore` ignores (an allowlist such as `*`, `!docs/`) stays out of the commit, which names it; an ignored `CHANGELOG.md` is not created.
 

@@ -24,8 +24,9 @@ scripts. It works in a new project and in one that already exists.
   as typed slash commands. A hook answers `/act-info` and `/act-version` itself, without a model turn;
   `/act-version` prints three lines, `--all` the full list of releases. See the [skills reference](/agentic-coding-template-docs/reference/skills/).
 - **Text in your format.** The commit message, the changelog, the release notes and the README follow a format you
-  can pick or replace per project (`act-commit` and `act-release` read it, `act-export-settings --with-formats`
-  carries it to another project), and optional working methods such as test-first add rules for how the assistant
+  can pick or replace per project (the commit format is read by `act-commit` and `act-pr`, the changelog and release notes formats by `act-release`,
+  the README format by `init`, `act-setup` and `act-audit-docs`; `act-export-settings --with-formats` carries the
+  files under `docs/project/formats/` to another project, not the format rows), and optional working methods such as test-first add rules for how the assistant
   works. See [Formats](/agentic-coding-template-docs/reference/configuration/#formats) and
   [Scope](/agentic-coding-template-docs/reference/configuration/#scope).
 
@@ -60,8 +61,8 @@ Around them sit the small files each tool reads (`CLAUDE.md`, `AGENTS.md`, `.cla
 | Tool | Reads | What it gets |
 | :--- | :--- | :--- |
 | Claude Code | `CLAUDE.md`, `.claude/` | Everything: rules by import, skills by name, sub-agent roles with a model and effort tier, hooks, a status line, the board at session start. |
-| Codex, GitHub Copilot, Cursor | `AGENTS.md`, `.agents/skills/`; Copilot also `.github/agents/` | Rules and skills as instructions. Codex and Cursor have no hooks, so nothing is enforced mechanically there. In a project that has `claude-code` in `tools`, GitHub Copilot runs the Claude Code hooks too, since v2.7.0 also on Windows (in PowerShell); with only `copilot` in `tools` there are no hooks yet, and edits through Copilot's `apply_patch` are not checked. With `copilot` in `tools`, Copilot also gets the roles as files under `.github/agents/`; Codex and Cursor have no sub-agent roles. |
-| Gemini CLI | `GEMINI.md`, `.agents/skills/` | The skills. A project has no `GEMINI.md` yet, so point Gemini CLI at `AGENTS.md` in its settings. |
+| Codex, GitHub Copilot, Cursor | `AGENTS.md`, `.agents/skills/`; Copilot also `.github/agents/` | Rules and skills as instructions. Codex and Cursor have no hooks, so nothing is enforced mechanically there. In a project that has `claude-code` in `tools`, GitHub Copilot runs the Claude Code hooks too, since v2.7.0 also on Windows (in PowerShell); with only `copilot` in `tools` the template's hooks come as `.github/hooks/act.json`, and edits through Copilot's `apply_patch` are not checked. With `copilot` in `tools`, Copilot also gets the roles as files under `.github/agents/`; Codex and Cursor have no sub-agent roles. |
+| Gemini CLI | `GEMINI.md`, `.agents/skills/` | The skills; `GEMINI.md` is the bridge, written while `gemini` is in `tools`. |
 | Any other assistant | none | Tell it to read `docs/ai/local/rules.md`. Every skill is a plain `SKILL.md`. |
 
 The tools in use are the `tools` key in `docs/ai/config.md`, default `claude-code`. Every project gets

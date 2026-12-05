@@ -124,5 +124,5 @@ With a `language-docs` other than English, `act-adopt` translates the scaffold i
 
 If you decline the rebuild, stop after the sight and run `python .act/scripts/init.py --target <dir>`. It never
 overwrites a file, adds `.act/` and whatever is missing, and leaves an existing `CLAUDE.md` as it is, which
-then still lacks the import of the rules. Run from a project, it takes over that project's own skills, rules,
+then still lacks the import of the rules. It writes the scaffold `README.md` only when the root has none (`adopt.py --apply` does the same). Run from a project, it takes over that project's own skills, rules,
 exceptions, overrides, topics and agents unless `--carry` names fewer.

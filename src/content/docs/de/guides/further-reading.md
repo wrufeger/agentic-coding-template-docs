@@ -3,7 +3,7 @@ title: Weitere Quellen
 description: "Geprüfte Links zu Agentic Coding: Hintergrund, Einstieg, Werkzeuge, Standards, News und Grenzen, je mit Einschätzung und Prüfdatum."
 sidebar:
   order: 7
-sourceHash: 71ece6b73ff5aa401cea3090f199b2e78d6d0676d5ec7e95110c082372ce37b2
+sourceHash: 8cc8cb79b5a148268db5fed5122377f2d071977f8d5af1e8cefa7e295f2711a7
 ---
 
 Quellen außerhalb des Templates, die bei der Arbeit mit Coding-Agenten helfen: was der Ansatz ist, wie man einsteigt, auf welchen Werkzeugen und Standards er aufbaut, wo es Neues gibt und wo seine Grenzen liegen. Jeder Eintrag sagt in eigenen Worten, was du dort findest, für wen es passt und wo es schwach ist, danach die Sprache der Quelle und das Datum, an dem der Link zuletzt geprüft wurde. Das Template ist mit keiner dieser Quellen verbunden.
@@ -26,7 +26,7 @@ Hast du einen Assistenten bisher nur im Chat befragt, fang mit den ersten beiden
 - [Claude Code quickstart](https://code.claude.com/docs/en/quickstart): Installieren, anmelden, erste Fragen zu einer Codebasis, eine erste Änderung und Git, Schritt für Schritt. Für die erste Stunde mit Claude Code; braucht einen bezahlten Claude-Plan oder ein API-Konto. *Englisch, geprüft 2026-11-01*
 - [Best practices for Claude Code](https://code.claude.com/docs/en/best-practices): Die Empfehlungen des Herstellers: dem Assistenten eine Prüfung geben, die er selbst ausführen kann, genaue Prompts schreiben, `CLAUDE.md` kurz halten und Regeln ohne Ausnahme mechanisch durchsetzen. Vieles am Template beruht auf denselben Gedanken; die Seite hängt an den Funktionen von Claude Code. *Englisch, geprüft 2026-11-01*
 - [Best practices for using GitHub Copilot](https://docs.github.com/en/copilot/get-started/best-practices): Kurze offizielle Seite zu Stärken und Schwächen von Copilot, zur Wahl des passenden Copilot-Werkzeugs, zu Prompts und zum Prüfen der Ergebnisse. Gute Orientierung für Copilot-Nutzer; allgemein, mit wenig zur Arbeit mit Agenten. *Englisch, geprüft 2026-11-01*
-- [Cursor quickstart](https://cursor.com/docs/get-started/quickstart): Von der Installation bis zur ersten geprüften Änderung: anmelden, den Agenten die Codebasis erklären lassen, eine kleine Änderung machen. Knapper Einstieg für Cursor-Nutzer; Herstellermaterial ohne Hintergrund. *Englisch, geprüft 2026-11-01*
+- [Grok Build quickstart](https://docs.grok.com/build/agents-window/get-started/quickstart) (früher Cursor): Von der Installation bis zur ersten geprüften Änderung: anmelden, den Agenten die Codebasis erklären lassen, eine kleine Änderung machen, den Diff prüfen, für größere Änderungen den Plan Mode nutzen. Knapper Einstieg für Cursor-Nutzer, deren Editor jetzt Grok Build heißt; Herstellermaterial ohne Hintergrund. *Englisch, geprüft 2026-12-05*
 - [KI-Chat: Agentic Coding](https://www.zdv.uni-mainz.de/ki-chat-agentic-coding/) (Zentrum für Datenverarbeitung der Universität Mainz): Kurze Einführung mit Best Practices: klares Ziel, Plan vor dem Handeln, durchgehend Versionskontrolle. Leicht lesbar für Einsteiger; knapp, allgemein und an den KI-Dienst der Universität gebunden. *Deutsch, geprüft 2026-11-01*
 
 ## Werkzeuge und ihre Dokumentation
@@ -35,7 +35,7 @@ Welche davon das Template unterstützt und was jedes bekommt, steht unter [Unter
 
 - [Claude Code](https://code.claude.com/docs/en/overview): Der Coding-Agent von Anthropic für Terminal, IDE, Desktop und Browser; die Dokumentation behandelt Einrichtung, Einstellungen, Hooks, Skills und Sub-Agenten. Das Werkzeug, das das Template am vollständigsten unterstützt; braucht einen bezahlten Claude-Plan oder ein API-Konto. *Englisch, geprüft 2026-11-01*
 - [GitHub Copilot](https://docs.github.com/en/copilot): Dokumentation zu Copilot im Editor, auf GitHub.com und als Cloud-Agent, der an Issues und Pull Requests arbeitet. Sehr breit, die Artikelliste ist darum schwer zu überblicken; die Best Practices oben sind der bessere Einstieg. *Englisch, geprüft 2026-11-01*
-- [Cursor](https://cursor.com/docs): Dokumentation des KI-Editors: Agent, Regeln, Skills, MCP-Server, CLI und Cloud-Agenten. Gut gegliedert; das Produkt ändert sich schnell, Anleitungen Dritter passen deshalb oft nicht mehr. *Englisch, geprüft 2026-11-01*
+- [Grok Build](https://docs.grok.com/build) (früher Cursor): Dokumentation des KI-Editors, jetzt die Desktop-App Grok Build: Code verstehen, Features planen und bauen, Fehler finden, Änderungen prüfen, anpassen, Abläufe anbinden. Gut gegliedert; das Produkt ändert sich schnell und wurde umbenannt, Anleitungen Dritter passen deshalb oft nicht mehr. *Englisch, geprüft 2026-12-05*
 - [Aider](https://aider.chat/docs/): Pair Programming im Terminal als Open Source, das direkt in einem lokalen Git-Repository mit vielen Modellanbietern arbeitet. Schlank und nachvollziehbar; seit August 2025 kein neues Release, prüfe also, ob es zu deinen Modellen noch passt. *Englisch, geprüft 2026-11-01*
 - [Gemini CLI](https://geminicli.com/docs/): Googles quelloffener Agent für das Terminal; die Dokumentation behandelt Installation, Konfiguration, Tools, Erweiterungen und IDE-Anbindung. Vollständig von der Installation bis zu den Release Notes; auf Gemini-Modelle ausgerichtet. *Englisch, geprüft 2026-11-01*
 - [Codex CLI](https://learn.chatgpt.com/docs/codex/cli): Der Coding-Agent von OpenAI für Terminal und Scripte: Installation, Anmeldung mit einem ChatGPT-Konto und eine erste Aufgabe; der Quellcode liegt auf [GitHub](https://github.com/openai/codex). Die Dokumentation ist auf die ChatGPT-Seite umgezogen, ältere Links darauf landen jetzt auf deren allgemeiner Startseite. *Englisch, geprüft 2026-11-01*
@@ -63,7 +63,7 @@ Roo Code wurde am 15. Mai 2026 eingestellt; ältere Anleitungen nennen es noch. 
 Changelogs veralten am schnellsten, genau deshalb stehen sie hier.
 
 - [Claude Code changelog](https://code.claude.com/docs/en/changelog): Release Notes zu jeder Version, oft mehrere pro Woche. Vollständig und genau; eine Liste der Änderungen, keine Einführung in die Funktionen. *Englisch, geprüft 2026-11-01*
-- [GitHub Changelog: Copilot](https://github.blog/changelog/label/copilot/): Jedes Release und jede Verbesserung von Copilot, oft mehrere am Tag. Vollständig, aber ohne Gewichtung; bei dieser Menge eher zum Nachschlagen als zum Lesen. *Englisch, geprüft 2026-11-01*
+- [GitHub Changelog: Copilot](https://blog.github.com/changelog/?label=copilot): Jedes Release und jede Verbesserung von Copilot, oft mehrere am Tag. Vollständig, aber ohne Gewichtung; bei dieser Menge eher zum Nachschlagen als zum Lesen. *Englisch, geprüft 2026-12-05*
 - [Cursor Changelog](https://cursor.com/changelog): Neue Funktionen mit kurzen Beschreibungen und Bildern. Gut lesbar; im werbenden Ton des Herstellers. *Englisch, geprüft 2026-11-01*
 - [Codex Releases](https://github.com/openai/codex/releases): Release Notes der quelloffenen Codex CLI auf GitHub. Genau, aber knapp, und voller Alpha-Builds. *Englisch, geprüft 2026-11-01*
 - [Latent Space](https://latent.space/): Newsletter und Podcast für Entwickler, die mit KI bauen, mit Interviews und Analysen statt Ankündigungen. Deckt die ganze KI-Branche ab; Coding-Agenten sind nur ein Thema. *Englisch, geprüft 2026-11-01*

@@ -3,14 +3,14 @@ title: Packages
 description: Packages finden, installieren, aktualisieren und entfernen, ein eigenes Package erstellen und es beim allgemeinen Package-Repository einreichen.
 sidebar:
   order: 8
-sourceHash: 094d6891162f8f5059b8eb8050153956402723578eb721b71987f64105e9fdaa
+sourceHash: 7bcd8560374d17f62ab6c7f024ca50a657fcd2820428c4d098b60117a41c2355
 ---
 
 Ein Package ist ein Bündel aus Regeln, Coding-Sätzen, Skills, Rollen, Topics, Scripts und Prüfungen, das von außerhalb des Templates kommt. Es liegt unter `.act-local/packages/<id>/` und ist nur aktiv, solange `.act-lock.json` es verzeichnet; um eines zu nutzen, bearbeitest du also nie `.act/`. Diese Anleitung hat drei Teile: [Packages nutzen](#packages-nutzen), [ein Package erstellen](#ein-package-erstellen) und [es beim allgemeinen Repository einreichen](#beim-allgemeinen-repository-einreichen).
 
 Die für alle veröffentlichten Packages liegen im Repository [act-packages](https://github.com/wrufeger/act-packages), mit einer [Katalogseite](https://wrufeger.github.io/act-packages/). Auch diese Seite listet sie: siehe die [Package-Übersicht](/agentic-coding-template-docs/de/packages/).
 
-Die Package-Schicht (`packages.py`, `/act-packages`) gehört ab v2.7.0 zum Template; ein Projekt mit einer älteren Version bekommt sie mit `act-update`.
+Die Package-Schicht (`packages.py`, `/act-packages`) gehört ab v2.7.0 zum Template; ein Projekt mit einer älteren Version bekommt sie mit `act-update`. Die Teaching-Skills `act-teach` und `act-slides` gehören seit v2.8.0 nicht mehr zum Template, sondern sind das Package [`teach`](/agentic-coding-template-docs/de/packages/teach/) (`/act-packages add teach`); das Update bietet es einem Projekt an, das sie benutzt hat.
 
 ## Packages nutzen
 
@@ -33,7 +33,7 @@ Ein Package mit `RED` ist eines, von dem die Betreuer des Repositorys abraten; d
 
 ### Einstellungen
 
-Ein Package kann Fragen stellen (sein Abschnitt `## settings`). Sie werden nach der Installation einmal beantwortet und in `docs/ai/config.md`, Abschnitt Packages, als Zeilen `<id>-<key>` festgehalten. `python .act/scripts/packages.py settings <id>` zeigt die Fragen mit ihren Antworten (`(not set)`, wo es keine gibt); `settings <id> <key>=<value>` schreibt sie. Die Datei ist versioniert: Schreibe nie ein Geheimnis in eine Einstellung.
+Ein Package kann Fragen stellen (sein Abschnitt `## settings`). Sie werden nach der Installation einmal beantwortet und in `docs/ai/config.md`, Abschnitt Packages, als Zeilen `<id>-<key>` festgehalten. `python .act/scripts/packages.py settings <id>` zeigt die Fragen mit ihren Antworten (`(not set)`, wo es keine gibt); `settings <id> <key>=<value>` schreibt sie. Die Datei ist versioniert: Schreibe nie ein Geheimnis in eine Einstellung. Beispiel: Das Package `teach` fragt bei der Installation nach `teach-lessons` (`local` oder `docs`); `python .act/scripts/packages.py settings teach teach-lessons=docs` setzt es.
 
 ### Aktualisieren
 

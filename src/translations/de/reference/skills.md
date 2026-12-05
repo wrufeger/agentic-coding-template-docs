@@ -123,14 +123,6 @@ Verwenden, wenn gebeten wird, SEO zu prüfen, warum Seiten in der Suche schlecht
 <!-- source: b4e6df57eca48795 -->
 Verwenden, um in einem frischen Template-Klon ein Projekt einzurichten, oder wenn der Besitzer bittet, eines einzurichten, zu initialisieren oder zu installieren (Auslöser „Setup“, „initialisieren“, „installieren“, „richte … ein“, „neues Projekt“). Dockt diesen Checkout an ein Projekt an. Nicht, um bestehende Doku zu übernehmen - dafür act-adopt.
 
-## act-slides
-<!-- source: 15036eac26e40702 -->
-Verwenden, wenn eine Präsentation, Folien zum Projekt, ein Vortrag oder ein Schulungs-Deck gewünscht werden. Erzeugt die Folien als versioniertes Markdown aus der vorhandenen Doku und exportiert sie nach HTML oder PDF.
-
-## act-teach
-<!-- source: 9a6fb965cb4d150a -->
-Verwenden, wenn der Mensch ein Thema lernen will, am besten am Code des Projekts - „bring mir ... bei“, „ich will ... lernen“, „erkläre ... als Lektion“. Schreibt kurze Markdown-Lektionen mit Übungen und einem Lernprotokoll. Nicht für eine einzelne Frage - die wird im Chat beantwortet; nicht für Folien - dafür act-slides.
-
 ## act-test-gap
 <!-- source: 7afe0e3b15df3a11 -->
 Verwenden, wenn gebeten wird, Testlücken zu finden, die Testabdeckung eines Bereichs zu prüfen oder Tests für bestehenden Code nachzuholen. Endet mit einer nach Risiko geordneten Liste der echten Lücken und, nach Freigabe, gezielten Tests statt Coverage-Prozenten.

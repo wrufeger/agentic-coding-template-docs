@@ -25,9 +25,10 @@ python .act/scripts/update.py --plan      # show the diff and describe the later
 python .act/scripts/update.py             # the real run, asks for consent
 ```
 
-`--plan` names the fetched commit and keeps it for an hour. A real run within that hour (same source and channel, no
-`--ref`) applies exactly that commit and says so when the source has moved on since; a rewritten source is refused. A
-source that is a plain folder has no commit, so it gets no plan file.
+`--plan` names the fetched commit and keeps it, with no time limit. A real run applies exactly that commit if source,
+channel, `--ref` and installed commit match, and says so when the source has moved on since; a rewritten source is
+refused. If they do not match, the run stops before fetching, keeps the file and asks for a new `--plan`. A source that
+is a plain folder has no commit, so it gets no plan file.
 
 ## Update channel
 
@@ -42,10 +43,9 @@ source that is a plain folder has no commit, so it gets no plan file.
 - On `release` the session start reports "template release vX.Y.Z available", on `latest` "a template update is
   available". `.act-lock.json` records the installed tag as `template.ref` on `release` and the branch on `latest`.
 - A pending update stays visible until it is installed: the session start names it in the line you see
-  (`update 2.4.0 available`) and repeats it to the assistant at every start, the board lists it under Status, and
-  Claude Code's status line shows `update: 2.4.0` on `release` or `update: <date>` on `latest` (the newer commit's
-  date as `DD.MM.YYYY` when `language-docs` is `de`, else `YYYY-MM-DD`; its short hash where the date cannot be read
-  without the network). If the lock has moved on since the check (an update pulled from another checkout), the old finding is dropped and
+  (`update 2.8.0 available`) and repeats it to the assistant at every start, the board lists it under Status, and
+  Claude Code's status line names `/act-update` among what is new (`act · new: /act-update · ctx 127k/180k`).
+  If the lock has moved on since the check (an update pulled from another checkout), the old finding is dropped and
   the next check runs at once.
 - Existing projects keep their `config.md`; without the key they get a one-time note from `act-update`.
   `act-doctor` reports a value other than `release` or `latest`.
@@ -109,7 +109,7 @@ behind another remote helper gets no update note at session start, while `act-up
    tokens only).
 7. **Hooks and Git files.** Reconciles the hook entries in `.claude/settings.json` and the template blocks in
    `.gitattributes` and `.gitignore`, sets `PYTHON_BASIC_REPL=1` under `env` there (on Windows, an empty heredoc in a Bash call no longer hangs on Python 3.13 and later; a value you set yourself is kept, and the report names the env keys added), and sets `"enableArtifact": false` there unless `artifacts: on` is in
-   `docs/ai/config.md`. An existing project therefore starts without the `Artifact` tool after the update. It also adds the `Stop` entry of the check `model-switch` (with `SubagentStop` it reports when a worker or the session continued on another model) and the 12 `SubagentStart` entries that give workers their rules without the orchestrator rules (see step 6); an older set of six is replaced, your own hooks stay. `python .act/scripts/rules.py --worker` shows what a worker gets. It also keeps `.act-local/` out of IDE indexes: an `excludeFolder` in every JetBrains `.idea/*.iml`, and `files.watcherExclude` in `.vscode/settings.json` where `.vscode/` exists.
+   `docs/ai/config.md`. An existing project therefore starts without the `Artifact` tool after the update. It also adds the `Stop` entry of the check `model-switch` (with `SubagentStop` it reports when a worker or the session continued on another model) and the `PermissionDenied` entry (start a new session so Claude Code reads it) and the 12 `SubagentStart` entries that give workers their rules without the orchestrator rules (see step 6); an older set of six is replaced, your own hooks stay. `python .act/scripts/rules.py --worker` shows what a worker gets. It also keeps `.act-local/` out of IDE indexes: an `excludeFolder` in every JetBrains `.idea/*.iml`, and `files.watcherExclude` in `.vscode/settings.json` where `.vscode/` exists.
 8. **Migrations.** Runs any that are due. Each rewrites an affected file once and leaves it alone after. Three give an existing project a missing file once: `docs/ai/local/resources.md` (your reading list), `docs/project/README.md` (the index of the project docs) and, through `007-changelog-file`, `CHANGELOG.md` in the project root. A file that exists is never touched, and one you delete does not come back. `007-changelog-file` never overwrites or recreates a `CHANGELOG.md`; it creates none for a project that keeps its changelog under another name (`changelog.md`, `CHANGES.md`, `HISTORY.md`, `NEWS.md`) or has `changelog: release-notes-only` or `off` under § Formats. `008-done-entries-keep` removes the retired `done-entries` row and its explanation from `docs/ai/config.md` (see [Finished entries](#finished-entries)); the plan names what it would cut. `009-whiteboard` moves each ideas file `docs/ai/concept/ideas-<identity>.md` unchanged to `docs/ai/whiteboard-<identity>.md`, moves concept pages to `docs/project/concepts/` and turns each file in `docs/ai/proposals/` into an inbox question. `010-rules-to-local` moves the rule file `docs/ai/rules.md` to `docs/ai/local/rules.md`, rewrites its import lines and points `CLAUDE.md`, `AGENTS.md` and `.gitattributes` at the new place; with both files present it moves nothing, and the session start says `docs/ai/rules.md is still at its old place` until you have merged them by hand and deleted the old one. `011-packages-section` adds the section `## Packages` to a `docs/ai/config.md` that lacks it.
 9. **Bridges and doctor.** First unedited generated bridges (`CLAUDE.md`, `AGENTS.md`, `docs/ai/local/rules.md`) are
    refreshed; with `session-start-refresh` at `warn` or `off` in `docs/ai/config.md` § Checks they are only
@@ -149,6 +149,22 @@ warn` only reports, `off` skips it. `python .act/scripts/act_local_tidy.py` list
 
 Then the assistant adds a journal line with the base-commit change and the number of findings.
 
+## Upgrading to 2.8.0
+
+From v2.7.0, run `act-update` as usual, then start a new session so Claude Code reads the new `PermissionDenied` hook
+entry in `.claude/settings.json`.
+
+- **Teaching skills:** `act-teach` and `act-slides` are now the package `teach`. If you used them, the update offers
+  the package; run `/act-packages add teach` ([Packages](/agentic-coding-template-docs/packages/teach/)). An unedited
+  copy of the two skills goes with the update, an edited one stays.
+- **`teach-lessons`:** migration `013` removes the row from `docs/ai/config.md` and names a value other than `local`;
+  after installing the package, run `python .act/scripts/packages.py settings teach teach-lessons=docs`.
+- **Generated files:** migration `014` moves their hashes (`CLAUDE.md`, `AGENTS.md`, `docs/ai/local/rules.md`,
+  `.github/hooks/act.json`) from `.act-local/cache.json` into `.act-lock.json`, so a fresh clone renews a stale bridge.
+- **Gemini CLI:** with `gemini` in `tools`, migration `015` creates `GEMINI.md`; an existing file is never overwritten.
+  A project with `copilot` and without `claude-code` gets the template's hooks as `.github/hooks/act.json`.
+- **Workers:** a worker start is refused when its scope entry cannot be written.
+
 ## Upgrading to 2.7.0
 
 From v2.6.0, run `act-update` as usual, then start a new session.
@@ -183,7 +199,7 @@ From v2.5.0, run `act-update` as usual, then start a new session.
 - **`git branch -D`** of a branch HEAD does not contain (for example one taken over by cherry-pick) is refused; merge it
   first, or set `git-discard: warn`.
 - **`CHANGELOG.md`:** `act-update` creates it and `act-commit` adds entries from then on; to avoid that, first add the
-  row `changelog` with `off` under § Formats of `docs/ai/config.md`
+  row `changelog` with `off` under § Formats of `docs/ai/config.md` (and the section itself if it is missing)
   ([Formats](/agentic-coding-template-docs/reference/configuration/#formats)); `config.py` cannot set a missing row,
   `.act/skeleton/config.md` shows its shape.
 - **Overrides of the core rules:** if `docs/ai/local/` overrides `.act/rules/shared/00-core.md`, `10-safety.md` or

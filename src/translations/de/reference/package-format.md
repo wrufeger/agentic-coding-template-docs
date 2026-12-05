@@ -74,7 +74,7 @@ Jeder andere `##`-Abschnitt, eine Zeile in `disables`, `settings` oder `checks`,
 wiederholter Eintrag oder Abschnitt werden abgelehnt.
 
 ## Units and names
-<!-- source: 293a94f58cf8ad97 -->
+<!-- source: beabe7f88a903df7 -->
 Einheiten und Namen
 
 Eine Einheit, deren Name dem einer Template-Einheit derselben Art gleicht:
@@ -87,6 +87,8 @@ Eine Einheit, deren Name dem einer Template-Einheit derselben Art gleicht:
   `disables`-Zeile: Die Zeile dieser ID ist die, die `disables` ausschaltet, die eigene Regel des Packages wäre also selbst
   aus. Um eine Regel zu ersetzen, führe sie unter `## disables` auf und bringe eine Regel mit der eigenen ID des Packages
   `R-<id>-<name>` mit. In `post-template/` erweitert eine Template-Regel-ID diese Regel, und ihre Zeile bleibt angekreuzt.
+  Ein Projekt ersetzt die Regel eines Packages wie eine des Templates: `` - replaces `R-<id>-<name>`: <text> `` unter
+  `## Overrides` in `docs/ai/local/rules.md`; ein Text, der sagt, die Regel sei aus, schaltet sie aus.
 
 Eine neue Einheit muss `<id>-<name>` heißen (Regel-IDs `R-<id>-<name>`; Scripts und Prüfmodule `<id>_<name>.py`, die
 Bindestriche der ID als Unterstriche geschrieben). Die einzigen Ausnahmen sind Template-Einheiten, die in ein Package

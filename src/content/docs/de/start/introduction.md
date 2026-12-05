@@ -3,7 +3,7 @@ title: Einführung
 description: Was das Template ist, für wen sie gedacht ist und wie sie in einem Bild funktioniert.
 sidebar:
   order: 1
-sourceHash: c3f5f186d5582f5fb588251128c3f10093f1811983e1f041333f8fdc4834b112
+sourceHash: d87cc6cda2325cb753845f0b87d0a49bfaf7ada3c9c7cca36839548c62819047
 ---
 
 Das Agentic-Coding-Template, kurz *act*, ist ein Satz von Dateien, den du in ein Projekt legst, damit dein
@@ -25,8 +25,8 @@ Sub-Agenten, Hooks und Scripts. Es funktioniert in einem neuen und in einem bere
   als eingetippter Slash-Befehl. Ein Hook beantwortet `/act-info` und `/act-version` selbst, ohne Modellrunde;
   `/act-version` gibt drei Zeilen aus, `--all` die vollständige Liste der Releases. Siehe die [Skills-Referenz](/agentic-coding-template-docs/de/reference/skills/).
 - **Text in deinem Format.** Die Commit-Nachricht, das Changelog, die Release Notes und die README folgen einem Format,
-  das sich je Projekt wählen oder ersetzen lässt (`act-commit` und `act-release` lesen es,
-  `act-export-settings --with-formats` trägt es in ein anderes Projekt), und optionale Arbeitsmethoden wie Test-first
+  das sich je Projekt wählen oder ersetzen lässt (das Commit-Format lesen `act-commit` und `act-pr`, die Formate für Changelog und Release Notes `act-release`, das README-Format `init`, `act-setup` und `act-audit-docs`;
+  `act-export-settings --with-formats` trägt die Dateien unter `docs/project/formats/` in ein anderes Projekt, nicht die Zeilen), und optionale Arbeitsmethoden wie Test-first
   fügen Regeln dafür hinzu, wie der Assistent arbeitet. Siehe [Formats](/agentic-coding-template-docs/de/reference/configuration/#formats) und
   [Scope](/agentic-coding-template-docs/de/reference/configuration/#scope).
 
@@ -63,8 +63,8 @@ Templates kommt nach `docs/ai/local/<gleicher Pfad>` und gewinnt. Details: [Schi
 | Werkzeug | Liest | Was es bekommt |
 | :--- | :--- | :--- |
 | Claude Code | `CLAUDE.md`, `.claude/` | Alles: Regeln per Import, Skills per Name, Sub-Agenten-Rollen mit Modell- und Effort-Stufe, Hooks, eine Statuszeile, das Board beim Sitzungsstart. |
-| Codex, GitHub Copilot, Cursor | `AGENTS.md`, `.agents/skills/`; Copilot auch `.github/agents/` | Regeln und Skills als Anweisungen. Codex und Cursor haben keine Hooks, also wird dort nichts mechanisch durchgesetzt. In einem Projekt mit `claude-code` in `tools` führt GitHub Copilot die Hooks von Claude Code ebenfalls aus, seit v2.7.0 auch unter Windows (in PowerShell); mit nur `copilot` in `tools` gibt es noch keine Hooks, und Änderungen über Copilots `apply_patch` werden nicht geprüft. Mit `copilot` in `tools` bekommt Copilot zusätzlich die Rollen als Dateien unter `.github/agents/`; Codex und Cursor haben keine Sub-Agenten-Rollen. |
-| Gemini CLI | `GEMINI.md`, `.agents/skills/` | Die Skills. Ein Projekt hat noch keine `GEMINI.md`, also richte Gemini CLI in den Einstellungen auf `AGENTS.md`. |
+| Codex, GitHub Copilot, Cursor | `AGENTS.md`, `.agents/skills/`; Copilot auch `.github/agents/` | Regeln und Skills als Anweisungen. Codex und Cursor haben keine Hooks, also wird dort nichts mechanisch durchgesetzt. In einem Projekt mit `claude-code` in `tools` führt GitHub Copilot die Hooks von Claude Code ebenfalls aus, seit v2.7.0 auch unter Windows (in PowerShell); mit nur `copilot` in `tools` kommen die Hooks des Templates als `.github/hooks/act.json`, und Änderungen über Copilots `apply_patch` werden nicht geprüft. Mit `copilot` in `tools` bekommt Copilot zusätzlich die Rollen als Dateien unter `.github/agents/`; Codex und Cursor haben keine Sub-Agenten-Rollen. |
+| Gemini CLI | `GEMINI.md`, `.agents/skills/` | Die Skills; `GEMINI.md` ist die Bridge, geschrieben solange `gemini` in `tools` steht. |
 | Jeder andere Assistent | keine | Sag ihm, er soll `docs/ai/local/rules.md` lesen. Jeder Skill ist eine schlichte `SKILL.md`. |
 
 Welche Werkzeuge im Einsatz sind, steht im Schlüssel `tools` in `docs/ai/config.md`, Standard `claude-code`.

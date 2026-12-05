@@ -9,7 +9,7 @@ A package is a bundle of rules, coding sets, skills, roles, topics, scripts and 
 
 The packages published for everyone live in the repository [act-packages](https://github.com/wrufeger/act-packages), with a [catalogue page](https://wrufeger.github.io/act-packages/). This site lists them too: see the [package overview](/agentic-coding-template-docs/packages/).
 
-The package layer (`packages.py`, `/act-packages`) is part of the template from v2.7.0 on; a project on an older version gets it with `act-update`.
+The package layer (`packages.py`, `/act-packages`) is part of the template from v2.7.0 on; a project on an older version gets it with `act-update`. The teaching skills `act-teach` and `act-slides` left the template with v2.8.0 and are the package [`teach`](/agentic-coding-template-docs/packages/teach/) (`/act-packages add teach`); the update offers it to a project that used them.
 
 ## Using packages
 
@@ -32,7 +32,7 @@ A package marked `RED` is one the repository's maintainers say to stay away from
 
 ### Settings
 
-A package can ask questions (its `## settings` section). They are answered once after the install and kept in `docs/ai/config.md`, section Packages, as rows `<id>-<key>`. `python .act/scripts/packages.py settings <id>` shows the questions with their answers (`(not set)` where there is none); `settings <id> <key>=<value>` writes them. The file is versioned: never put a secret into a setting.
+A package can ask questions (its `## settings` section). They are answered once after the install and kept in `docs/ai/config.md`, section Packages, as rows `<id>-<key>`. `python .act/scripts/packages.py settings <id>` shows the questions with their answers (`(not set)` where there is none); `settings <id> <key>=<value>` writes them. The file is versioned: never put a secret into a setting. Example: the package `teach` asks for `teach-lessons` (`local` or `docs`) at install, and `python .act/scripts/packages.py settings teach teach-lessons=docs` sets it.
 
 ### Updating
 

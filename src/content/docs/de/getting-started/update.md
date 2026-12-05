@@ -3,7 +3,7 @@ title: Update
 description: Einen neueren Stand des Templates mit act-update in ein Projekt holen.
 sidebar:
   order: 3
-sourceHash: 07bf984eaaa767428fd125d0e52bcc6621797975485a87fe0231e5cb649214a9
+sourceHash: 35fa6fff34d68ca5356342cebe8acec1288a505dd9149cb258813b979275f630
 ---
 
 `act-update` holt einen neueren Stand des Templates in dein Projekt: Du siehst den Diff, du stimmst zu, und
@@ -28,9 +28,10 @@ python .act/scripts/update.py --plan      # show the diff and describe the later
 python .act/scripts/update.py             # the real run, asks for consent
 ```
 
-`--plan` nennt den geholten Commit und hält ihn eine Stunde. Ein echter Lauf in dieser Stunde (gleiche Quelle und
-gleicher Channel, kein `--ref`) spielt genau diesen Commit ein und sagt es, wenn die Quelle inzwischen weitergezogen
-ist; eine umgeschriebene Quelle wird abgelehnt. Eine Quelle, die ein einfacher Ordner ist, hat keinen Commit und
+`--plan` nennt den geholten Commit und hält ihn ohne Zeitlimit. Ein echter Lauf spielt genau diesen Commit ein, wenn
+Quelle, Channel, `--ref` und installierter Commit übereinstimmen, und sagt es, wenn die Quelle inzwischen weitergezogen
+ist; eine umgeschriebene Quelle wird abgelehnt. Stimmt etwas nicht überein, hält der Lauf vor dem Holen an, behält die
+Datei und verlangt ein neues `--plan`. Eine Quelle, die ein einfacher Ordner ist, hat keinen Commit und
 bekommt deshalb keine Plan-Datei.
 
 ## Update-Channel
@@ -47,10 +48,9 @@ bekommt deshalb keine Plan-Datei.
 - Auf `release` meldet der Sitzungsstart „template release vX.Y.Z available“, auf `latest` „a template update is
   available“. `.act-lock.json` hält als `template.ref` auf `release` das installierte Tag fest, auf `latest` den Branch.
 - Ein ausstehendes Update bleibt sichtbar, bis es installiert ist: Der Sitzungsstart nennt es in der Zeile, die du
-  siehst (`update 2.4.0 available`), und wiederholt es bei jedem Start gegenüber dem Assistenten, das Board führt es
-  unter Status, und die Statuszeile von Claude Code zeigt `update: 2.4.0` auf `release` oder `update: <Datum>` auf
-  `latest` (das Datum des neueren Commits, als `DD.MM.YYYY`, wenn `language-docs` `de` ist, sonst `YYYY-MM-DD`; dessen
-  kurzer Hash, wo sich das Datum nicht ohne Netz lesen lässt). Ist die Sperrdatei seit der Prüfung weitergezogen (ein Update aus einem anderen Checkout),
+  siehst (`update 2.8.0 available`), und wiederholt es bei jedem Start gegenüber dem Assistenten, das Board führt es
+  unter Status, und die Statuszeile von Claude Code nennt `/act-update` unter dem Neuen (`act · new: /act-update · ctx 127k/180k`).
+  Ist die Sperrdatei seit der Prüfung weitergezogen (ein Update aus einem anderen Checkout),
   fällt der alte Befund weg, und die nächste Prüfung läuft sofort.
 - Bestehende Projekte behalten ihre `config.md`; ohne den Schlüssel bekommen sie einen einmaligen Hinweis von
   `act-update`. `act-doctor` meldet einen Wert außer `release` oder `latest`.
@@ -113,7 +113,7 @@ Update-Notiz, `act-update` selbst bleibt unverändert.
    nur Tokens).
 7. **Hooks und Git-Dateien.** Gleicht die Hook-Einträge in `.claude/settings.json` und die Blöcke des Templates in
    `.gitattributes` und `.gitignore` ab, setzt dort `PYTHON_BASIC_REPL=1` unter `env` (unter Windows hängt ein leeres Heredoc in einem Bash-Aufruf unter Python 3.13 und neuer nicht mehr; ein selbst gesetzter Wert bleibt, der Bericht nennt die ergänzten env-Schlüssel) und `"enableArtifact": false`, außer `docs/ai/config.md` hat
-   `artifacts: on`. Ein bestehendes Projekt startet nach dem Update deshalb ohne das Werkzeug `Artifact`. Außerdem ergänzt dieser Schritt den `Stop`-Eintrag der Prüfung `model-switch` (sie meldet zusammen mit `SubagentStop`, wenn ein Worker oder die Sitzung auf einem anderen Modell weiterlief) und die 12 `SubagentStart`-Einträge, die Workern ihre Regeln ohne die Orchestrator-Regeln geben (siehe Schritt 6); ein älterer Satz von sechs wird ersetzt, eigene Hooks bleiben. `python .act/scripts/rules.py --worker` zeigt, was ein Worker bekommt. Außerdem hält er `.act-local/` aus den Indizes der IDEs heraus: ein `excludeFolder` in jeder JetBrains-`.idea/*.iml` und `files.watcherExclude` in `.vscode/settings.json`, wo `.vscode/` existiert.
+   `artifacts: on`. Ein bestehendes Projekt startet nach dem Update deshalb ohne das Werkzeug `Artifact`. Außerdem ergänzt dieser Schritt den `Stop`-Eintrag der Prüfung `model-switch` (sie meldet zusammen mit `SubagentStop`, wenn ein Worker oder die Sitzung auf einem anderen Modell weiterlief) den Eintrag `PermissionDenied` (neue Sitzung starten, damit Claude Code ihn liest) und die 12 `SubagentStart`-Einträge, die Workern ihre Regeln ohne die Orchestrator-Regeln geben (siehe Schritt 6); ein älterer Satz von sechs wird ersetzt, eigene Hooks bleiben. `python .act/scripts/rules.py --worker` zeigt, was ein Worker bekommt. Außerdem hält er `.act-local/` aus den Indizes der IDEs heraus: ein `excludeFolder` in jeder JetBrains-`.idea/*.iml` und `files.watcherExclude` in `.vscode/settings.json`, wo `.vscode/` existiert.
 8. **Migrationen.** Führt alle fälligen aus. Jede schreibt eine betroffene Datei einmal um und lässt sie danach in Ruhe. Drei legen einem bestehenden Projekt einmal eine fehlende Datei an: `docs/ai/local/resources.md` (die Leseliste), `docs/project/README.md` (der Index der Projektdoku) und über `007-changelog-file` die `CHANGELOG.md` im Projektstamm. Eine vorhandene Datei bleibt unberührt, eine gelöschte kommt nicht zurück. `007-changelog-file` überschreibt oder legt eine `CHANGELOG.md` nie neu an; keine bekommt ein Projekt, das seinen Changelog unter anderem Namen führt (`changelog.md`, `CHANGES.md`, `HISTORY.md`, `NEWS.md`) oder unter § Formats `changelog: release-notes-only` oder `off` hat. `008-done-entries-keep` entfernt die abgeschaffte Zeile `done-entries` samt Erklärung aus `docs/ai/config.md` (siehe [Erledigte Einträge](#erledigte-einträge)); der Plan nennt, was es herausschneiden würde. `009-whiteboard` verschiebt jede Ideen-Datei `docs/ai/concept/ideas-<identity>.md` unverändert nach `docs/ai/whiteboard-<identity>.md`, legt Konzeptseiten unter `docs/project/concepts/` ab und macht aus jeder Datei in `docs/ai/proposals/` eine Inbox-Frage. `010-rules-to-local` verschiebt die Regeldatei `docs/ai/rules.md` nach `docs/ai/local/rules.md`, schreibt ihre Import-Zeilen um und lässt `CLAUDE.md`, `AGENTS.md` und `.gitattributes` auf den neuen Ort zeigen; sind beide Dateien vorhanden, verschiebt sie nichts, und der Sitzungsstart sagt `docs/ai/rules.md is still at its old place`, bis du sie von Hand zusammengeführt und die alte gelöscht hast. `011-packages-section` ergänzt den Abschnitt `## Packages` in einer `docs/ai/config.md`, der er fehlt.
 9. **Brücken und Doctor.** Zuerst werden unbearbeitete erzeugte Brücken (`CLAUDE.md`, `AGENTS.md`,
    `docs/ai/local/rules.md`) aufgefrischt; steht `session-start-refresh` in `docs/ai/config.md` § Checks auf `warn` oder
@@ -157,6 +157,25 @@ Sitzungsstart, der diese Meldung gezeigt hat. `act-local-tidy: warn` meldet nur,
 
 Danach ergänzt der Assistent eine Journalzeile mit der Änderung des Basis-Commits und der Zahl der Befunde.
 
+## Upgrade auf 2.8.0
+
+Von v2.7.0 aus wird `act-update` wie gewohnt ausgeführt, danach eine neue Sitzung gestartet, damit Claude Code den
+neuen Hook-Eintrag `PermissionDenied` in `.claude/settings.json` liest.
+
+- **Teaching-Skills:** `act-teach` und `act-slides` sind jetzt das Package `teach`. Wenn du sie genutzt hast, bietet das
+  Update das Package an; `/act-packages add teach` ausführen ([Packages](/agentic-coding-template-docs/de/packages/teach/)).
+  Eine unveränderte Kopie der beiden Skills geht mit dem Update, eine bearbeitete bleibt.
+- **`teach-lessons`:** Die Migration `013` entfernt die Zeile aus `docs/ai/config.md` und nennt einen Wert außer
+  `local`; nach der Installation des Packages `python .act/scripts/packages.py settings teach teach-lessons=docs`
+  ausführen.
+- **Generierte Dateien:** Die Migration `014` verschiebt ihre Hashes (`CLAUDE.md`, `AGENTS.md`,
+  `docs/ai/local/rules.md`, `.github/hooks/act.json`) aus `.act-local/cache.json` nach `.act-lock.json`, damit ein
+  frischer Clone eine veraltete Bridge erneuert.
+- **Gemini CLI:** Mit `gemini` in `tools` legt die Migration `015` `GEMINI.md` an; eine vorhandene Datei wird nie
+  überschrieben. Ein Projekt mit `copilot` und ohne `claude-code` bekommt die Hooks des Templates als
+  `.github/hooks/act.json`.
+- **Worker:** Ein Worker-Start wird abgelehnt, wenn sein Scope-Eintrag nicht geschrieben werden kann.
+
 ## Upgrade auf 2.7.0
 
 Von v2.6.0 aus wird `act-update` wie gewohnt ausgeführt, danach eine neue Sitzung gestartet.
@@ -193,7 +212,7 @@ Von v2.5.0 aus wird `act-update` wie gewohnt ausgeführt, danach eine neue Sitzu
 - **`git branch -D`** einer Branch, die HEAD nicht enthält (etwa eine per Cherry-pick übernommene), wird verweigert;
   sie zuerst mergen oder `git-discard: warn` setzen.
 - **`CHANGELOG.md`:** `act-update` legt sie an, und `act-commit` ergänzt von da an Einträge; um das zu vermeiden, zuvor
-  die Zeile `changelog` mit `off` unter § Formats von `docs/ai/config.md` ergänzen
+  die Zeile `changelog` mit `off` unter § Formats von `docs/ai/config.md` ergänzen (und den Abschnitt selbst, wenn er fehlt)
   ([Formats](/agentic-coding-template-docs/de/reference/configuration/#formats)); `config.py` kann eine fehlende Zeile
   nicht setzen, `.act/skeleton/config.md` zeigt ihre Form.
 - **Overrides der Kernregeln:** überschreibt `docs/ai/local/` die Dateien `.act/rules/shared/00-core.md`,
