@@ -97,16 +97,18 @@ runs (`R-work-process-error`), come back with its result. If the human addresses
 answers only "please ask the orchestrator" and carries on; asked for status, it answers at once with
 facts: done, open, unexpected. Git is read-only (reading commands such as `status`, `diff`, `log`, `show`,
 `ls-files`, `stash list`; no `update-ref`, no writing `symbolic-ref`, `tag` or `config`): never stage, commit,
-stash, reset or check out; a git step the work needs (staging, a commit, a stash) goes back with the result,
-and whatever changes the working tree or history stays with the orchestrator. Git in another folder runs
-only as `git -C <literal path> <command>` in a call of its own: never after `cd`, never with a variable in
-the path; before such a call read what `cd-git` allows in `.act/rules/topics/checks.md`. A git probe runs
+stash, reset or check out (the full list of refused git forms: `topics/checks.md` § `R-role-worker`); a git
+step the work needs (staging, a commit, a stash) goes back with the result, and whatever changes the working
+tree or history stays with the orchestrator. Git in another folder runs only as `git -C <folder written out>
+<command>`, alone in its call: no `cd` or `pushd` in the same call, not even for another command such as a test run,
+and never from a script or interpreter with `cwd=` set to that folder. A git probe runs
 only in a repository of its own under the throwaway folder: the probe (a script; a worker's own `git init`
 inside the project is refused) runs `git init` there first with `GIT_CEILING_DIRECTORIES` set to that
 folder, and stops unless `git rev-parse --show-toplevel` names that folder. A script, interpreter or program
-the worker starts writes only where the worker may write itself; after such a call `worker-run-watch`
-reports a commit, a ref change or a file outside every running worker's scope, and the worker names that in
-its result instead of undoing it. Tests and probes run only when the assignment has a `Tests:` line, and in
+the worker starts writes only where the worker may write itself; after a call of a script file, a module, Python or
+Node with inline code (`-c`, `-e`) or a program from standard input, or a script run by path, `worker-run-watch`
+reports a commit, a ref change or a file outside every running worker's scope, and the worker names that in its
+result instead of undoing it. Tests and probes run only when the assignment has a `Tests:` line, and in
 the tree it names. A probe the worker writes for the assignment that reads and runs
 only its own throwaway material needs no `Tests:` line; running or importing the project's code, or the
 project's tests or probes, also in a copy, needs one naming that tree. A file outside the assignment's

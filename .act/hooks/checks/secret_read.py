@@ -112,8 +112,9 @@ import actlib
 
 from .brace_expand import expand_braces as _expand_braces
 from .command_parse import Parse, parse_for
+from .command_words import _strip_command_prefix
 from .common import _check_mode, _note_hit, _shell_command, _target_class
-from .shell_targets import _command_name, _to_native_path
+from .shell_targets import _GIT_GLOBAL_VALUE_FLAGS, _command_name, _to_native_path
 
 __all__ = [
     "SECRET_EXCEPTIONS", "check_secret_read", "secret_label", "_READ_COMMANDS", "_home_roots",
@@ -315,6 +316,7 @@ def _real_file_ok(expanded: str, cwd: Optional[str], folder: str, name: str) -> 
     """True when the listed target (`expanded`, as the call wrote it; `folder` and `name` as the allow list reads
     it) reaches the file it names: the real path of the target equals the real path of its folder plus its name, or
     is no secret file. A `..` behind a link, or a listed name that is a link to another secret file, is not it.
+    The Windows extended prefix a real path may keep on one side is dropped from both (`actlib.plain_real_path`).
     False when a real path cannot be worked out."""
     text = expanded.replace("\\", "/")
     if not (text.startswith("/") or re.match(r"^[A-Za-z]:/", text)):
@@ -322,8 +324,8 @@ def _real_file_ok(expanded: str, cwd: Optional[str], folder: str, name: str) -> 
             return False
         text = f"{_to_native_path(cwd).replace(chr(92), '/')}/{text}"
     try:
-        real = os.path.realpath(_to_native_path(text))
-        expected = os.path.join(os.path.realpath(_to_native_path(folder)), name)
+        real = actlib.plain_real_path(_to_native_path(text))
+        expected = os.path.join(actlib.plain_real_path(_to_native_path(folder)), name)
         left, right = os.path.normcase(real), os.path.normcase(expected)
         if _ALLOW_FOLDS:
             left, right = left.lower(), right.lower()
@@ -594,7 +596,7 @@ def _git_literals(args: list[str]) -> list[str]:
     subcommand = None
     while index < len(args):
         arg = args[index]
-        if arg in ("-C", "-c", "--git-dir", "--work-tree"):
+        if arg == "-C" or arg in _GIT_GLOBAL_VALUE_FLAGS:  # git's global options that take the next word as their value
             index += 2
             continue
         if not arg.startswith("-"):
@@ -633,6 +635,11 @@ def _command_label(
     word_lists = parse.stripped()  # a crash is not caught: check_secret_read refuses the call
     if powershell:
         word_lists = parse.ps_words() + word_lists
+    # the commands of a line behind `wsl`: `wsl cat .env` reads the file like `cat .env`
+    for _prefix, wsl_words, _separator in parse.wsl_lines():
+        wsl_stripped = _strip_command_prefix(wsl_words)
+        if wsl_stripped:
+            word_lists = word_lists + [wsl_stripped]
     for words in word_lists:
         # PowerShell `$x = Get-Content .env`: the assignment is not the command.
         while len(words) > 2 and _PS_ASSIGN_RE.match(words[0]) and words[1] == "=":

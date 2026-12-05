@@ -472,15 +472,19 @@ def _off_and_override_entries(project: rules.ProjectFile) -> list[tuple[str, int
 def check_dead_and_stale(
     root: Path, project: rules.ProjectFile, area: rules.Area, area_name: str,
     accept_ids: set[str], accept_all: bool,
-) -> tuple[list[Finding], list[EffectiveOverride], dict[str, str]]:
-    """Returns (findings, effective overrides still valid, candidate hashes for the lock file) —
+) -> tuple[list[Finding], list[EffectiveOverride], dict[str, str], set[str]]:
+    """Returns (findings, effective overrides still valid, candidate hashes for the lock file, ids whose recorded
+    baseline stays untouched) —
     the hashes are collected here but written once for both areas together by the caller, so a
     single .act-lock.json write covers the whole run."""
     corpus = _build_corpus(root, area_name)
+    # Kept apart from the corpus: other readers of the corpus (the settings import) mean the template by it.
+    package_rules = rules.package_rule_ids(root, area_name)
     project_rel = _rel(project.path, root)
     findings: list[Finding] = []
     effective: list[EffectiveOverride] = []
     candidates: dict[str, str] = {}
+    keep: set[str] = set()
 
     for bad_path, reason in corpus.unreadable:
         findings.append(Finding(
@@ -493,6 +497,14 @@ def check_dead_and_stale(
             effective.append(EffectiveOverride(id=gid, area=area_name, kind=kind, path=project_rel, line=line))
             body = corpus.groups[gid].body
             candidates[gid] = hashlib.sha256(body.encode("utf-8")).hexdigest()
+        elif gid in package_rules:
+            # a rule an active package brings: replaced or switched off like a template rule, with the same baseline
+            effective.append(EffectiveOverride(id=gid, area=area_name, kind=kind, path=project_rel, line=line))
+            candidates[gid] = hashlib.sha256(package_rules[gid][1].body.encode("utf-8")).hexdigest()
+        elif rules.package_rule_unloaded(root, area_name, gid):
+            # its package is recorded but its rule file is missing or differs (package-broken reports that): not
+            # dead, and the recorded baseline stays as it is
+            keep.add(gid)
         elif gid in corpus.retired:
             sources = ", ".join(_rel(p, root) for p in corpus.retired[gid])
             findings.append(Finding(
@@ -502,10 +514,10 @@ def check_dead_and_stale(
         else:
             findings.append(Finding(
                 path=project_rel, line=line, kind="dead-id",
-                message=f"`{gid}` no longer exists in the template — this {kind} has no effect",
+                message=f"`{gid}` no longer exists in the template or an active package — this {kind} has no effect",
             ))
 
-    return findings, effective, candidates
+    return findings, effective, candidates, keep
 
 
 SKILL_KEY_PREFIX = "skill:"
@@ -585,6 +597,7 @@ class UnknownAcceptId(Exception):
 
 def apply_override_hashes(
     root: Path, candidates: dict[str, tuple[str, str, int]], accept_ids: set[str], accept_all: bool,
+    keep_ids: Optional[set[str]] = None,
 ) -> list[Finding]:
     """`candidates` maps id -> (new_hash, project_path, project_line). Compares against the
     baseline recorded in .act-lock.json § "overrides"; a first sighting is recorded silently, a
@@ -597,7 +610,7 @@ def apply_override_hashes(
     skills, unreadable = skill_overrides(root)
     review = own_rules_review_mode(root)
     to_write = {gid: h for gid, h in recorded.items()
-                if gid in candidates or (gid.startswith(SKILL_KEY_PREFIX)
+                if gid in candidates or gid in (keep_ids or ()) or (gid.startswith(SKILL_KEY_PREFIX)
                     and (gid[len(SKILL_KEY_PREFIX):] in skills or gid[len(SKILL_KEY_PREFIX):] in unreadable
                          or UNKNOWN_SKILLS in unreadable))}
     findings: list[Finding] = []
@@ -1188,7 +1201,9 @@ def check_archive_fences(root: Path) -> list[Finding]:
 
 
 # ---------------------------------------------------------------------------
-# 8. Missing hook entries (only when "claude-code" is a configured tool)
+# 8. Missing hook entries (only when "claude-code" is a configured tool), and the hooks file for
+#    Copilot (.github/hooks/act.json: with `copilot` and without `claude-code` it is compared
+#    against the form generated from the same source; with both tools its presence is reported)
 # ---------------------------------------------------------------------------
 
 def _configured_tools(config: dict[str, str]) -> list[str]:
@@ -1196,7 +1211,83 @@ def _configured_tools(config: dict[str, str]) -> list[str]:
     return [part.strip().strip("`").lower() for part in raw.split(",") if part.strip()]
 
 
+def _check_copilot_hooks(root: Path, tools: set[str]) -> list[Finding]:
+    """.github/hooks/act.json against `tools`: with `claude-code` in them a file there means every hook runs
+    twice under Copilot (it also reads .claude/settings.json); so does a file there in a project with `copilot`
+    and without `claude-code` whose .claude/settings.json still carries the template's hooks. Otherwise, with
+    `copilot` and without `claude-code`, the file must equal the form generated from
+    .act/bridges/settings.hooks.json (actlib.copilot_hooks_text()): missing, outdated (an untouched earlier
+    generation) or changed (not the generated form, no matching record: the owner's); not reported missing while
+    .claude/settings.json carries the hooks (Copilot runs them from there). Reports only; update.py writes,
+    renews and removes the file."""
+    path = root / actlib.COPILOT_HOOKS_FILE
+    advice = "delete this file: Copilot already runs the template's hooks from .claude/settings.json"
+    if "claude-code" in tools:
+        if not path.is_file():
+            return []
+        return [Finding(
+            path=_rel(path, root), line=None, kind="hook",
+            message=(
+                "hooks run twice under Copilot: it reads this file and also .claude/settings.json "
+                f"(`claude-code` is in `tools`) -- {advice}"
+            ),
+        )]
+    if "copilot" not in tools:
+        return []
+    if actlib.claude_settings_carry_hooks(root):
+        if not path.is_file():
+            return []
+        return [Finding(
+            path=_rel(path, root), line=None, kind="hook",
+            message=(
+                "hooks run twice under Copilot: it reads this file and also .claude/settings.json, which still "
+                f"carries the template's hooks -- {advice}"
+            ),
+        )]
+    source = root / ".act" / "bridges" / actlib.HOOKS_BRIDGE_NAME
+    if not source.is_file():
+        return []
+    try:
+        reference = actlib.copilot_hooks_text(root)
+    except (OSError, ValueError) as exc:
+        return [Finding(path=_rel(source, root), line=None, kind="hook",
+                        message=f"cannot generate {actlib.COPILOT_HOOKS_FILE} from it: {exc}")]
+    state = actlib.copilot_hooks_state(root, reference)
+    path_rel = _rel(path, root)
+    if state == "missing":
+        return [Finding(
+            path=path_rel, line=None, kind="hook",
+            message=(
+                "hooks file for Copilot missing: none of the template's hooks run there "
+                "(source: .act/bridges/settings.hooks.json) -- run update.py --catch-up to write it"
+            ),
+        )]
+    if state == "stale":
+        return [Finding(
+            path=path_rel, line=None, kind="hook",
+            message=(
+                "hooks file for Copilot outdated against the template "
+                "(source: .act/bridges/settings.hooks.json) -- run update.py --catch-up to renew it"
+            ),
+        )]
+    if state == "changed":
+        return [Finding(
+            path=path_rel, line=None, kind="hook",
+            message=(
+                "hooks file for Copilot changed: it differs from the form generated from "
+                ".act/bridges/settings.hooks.json, so update.py leaves it alone -- keep your own hooks in "
+                "another file under .github/hooks/, then delete this one and run update.py --catch-up"
+            ),
+        )]
+    return []
+
+
 def check_hooks(root: Path) -> list[Finding]:
+    tools = {actlib.normalize_tool(tool) for tool in _configured_tools(actlib.read_config())}
+    return _check_copilot_hooks(root, tools) + _check_claude_hooks(root)
+
+
+def _check_claude_hooks(root: Path) -> list[Finding]:
     if "claude-code" not in _configured_tools(actlib.read_config()):
         return []
     bridge_path = root / ".act" / "bridges" / "settings.hooks.json"
@@ -1791,6 +1882,10 @@ _DOCS_TICK_RE = re.compile(r"`([^`\n]+)`")
 _DOCS_LINK_TARGET_RE = re.compile(r"\]\(<?([^)<>\s]+)")
 _DOCS_PROJECT_PATH_RE = re.compile(r"^docs/project/[\w.\-/]+\.md$")
 _DOCS_PLACEHOLDER_RE = re.compile(r"YYYY|MM-DD|NNN|[<>*{}]")  # a pattern such as YYYY-MM-DD_title.md, not a path
+# an example hint (only at a word start); a path in backticks after one in the same sentence is no finding
+_DOCS_EXAMPLE_HINT_RE = re.compile(r"(?<!\w)(?:e\.\s?g\.|z\.\s?B\.|for example|zum Beispiel)", re.IGNORECASE)
+_DOCS_SENTENCE_END_RE = re.compile(r"[.!?](?:\s|$)")
+_DOCS_PARAGRAPH_START_RE = re.compile(r"^\s*(?:#|[-*+]\s|\d+\.\s|\|)")
 _QUESTION_ID_RE = re.compile(r"`Q(\d+)`")  # only an identifier in backticks is a question, not a quarter in prose
 _STATUS_LINE_RE = re.compile(r"(?im)^status:\s*(.*?)\s*$")
 # the header line of a collection section: `status: done · archived: 2026-10-01 · file: ...` in inline code
@@ -1818,6 +1913,14 @@ def _unfenced(text: str) -> list[tuple[int, str]]:
         if not was_fenced and fence is None:
             out.append((number, line))
     return out
+
+
+def _after_example_hint(before: str) -> bool:
+    """True when `before` (the paragraph text up to a backtick path) holds an example hint with no sentence end
+    after it; backtick spans are removed first, so one hint covers a second path in the same sentence."""
+    plain = _DOCS_TICK_RE.sub("", before)
+    hints = list(_DOCS_EXAMPLE_HINT_RE.finditer(plain))
+    return bool(hints) and not _DOCS_SENTENCE_END_RE.search(plain[hints[-1].end():])
 
 
 def _git_ignored(root: Path) -> list[Path]:
@@ -1962,16 +2065,23 @@ def _check_docs_links(root: Path, docs: Path, ignored: list[Path]) -> list[Findi
             ))
         seen: set[str] = set()
         records = path == project / "decisions.md" or (project / "decisions") in path.parents
+        paragraph = ""  # the lines of the current paragraph before this one
+        previous = 0
         for number, line in ([] if records else _unfenced(text)):
+            if number != previous + 1 or not line.strip() or _DOCS_PARAGRAPH_START_RE.match(line):
+                paragraph = ""  # a fence, a blank line, a heading, a list item or a table row starts afresh
+            previous = number
             for match in _DOCS_TICK_RE.finditer(line):
                 token = match.group(1).strip()
                 if (_DOCS_PROJECT_PATH_RE.match(token) and not _DOCS_PLACEHOLDER_RE.search(token)
-                        and token not in seen and not (root / token).exists()):
+                        and token not in seen and not (root / token).exists()
+                        and not _after_example_hint(f"{paragraph} {line[:match.start()]}")):
                     seen.add(token)
                     findings.append(Finding(
                         path=_rel(path, root), line=number, kind="docs-link-dead",
                         message=f"path {token} does not exist",
                     ))
+            paragraph = "" if line.lstrip().startswith("|") else f"{paragraph} {line}"
     return findings
 
 
@@ -2721,7 +2831,7 @@ def remember_tier_proposals(root: Path, filed: dict[str, int]) -> bool:
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         data = {key: {"count": count, "filed": filed_on} for key, (count, filed_on) in memory.items()}
-        path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+        path.write_bytes((json.dumps(data, indent=2, sort_keys=True) + "\n").encode("utf-8"))
     except OSError:
         return False
     return True
@@ -2738,12 +2848,6 @@ _REFUSAL_WINDOW_DAYS = 7
 _REFUSAL_THRESHOLD = 3
 _REFUSAL_MEMORY_FILE = Path(".act-local") / "refusal-proposals.json"
 _WORKER_LINE_RE = re.compile(r"^- `([a-z_]+)`(?: \(`([a-z-]+)`\))?: (.+)$")
-# Checks whose sentence the template's own role files already carry, with the roles whose files say it: a
-# refusal question about one of them for such a role recommends a report to the template instead of a local copy
-# of the sentence (the role file says it already; a project line would only repeat it).
-_ROLE_FILE_COVERED: dict[str, frozenset[str]] = {
-    "worker_git_write": frozenset({"builder", "builder-high", "test-writer"}),
-}
 
 
 def _worker_lines(root: Path) -> dict[str, str]:
@@ -2889,6 +2993,8 @@ class RefusalProposal:
     workers: dict[str, int]  # role -> refusals counted for the question
     sentence: str            # the sentence the question proposes
     carried: dict[str, list[Path]] = field(default_factory=dict)  # role -> files that carry the sentence already
+    read_only_sentence: str = ""  # the `read-only-scope` sentence option a) adds, with the roles it is for
+    read_only_roles: list[str] = field(default_factory=list)
 
 
 def _refusal_sentence(check: str, classes: dict[str, int], lines: dict[str, str]) -> str:
@@ -2900,12 +3006,39 @@ def _refusal_sentence(check: str, classes: dict[str, int], lines: dict[str, str]
                "a refusal is not retried another way.")
 
 
+def _bridge_is_read_only(root: Path, name: str) -> bool:
+    """True when the bridge `.claude/agents/<name>.md` has a `tools:` line that names tools but neither `Write` nor
+    `Edit` (nor `*`, all tools); a missing or unreadable bridge, or one without such a line, is not read-only."""
+    try:
+        text = (root / ".claude" / "agents" / f"{name}.md").read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return False
+    parsed = frontmatter.parse_frontmatter(text)
+    tools = parsed.fields.get("tools") if parsed.ok else None
+    if tools is None:
+        return False
+    names = {word.strip().strip("'\"") for word in tools.strip().strip("[]").replace(",", " ").split()}
+    return bool(names) and not names & {"Write", "Edit", "*"}
+
+
+def _read_only_roles(root: Path, roles: list[str], sentence: str) -> list[str]:
+    """The roles among `roles` whose bridge (for a `<role>-high` also the base role's) is read-only and that carry
+    `sentence` in no file they read."""
+    carried = _carrying_files(root, sentence, roles)
+    found: list[str] = []
+    for role in roles:
+        base = role[:-len("-high")] if role.endswith("-high") else role
+        if role not in carried and all(_bridge_is_read_only(root, name) for name in dict.fromkeys((role, base))):
+            found.append(role)
+    return found
+
+
 def _new_refusal_proposals(root: Path) -> list[RefusalProposal]:
     """One proposal for each check that refused workers at least _REFUSAL_THRESHOLD times in the window and has no
     open question and none filed within the window. The main session's refusals are not counted: they are the
-    human's own work. When the sentence the question would propose is carried already (_carrying_files) and the top
-    role is not one the template's own role files cover (_ROLE_FILE_COVERED), only the blocks after the carrying
-    file's last change count -- from the day after it -- and the proposal stays only if they reach the threshold."""
+    human's own work. When the sentence the question would propose is carried already (_carrying_files), only the
+    blocks after the carrying file's last change count -- from the day after it -- and the proposal stays only if
+    they reach the threshold."""
     try:
         import usage
         counts = usage.refusal_counts(root, _REFUSAL_WINDOW_DAYS)
@@ -2926,10 +3059,7 @@ def _new_refusal_proposals(root: Path) -> list[RefusalProposal]:
         except ValueError:
             pass
         sentence = _refusal_sentence(check, class_counts.get(check) or {}, lines)
-        top = sorted(workers.items(), key=lambda item: (-item[1], item[0]))[0][0]
-        carried: dict[str, list[Path]] = {}
-        if top not in _ROLE_FILE_COVERED.get(check, frozenset()):
-            carried = _carrying_files(root, sentence, sorted(workers))
+        carried = _carrying_files(root, sentence, sorted(workers))
         if carried:
             by_day = _refusals_by_day(root, check)
             counted: dict[str, int] = {}
@@ -2946,19 +3076,25 @@ def _new_refusal_proposals(root: Path) -> list[RefusalProposal]:
             if sum(workers.values()) < _REFUSAL_THRESHOLD:
                 continue
             carried = {role: files for role, files in carried.items() if role in workers}
-        found.append(RefusalProposal(check, workers, sentence, carried))
+        extra = lines.get(f"{check}:read-only-scope", "")
+        extra_roles: list[str] = []
+        if (extra and (class_counts.get(check) or {}).get("read-only-scope", 0) >= 1
+                and _normalise_sentence(extra) != _normalise_sentence(sentence)):
+            extra_roles = _read_only_roles(root, sorted(workers), extra)
+        found.append(RefusalProposal(check, workers, sentence, carried, extra if extra_roles else "", extra_roles))
     return found
 
 
 def refusal_question_text(check: str, workers: dict[str, int], line: str, language: str,
                           classes: dict[str, int] | None = None, feedback_local: bool = False,
-                          carried: dict[str, list[str]] | None = None) -> tuple[str, str]:
+                          carried: dict[str, list[str]] | None = None, read_only_sentence: str = "",
+                          read_only_roles: list[str] | None = None) -> tuple[str, str]:
     """(title, body) of the question for a check that refused workers often. The first option, the
-    recommended one, adopts `line`; no option changes the check. For a check whose sentence the template's own role
-    files carry (_ROLE_FILE_COVERED) and a top role among those, the recommended option is a report to the template
-    instead (a backlog entry here with `feedback: local`), and adopting the line becomes the second. `carried`
-    (role -> the files that carry `line` already, from _carrying_files) gives the same form when the top role is
-    in it; the text then names those files, and `workers` holds only the blocks counted after their last change."""
+    recommended one, adopts `line`; no option changes the check. `carried` (role -> the files that carry `line`
+    already, from _carrying_files) gives another form when the top role is in it: the recommended option is a report
+    to the template instead (a backlog entry here with `feedback: local`), adopting the line becomes the second, and
+    the text names those files; `workers` then holds only the blocks counted after their last change.
+    `read_only_sentence` with `read_only_roles` adds a second sentence, for the read-only roles, to option a)."""
     def loc(en: str, de: str) -> str:
         return actlib.localized(language, en, de)
 
@@ -2968,6 +3104,13 @@ def refusal_question_text(check: str, workers: dict[str, int], line: str, langua
     class_split = ", ".join(f"`{word}` {number}" for word, number in
                             sorted((classes or {}).items(), key=lambda item: (-item[1], item[0])))
     carried = carried or {}
+    extra_en = extra_de = ""
+    if read_only_sentence and read_only_roles:
+        role_text = ", ".join(f"`{role}`" for role in read_only_roles)
+        extra_en = (f"For the read-only role(s) {role_text}, which have no write tool, add this sentence to their own bridges as well: "
+                    f"\"{read_only_sentence}\" ")
+        extra_de = (f"Für die lesende(n) Rolle(n) {role_text}, die kein Schreibwerkzeug haben, auch diesen Satz "
+                    f"in deren eigene Bridges aufnehmen: \"{read_only_sentence}\" ")
     carrying = list(dict.fromkeys(name for role in workers for name in carried.get(role, [])))
     carried_role = top in carried
     carrying_text = ", ".join(f"`{name}`" for name in carrying)
@@ -2979,19 +3122,14 @@ def refusal_question_text(check: str, workers: dict[str, int], line: str, langua
     else:
         title = loc(f"`{check}` refused workers {total} times in {_REFUSAL_WINDOW_DAYS} days: tell them beforehand?",
                     f"`{check}` hat Worker in {_REFUSAL_WINDOW_DAYS} Tagen {total}-mal gesperrt: ihnen vorher sagen, was nicht geht?")
-    covered_role = top in _ROLE_FILE_COVERED.get(check, frozenset()) or carried_role
     proposal_en = (f"The sentence is carried already ({carrying_text}); only the blocks since the day after the last "
                    "change of those files are counted, so the proposal is a report to the template."
                    if carried_role else
-                   "The template's role file already tells the worker this, so the proposal is a report to the "
-                   "template." if covered_role else
                    "The proposal is to tell the worker beforehand what the check does not allow, so it does not run "
                    "into it.")
     proposal_de = (f"Der Satz steht schon da ({carrying_text}); gezählt werden nur die Sperren ab dem Tag nach der "
                    "letzten Änderung dieser Dateien, vorgeschlagen ist also eine Meldung an die Vorlage."
                    if carried_role else
-                   "Die Rollendatei der Vorlage sagt dem Worker das schon, vorgeschlagen ist also eine Meldung an die "
-                   "Vorlage." if covered_role else
                    "Vorgeschlagen ist, dem Worker vorher zu sagen, was die Prüfung nicht erlaubt, damit er gar nicht "
                    "erst in die Sperre läuft.")
     hint = loc(f"The check `{check}` refused workers {total} times in the last {_REFUSAL_WINDOW_DAYS} days ({split}); only "
@@ -3009,7 +3147,7 @@ def refusal_question_text(check: str, workers: dict[str, int], line: str, langua
                     "has a high variant; no update replaces the body) or into the text of the assignment header")
         where_de = (f"in den Text der Rollen-Bridge `.claude/agents/{base}.md` (und `{base}-high.md`, wo die Rolle eine "
                     "High-Variante hat; kein Update ersetzt den Text) oder in den Text des Auftragskopfs aufnehmen")
-    if covered_role:
+    if carried_role:
         if feedback_local:
             report_en = ("a backlog entry in this project (`feedback: local`, `.act/rules/topics/feedback.md`) "
                          "with the counts above")
@@ -3020,20 +3158,14 @@ def refusal_question_text(check: str, workers: dict[str, int], line: str, langua
             report_de = "eine Meldung an die Vorlage mit den obigen Zahlen (`act-feedback`)"
         covered = [
             hint, "",
-            "- **a)** " + (loc(f"(Recommended) Report: file {report_en}. {carrying_text} already carries this "
-                               f"sentence, so a local line would only repeat it; the workers ({split}) still ran "
-                               "into the check, which is worth knowing upstream. Effort: one report, a few minutes.",
-                               f"(Empfehlung) Melden: {report_de} anlegen. {carrying_text} trägt diesen Satz schon, "
-                               f"eine lokale Zeile würde ihn nur wiederholen; die Worker ({split}) sind trotzdem in "
-                               "die Prüfung gelaufen, das ist für die Vorlage wissenswert. Aufwand: eine Meldung, "
-                               "ein paar Minuten.") if carried_role else
-                           loc(f"(Recommended) Report: file {report_en}. The template's role file of `{top}` already "
-                               f"says this sentence, so a local line would only repeat it; the workers still ran into "
-                               "the check, which is worth knowing upstream. Effort: one report, a few minutes.",
-                               f"(Empfehlung) Melden: {report_de} anlegen. Die Rollendatei der Vorlage für `{top}` sagt "
-                               "diesen Satz schon, eine lokale Zeile würde ihn nur wiederholen; die Worker sind trotzdem "
-                               "in die Prüfung gelaufen, das ist für die Vorlage wissenswert. Aufwand: eine Meldung, "
-                               "ein paar Minuten.")),
+            "- **a)** " + loc(f"(Recommended) Report: file {report_en}. {carrying_text} already carries this "
+                              f"sentence, so a local line would only repeat it; the workers ({split}) still ran "
+                              "into the check, which is worth knowing upstream. " + extra_en
+                              + "Effort: one report, a few minutes.",
+                              f"(Empfehlung) Melden: {report_de} anlegen. {carrying_text} trägt diesen Satz schon, "
+                              f"eine lokale Zeile würde ihn nur wiederholen; die Worker ({split}) sind trotzdem in "
+                              "die Prüfung gelaufen, das ist für die Vorlage wissenswert. " + extra_de
+                              + "Aufwand: eine Meldung, ein paar Minuten."),
             "",
             "- **b)** " + loc(f"Adopt anyway: put this sentence {where_en}: \"{line}\" Effort: one line, a few minutes.",
                               f"Trotzdem übernehmen: diesen Satz {where_de}: \"{line}\" Aufwand: eine Zeile, ein paar "
@@ -3054,9 +3186,9 @@ def refusal_question_text(check: str, workers: dict[str, int], line: str, langua
     lines = [
         hint, "",
         "- **a)** " + loc(f"(Recommended) Adopt: put this sentence {where_en}: \"{line}\" "
-                          "Effort: one line, a few minutes.",
+                          + extra_en + "Effort: one line, a few minutes.",
                           f"(Empfehlung) Übernehmen: diesen Satz {where_de}: \"{line}\" "
-                          "Aufwand: eine Zeile, ein paar Minuten."),
+                          + extra_de + "Aufwand: eine Zeile, ein paar Minuten."),
         "",
         "- **b)** " + loc("Reword: say in the answer how the sentence should read or where it belongs. Effort: one "
                           "sentence from you.",
@@ -3090,7 +3222,8 @@ def file_refusal_questions(root: Path) -> list[Path]:
         check = proposal.check
         carried = {role: [_shown_path(root, path) for path in files] for role, files in proposal.carried.items()}
         title, body = refusal_question_text(check, proposal.workers, proposal.sentence, language,
-                                            class_counts.get(check) or {}, feedback_local, carried)
+                                            class_counts.get(check) or {}, feedback_local, carried,
+                                            proposal.read_only_sentence, proposal.read_only_roles)
         try:
             path, _ = entries.create_entry(root, "question", title, body=body, answer_block=True,
                                            slug=f"worker-refusals-{check}")
@@ -3994,17 +4127,19 @@ def run(root: Path, accept_ids: set[str], accept_all: bool) -> tuple[list[Findin
     findings: list[Finding] = []
     effective: list[EffectiveOverride] = []
     hash_candidates: dict[str, tuple[str, str, int]] = {}
+    keep_ids: set[str] = set()
 
     for area_name, area in rules.AREAS.items():
         project = _parse_area(root, area)
         if project is None:
             continue  # nothing materialized yet for this area — not a finding, just nothing to check
         findings += check_validate(root, project, area)
-        dead, area_effective, candidates = check_dead_and_stale(
+        dead, area_effective, candidates, area_keep = check_dead_and_stale(
             root, project, area, area_name, accept_ids, accept_all,
         )
         findings += dead
         effective += area_effective
+        keep_ids |= area_keep
         project_rel = _rel(project.path, root)
         line_by_id = {o.id: o.line for o in area_effective}
         for gid, new_hash in candidates.items():
@@ -4012,7 +4147,7 @@ def run(root: Path, accept_ids: set[str], accept_all: bool) -> tuple[list[Findin
         if area_name == "coding":
             findings += check_disabled_use_missing(root, project)
 
-    findings += apply_override_hashes(root, hash_candidates, accept_ids, accept_all)
+    findings += apply_override_hashes(root, hash_candidates, accept_ids, accept_all, keep_ids)
     findings += check_act_refs(root)
     findings += check_bridge_files(root)
     findings += check_duplicate_units(root)

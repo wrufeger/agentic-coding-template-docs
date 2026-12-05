@@ -27,6 +27,10 @@
 # for what happens then (it is fail-closed only when scoping is demonstrably in use nearby, not
 # unconditionally).
 #
+# A start whose `Write scope:` or `Tests:` line names an existing folder as a bare word (`docs`: no glob character,
+# no trailing "/") is refused (block mode; warn mode says it): the entry would match that one path and nothing below
+# it, and the way out is the folder with a "/" (`docs/`, _bare_folder_message). It runs before the scope is recorded.
+#
 # An entry outlives its worker's stop: the observer in worker_scope_overlap.py only marks it "ended" (a worker
 # the orchestrator continues with a message starts again under the same agent id, with no new Agent/Task
 # call, and must find its entry again), and a restart clears the mark. An ended entry still binds a call of
@@ -80,7 +84,10 @@ import actlib
 from . import inline_code as _inline_code
 from .brace_expand import literal_brace_variants
 from .command_parse import parse_for
-from .common import _TOOL_PATH_FIELDS, _WORKER_TOOL_NAMES, _check_mode, _is_unplaced_target, _note_refusal_class
+from .common import (
+    _SHELL_TOOL_NAMES, _TOOL_PATH_FIELDS, _WORKER_TOOL_NAMES, _check_mode, _is_unplaced_target,
+    _note_refusal_class, with_nothing_ran,
+)
 from .shell_targets import (
     _GIT_WRITES_WORKER_SCOPE,
     _Word,
@@ -95,8 +102,9 @@ __all__ = [
     "_strip_backticks", "_split_glob_prefix", "_root_relative_pattern", "_external_directories",
     "_external_pattern", "_scope_pattern", "_parse_write_scope", "_parse_pattern_list", "_parse_tests_scope", "_assignment_scope", "_worker_scopes_dir",
     "_worker_scope_file", "_read_json_object", "_entry_is_fresh", "_scope_file_is_prunable",
-    "_prune_worker_scope_files", "_store_worker_scope_entry", "_entry_has_ended",
-    "_record_worker_scope", "_unrecordable_scope_message", "_read_worker_scope_entry", "_recent_restricted_scope_registered",
+    "_prune_worker_scope_files", "_store_worker_scope_entry", "_store_worker_scope_entry_problem", "_entry_has_ended",
+    "_record_worker_scope", "_record_worker_scope_problem", "_refuse_unrecorded_start", "_UNRECORDED_TOLD",
+    "_unrecordable_scope_message", "_bare_folder_message", "_read_worker_scope_entry", "_recent_restricted_scope_registered",
     "_scope_via_meta", "_scope_via_transcript", "_resolve_worker_scope",
     "_WORKFLOW_TASK_RE", "_WORKFLOW_SCAN_LINES", "_record_content", "_workflow_task_text",
     "_agent_assignment_text",
@@ -167,6 +175,13 @@ def _split_glob_prefix(native_pattern: str) -> tuple[str, str]:
     return native_pattern[:cut], native_pattern[cut + 1:]
 
 
+def _plain_resolve(path: "str | Path") -> Path:
+    """`path` resolved like `Path.resolve()`, but without the Windows extended prefix `realpath` may keep on one
+    of two paths (actlib.plain_real_path), and with a `..` the prefix kept collapsed: two results of it compare
+    by `relative_to` whether or not one of them kept the prefix, and a path that leaves the project still does."""
+    return Path(os.path.normpath(actlib.plain_real_path(path)))
+
+
 def _root_relative_pattern(pattern: str, root: Path) -> tuple[Optional[str], Optional[str]]:
     """A single `Write scope:` pattern (already "/"-normalized, no trailing "/"), turned
     project-root-relative if it is written as an absolute path (Windows drive letter, POSIX, or a
@@ -187,7 +202,7 @@ def _root_relative_pattern(pattern: str, root: Path) -> tuple[Optional[str], Opt
     if not prefix:
         return pattern, None
     try:
-        rel = Path(prefix).resolve().relative_to(root.resolve())
+        rel = _plain_resolve(prefix).relative_to(_plain_resolve(root))
     except (OSError, ValueError):
         message = (
             f"[act] write scope pattern is outside the project root: {pattern} "
@@ -387,6 +402,68 @@ def _assignment_scope(prompt: str, root: Optional[Path] = None) -> dict:
     return scope
 
 
+def _is_below(path: str, base: str) -> bool:
+    """True if `path` lies strictly below `base` (both normalized absolute paths; case folded on Windows)."""
+    path, base = os.path.normcase(path), os.path.normcase(base)
+    return path != base and path.startswith(base.rstrip("/\\") + os.sep)
+
+
+def _bare_folder_entry(entry: str, root: Path) -> Optional[str]:
+    """The folder one entry of a `Write scope:` or `Tests:` line names (backticks stripped, a backslash read as `/`),
+    relative to the project, when the entry has no glob character and no trailing `/` yet the folder exists below the
+    project root: such an entry matches that path only, never what lies below it. Else None."""
+    if not entry or entry.endswith("/") or any(char in entry for char in _GLOB_CHARS):
+        return None
+    try:
+        native = _to_native_path(entry) if _is_absolute_target(entry) else entry
+        lexical = Path(os.path.normpath(os.path.join(str(root), native)))
+        if not lexical.is_dir():
+            return None
+        bases = (os.path.normpath(str(root)), str(_plain_resolve(root)))
+        for candidate in (str(lexical), str(_plain_resolve(lexical))):
+            for base in bases:
+                if _is_below(candidate, base):
+                    return os.path.relpath(candidate, base).replace(os.sep, "/")
+    except (OSError, ValueError):
+        return None
+    return None
+
+
+def _bare_folder_message(prompt: str, root: Path) -> Optional[str]:
+    """A message when an entry of the assignment's `Write scope:` or `Tests:` line is a folder written without
+    a `/` at its end and without a glob character (`docs`): it would match that path alone, so the worker could
+    write nothing below it (or the overlap check would never see its tree). The message names each such entry
+    and the way out (`docs/`). None when there is none. A file or path that does not exist, `none`, an entry with
+    a glob character or a trailing `/`, and a `Tests:` word that is no plausible path (_plausible_tests_pattern)
+    are no such entry."""
+    entries: list[tuple[str, str]] = []
+    match = _SCOPE_LINE_RE.search(prompt)
+    if match:
+        parts = [_strip_backticks(part.strip()).replace("\\", "/") for part in match.group(1).split(",")]
+        parts = [part for part in parts if part]
+        if not (len(parts) == 1 and parts[0].lower() == "none"):
+            entries += [("Write scope", part) for part in parts]
+    match = _TESTS_LINE_RE.search(prompt)
+    if match:
+        for part in match.group(1).split(","):
+            word = _strip_backticks(part.strip()).replace("\\", "/")
+            if word and _plausible_tests_pattern(word, root):
+                entries.append(("Tests", word))
+    if not entries:
+        return None
+    found = [(key, entry, folder) for key, entry in entries if (folder := _bare_folder_entry(entry, root)) is not None]
+    if not found:
+        return None
+    way_out = "; ".join(
+        f"the `{key}:` entry `{entry}` is a folder: write `{folder}/` for everything below it"
+        for key, entry, folder in found
+    )
+    return (
+        f"[act] {way_out} (an entry without a `/` at its end or a `*` names only that path itself); fix the "
+        "assignment line and start the worker again"
+    )
+
+
 def _worker_scopes_dir(root: Path) -> Path:
     return root / ".act-local" / _WORKER_SCOPES_DIRNAME
 
@@ -469,14 +546,28 @@ def _prune_worker_scope_files(dir_path: Path, skip: Path) -> None:
                 pass
 
 
+def _write_failure_text(exc: Exception) -> str:
+    """One short reason for a failed entry write: the exception's class and, when it has one, the system's own
+    words (never a path or a value)."""
+    detail = getattr(exc, "strerror", None)
+    return f"the entry could not be written ({type(exc).__name__}{': ' + detail if isinstance(detail, str) and detail else ''})"
+
+
 def _store_worker_scope_entry(path: Path, entry: dict) -> bool:
+    """True if _store_worker_scope_entry_problem wrote the entry, False if it could not be written."""
+    return not _store_worker_scope_entry_problem(path, entry)
+
+
+def _store_worker_scope_entry_problem(path: Path, entry: dict) -> str:
     """Write one worker-scopes entry to `path`, via a temp file plus os.replace in the same directory, so a
     concurrent reader never observes a partially written file -- os.replace is an atomic rename on both POSIX
-    and Windows. False if it could not be written (the temp file is removed again), or if `.act-local` leads out
-    of the project (actlib.local_write_ok): nothing is written through a link."""
+    and Windows. "" when it was written. Else one short reason: it could not be written (the temp file is removed
+    again), or `.act-local` leads out of the project (actlib.local_write_problem names the link): nothing is
+    written through a link."""
     try:
-        if not actlib.local_write_ok(actlib.repo_root(), path):
-            return False
+        problem = actlib.local_write_problem(actlib.repo_root(), path)
+        if problem:
+            return problem
         path.parent.mkdir(parents=True, exist_ok=True)
         # suffix ".tmp", not ".json": _prune_worker_scope_files globs "*.json", and a temp file
         # that matched that pattern was briefly visible (between creation and the os.replace
@@ -484,19 +575,19 @@ def _store_worker_scope_entry(path: Path, entry: dict) -> bool:
         # replace runs, dropping this write silently (2026-09-23 review, t26_race.py: 8 parallel
         # starts sometimes wrote as few as 4 of 8 files under the old ".json"-suffixed temp name).
         fd, tmp_name = tempfile.mkstemp(prefix=".tmp-", suffix=".tmp", dir=str(path.parent))
-    except (OSError, RuntimeError):
-        return False
+    except (OSError, RuntimeError) as exc:
+        return _write_failure_text(exc)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(json.dumps(entry, indent=2, ensure_ascii=False) + "\n")
         actlib.replace_file(tmp_name, path)
-    except OSError:
+    except OSError as exc:
         try:
             os.unlink(tmp_name)
         except OSError:
             pass
-        return False
-    return True
+        return _write_failure_text(exc)
+    return ""
 
 
 def _entry_has_ended(entry: dict) -> bool:
@@ -505,36 +596,81 @@ def _entry_has_ended(entry: dict) -> bool:
     return bool(entry.get("ended"))
 
 
-def _record_worker_scope(root: Path, tool_use_id: str, scope: dict) -> None:
+def _record_worker_scope_problem(root: Path, tool_use_id: str, scope: dict) -> str:
     """Record one Agent/Task start's write scope in its own file (see _worker_scope_file), so a
     worker's later call can look it up via its meta.json's "toolUseId" (_scope_via_meta). Always
     called — even for "unrestricted" — so _recent_restricted_scope_registered can tell "a start was
     registered here and named no restriction" from "nothing has run against this check yet" (see
-    that function and check_worker_write_scope's fail-closed fallback). Best-effort: a failed write
-    here only weakens that fallback, it never blocks the orchestrator's own call.
+    that function and check_worker_write_scope's fail-closed fallback), and because the overlap check
+    needs the entry of every start. "" when the entry stands (an id that is not a safe filename is never
+    recorded and is no error), else the reason it could not be written: the caller refuses the start then
+    (_refuse_unrecorded_start), since a worker without an entry is bound to no scope and unseen by the overlap
+    check.
 
-    Written by _store_worker_scope_entry (atomic, see there)."""
+    Written by _store_worker_scope_entry_problem (atomic, see there)."""
     path = _worker_scope_file(root, tool_use_id)
     if path is None:
-        return  # unsafe id -- never recorded, not an error
+        return ""  # unsafe id -- never recorded, not an error
     entry = dict(scope)
     entry["ts"] = datetime.now(timezone.utc).isoformat()
-    if _store_worker_scope_entry(path, entry):
+    problem = _store_worker_scope_entry_problem(path, entry)
+    if not problem:
         _prune_worker_scope_files(path.parent, skip=path)
+    return problem
+
+
+def _record_worker_scope(root: Path, tool_use_id: str, scope: dict) -> bool:
+    """True if the entry of this start stands (_record_worker_scope_problem), False if it could not be written."""
+    return not _record_worker_scope_problem(root, tool_use_id, scope)
+
+
+# Starts this process has already told the human cannot be recorded: the write-scope check and the overlap check
+# each record the entry within one hook run and must not say it twice.
+_UNRECORDED_TOLD: set[str] = set()
+
+
+def _refuse_unrecorded_start(mode: str, row: str, tool_use_id: str, problem: str) -> int:
+    """What a check does when the entry of a start could not be written, in every kind of scope (the overlap
+    check needs an entry for every start): `block` prints the message on stderr and returns 2, `warn` prints it
+    once per start and process and returns 0 (the start goes on). `row` is the switch of the calling check."""
+    first = tool_use_id not in _UNRECORDED_TOLD
+    _UNRECORDED_TOLD.add(tool_use_id)
+    consequence = (
+        "the start is refused" if mode == "block"
+        else "the start goes ahead without an entry: the worker is bound to no scope and the overlap check does "
+        "not see it"
+    )
+    message = (
+        f"[act] the entry of this worker start cannot be recorded: {problem} -- the write-scope and overlap "
+        f"checks need one for every start, so {consequence}. Make `.act-local/worker-scopes/` a plain, writable "
+        "folder inside the project, or switch the row off for one run (`worker-write-scope`, "
+        "`worker-scope-overlap` in docs/ai/config.md § Checks)."
+    )
+    if mode == "block":
+        print(message, file=sys.stderr)
+        return 2
+    if first:
+        print(message)
+    return 0
 
 
 def _unrecordable_scope_message(root: Path, tool_use_id: str, scope: dict) -> Optional[str]:
     """A message when this start names a restricted `Write scope:` (or a `Tests:` line) that cannot be
-    recorded because `.act-local` leads out of the project (actlib.local_write_ok): the scope would then go
-    unenforced without a word. None when the scope is unrestricted or can be recorded."""
+    recorded because the entry may not be written (actlib.local_write_problem): the scope would then go
+    unenforced without a word. The message names the reason `actlib.link_problem` gives (for example
+    `.act-local is a link or junction`), and the reason is kept for the session-start line as `local_write_ok`
+    keeps it. None when the scope is unrestricted or can be recorded."""
     if scope.get("mode") == "unrestricted" and not scope.get("tests"):
         return None
     path = _worker_scope_file(root, tool_use_id)
-    if path is None or actlib.local_write_ok(root, path):
+    if path is None:
+        return None
+    problem = actlib.local_write_problem(root, path)
+    if not problem:
         return None
     return (
         "[act] this assignment names a `Write scope:` or `Tests:` line, but worker scopes cannot be recorded "
-        "while `.act-local` is a link out of the project, so the scope would not be enforced: remove the link, "
+        f"({problem}), so the scope would not be enforced: make `.act-local` a plain folder inside the project, "
         "or switch the row off for one run (`worker-write-scope`, `worker-scope-overlap` in docs/ai/config.md "
         "§ Checks)."
     )
@@ -913,6 +1049,15 @@ def _write_scope_message(target: str, scope: dict, hint: str = "") -> str:
     return f"{message} -- {hint}" if hint else message
 
 
+def _block_text(message: str, tool_name: str, scope: Optional[dict] = None) -> str:
+    """The text of a refusal that denies the call: the way out (a refusal of a write against the scope) and, for a
+    shell call, that nothing of the call ran. A warning, where the call runs, has neither."""
+    if scope is not None:
+        message += ("; return the content or the change in your result" if scope.get("mode") == "none"
+                    else "; name the file and the change it needs in your result")
+    return with_nothing_ran(message) if tool_name in _SHELL_TOOL_NAMES else message
+
+
 def _names_throwaway_place(
     raw: str, base: Optional[str], root: Path, scratchpad_dir: object = None, literal_brace: bool = False
 ) -> bool:
@@ -1046,12 +1191,26 @@ def _inline_target_offends(raw: str, base: Optional[str], root: Path, scope: dic
     return scope.get("mode") == "none" or not _matches_scope(rel, scope.get("patterns") or [])
 
 
-def _inline_hint(language: str, scope: dict, in_throwaway_place: bool = False) -> str:
-    """How to proceed after a refusal of inline interpreter code: what was found, and the way out."""
+# A path literal that starts with a single drive-letter segment (`/d/work/x`): the Git-Bash spelling of a drive,
+# which Python on Windows does not read that way.
+_GITBASH_DRIVE_LITERAL_RE = re.compile(r"^/([A-Za-z])/")
+
+
+def _inline_hint(language: str, scope: dict, in_throwaway_place: bool = False, literal: str = "") -> str:
+    """How to proceed after a refusal of inline interpreter code: what was found, how a Git-Bash drive
+    spelling (`/d/...`, only on Windows) is read there, and the way out. Text only: the verdict does not depend
+    on it. `literal` is the path literal as the code shows it."""
     hint = (
         f"inline {language} code with a write call names a path outside the write scope: write the file with "
         "Write/Edit"
     )
+    drive = _GITBASH_DRIVE_LITERAL_RE.match(literal) if sys.platform == "win32" else None
+    if drive is not None:
+        letter = drive.group(1)
+        hint += (
+            f"; {language.capitalize()} on Windows reads `/{letter}/...` as `<drive>:/{letter}/...` (the folder "
+            f"`{letter}` on the current drive), not as drive {letter.upper()}: write the path relative or as `{letter.upper()}:/...`"
+        )
     way_out = _throwaway_way_out(scope, in_throwaway_place)
     return f"{hint}; {way_out}" if way_out else hint
 
@@ -1140,7 +1299,9 @@ def check_worker_write_scope(payload: dict) -> int:
     was demonstrably registered recently (_recent_restricted_scope_registered) — i.e. only when
     scoping is in active use nearby. With no restricted scope registered anywhere recently (the
     common case for a project that never writes a `Write scope:` line), an unresolved binding is
-    allowed, same as an explicit "unrestricted" scope would be."""
+    allowed, same as an explicit "unrestricted" scope would be. The orchestrator's Agent/Task start is refused
+    (block; warn says it) before its scope is recorded when a `Write scope:` or `Tests:` entry is an existing
+    folder written without a glob character and without a trailing "/" (_bare_folder_message)."""
     config = actlib.read_config()
     mode = _check_mode(config, "worker-write-scope", default="block")
     if mode == "off":
@@ -1164,6 +1325,12 @@ def check_worker_write_scope(payload: dict) -> int:
             tool_use_id = payload.get("tool_use_id")
             prompt = tool_input.get("prompt")
             if isinstance(tool_use_id, str) and tool_use_id and isinstance(prompt, str):
+                bare_folder = _bare_folder_message(prompt, root)
+                if bare_folder is not None:
+                    if mode == "block":
+                        print(bare_folder, file=sys.stderr)
+                        return 2
+                    print(bare_folder)
                 scope = _assignment_scope(prompt, root)
                 session = payload.get("session_id")
                 if isinstance(session, str) and _SAFE_ID_RE.match(session):
@@ -1177,7 +1344,10 @@ def check_worker_write_scope(payload: dict) -> int:
                         print(unrecordable, file=sys.stderr)
                         return 2
                     print(unrecordable)
-                _record_worker_scope(root, tool_use_id, scope)
+                    _UNRECORDED_TOLD.add(tool_use_id)  # said once: the refusal below stays silent in warn mode
+                problem = _record_worker_scope_problem(root, tool_use_id, scope)
+                if problem:
+                    return _refuse_unrecorded_start(mode, "worker-write-scope", tool_use_id, problem)
         return 0
 
     write_targets: list[tuple[str, Optional[str]]] = []
@@ -1241,7 +1411,7 @@ def check_worker_write_scope(payload: dict) -> int:
             if mode == "warn":
                 print(message)
                 return 0
-            print(message, file=sys.stderr)
+            print(_block_text(message, tool_name), file=sys.stderr)
             return 2
     if not write_targets and not inline_targets:
         return 0  # nothing this check reads as a write
@@ -1256,7 +1426,7 @@ def check_worker_write_scope(payload: dict) -> int:
             print(message)
             return 0
         _note_refusal_class("scope-unbound")
-        print(message, file=sys.stderr)
+        print(_block_text(message, tool_name), file=sys.stderr)
         return 2
 
     if scope.get("mode") == "error":
@@ -1269,7 +1439,7 @@ def check_worker_write_scope(payload: dict) -> int:
             print(message)
             return 0
         _note_refusal_class("scope-unbound")
-        print(message, file=sys.stderr)
+        print(_block_text(message, tool_name), file=sys.stderr)
         return 2
 
     scratchpad_dir = payload.get("scratchpad_dir")
@@ -1319,7 +1489,7 @@ def check_worker_write_scope(payload: dict) -> int:
             print(message)
             return 0
         _note_refusal_class("read-only-scope" if scope.get("mode") == "none" else "outside-scope")
-        print(message, file=sys.stderr)
+        print(_block_text(message, tool_name, scope), file=sys.stderr)
         return 2
     for raw_path, base, language in inline_targets:
         if not _inline_target_offends(raw_path, base, root, scope):
@@ -1327,11 +1497,11 @@ def check_worker_write_scope(payload: dict) -> int:
         in_throwaway_place = _names_throwaway_place(
             _inline_literal_path(raw_path, base, root), base, root, scratchpad_dir, literal_brace=True
         )
-        message = _write_scope_message(raw_path, scope, _inline_hint(language, scope, in_throwaway_place))
+        message = _write_scope_message(raw_path, scope, _inline_hint(language, scope, in_throwaway_place, raw_path))
         if mode == "warn":
             print(message)
             return 0
         _note_refusal_class("read-only-scope" if scope.get("mode") == "none" else "inline-code")
-        print(message, file=sys.stderr)
+        print(_block_text(message, tool_name, scope), file=sys.stderr)
         return 2
     return 0

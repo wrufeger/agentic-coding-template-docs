@@ -81,6 +81,10 @@
 #     PowerShell, cmd) expands anything in a key, a value or a path: an argument with a character outside a
 #     small safe set is written as a Python string literal with `\xNN` escapes, one that begins with `@`
 #     (PowerShell splatting) or `-` or holds a comma (PowerShell array) is put in double quotes.
+#     An orchestrator call that ran one of the template's own writers (`_template_writer`: `update.py`,
+#     `packages.py`, `init.py` or `adopt.py` under `.act/scripts/` in a Bash or PowerShell command) gets one
+#     more line: such a run writes these files on purpose, so the change is expected and no error, and the
+#     context does not ask to tell the human.
 #     One exception, the orchestrator's call only (`_own_skill_copies`): an added or modified file whose path is
 #     exactly (case-sensitive) a destination the copy step itself lists (init.copy_targets for the project's
 #     `tools`, plus own skills from the lock's `copies`), not in the lock's `removed_by_user`, and whose bytes
@@ -278,12 +282,25 @@ def _link_in(anchor: str, path: str, include_last: bool = False, include_anchor:
     return None
 
 
+def _plain_real_path(path: str) -> str:
+    """`os.path.realpath(path)` without the Windows extended prefix (`\\\\?\\X:\\x` becomes `X:\\x`,
+    `\\\\?\\UNC\\h\\s\\x` becomes `\\\\h\\s\\x`) that it may keep on one of two paths. Keep equal to
+    actlib.plain_real_path: this module imports no actlib on its common path."""
+    value = os.path.realpath(path)
+    if value[:8].upper() == "\\\\?\\UNC\\":
+        return "\\\\" + value[8:]
+    if value.startswith("\\\\?\\") and value[5:6] == ":" and value[4:5].isalpha() and value[6:7] in ("", "\\"):
+        return value[4:]
+    return value
+
+
 def _real(path: str) -> str:
-    return _norm(os.path.realpath(path))
+    return _norm(_plain_real_path(path))
 
 
 def _same_place(path: str, real: str) -> bool:
-    """True when `path` still resolves to the real path `real` recorded at snapshot time."""
+    """True when `path` still resolves to the real path `real` recorded at snapshot time (both without the prefix
+    a real path may keep on one side: `real` was made by `_real`)."""
     return os.path.normcase(os.path.normpath(_real(path))) == os.path.normcase(os.path.normpath(real))
 
 
@@ -302,12 +319,12 @@ def _really_inside(root: str, gitdir: str) -> bool:
 def _unexpected_parent(anchor: _Anchor, path: str) -> bool:
     """True when the real path of the deepest existing parent of `path` is not where the anchor's real path
     (as recorded at snapshot time) and the names in between lead: a link or mount point the attribute test
-    did not name, or a link planted above the anchor."""
+    did not name, or a link planted above the anchor. A prefix `realpath` keeps on the real path is no difference."""
     parts = (_parts_below(anchor.path, path) or [])[:-1]
     while parts and not os.path.isdir(f"{anchor.path}/{'/'.join(parts)}"):
         parts.pop()
     expected = os.path.join(anchor.real, *parts)
-    actual = os.path.realpath(f"{anchor.path}/{'/'.join(parts)}" if parts else anchor.path)
+    actual = _plain_real_path(f"{anchor.path}/{'/'.join(parts)}" if parts else anchor.path)
     return os.path.normcase(os.path.normpath(expected)) != os.path.normcase(os.path.normpath(actual))
 
 
@@ -1536,6 +1553,22 @@ def _describe(root: str, change: dict) -> str:
     return text
 
 
+_TEMPLATE_WRITERS = ("update.py", "packages.py", "init.py", "adopt.py")
+
+
+def _template_writer(payload: dict) -> str | None:
+    """The template script (`.act/scripts/<name>`, one of _TEMPLATE_WRITERS) that a Bash or PowerShell call of
+    the orchestrator ran, or None: such a run writes hook entries, settings and skill copies on purpose."""
+    if payload.get("agent_id") or payload.get("tool_name") not in ("Bash", "PowerShell"):
+        return None
+    tool_input = payload.get("tool_input")
+    command = tool_input.get("command") if isinstance(tool_input, dict) else None
+    if not isinstance(command, str):
+        return None
+    command = command.replace("\\", "/")
+    return next((name for name in _TEMPLATE_WRITERS if f".act/scripts/{name}" in command), None)
+
+
 def _who(payload: dict) -> str:
     agent_id = payload.get("agent_id")
     if not agent_id:
@@ -1727,13 +1760,21 @@ def _report(event: str, payload: dict, root: str, base: str, changes: list, resu
     commands = []
     for change, result in zip(changes[:_MAX_LISTED], results):
         commands.extend(f"  {line}" for line in _restore_commands(base, change, result["kept"]))
+    writer = _template_writer(payload)
+    expected = (
+        f"This call ran the template's {writer}, which writes these files on purpose: expected during an update "
+        "or install, not an error."
+    ) if writer else ""
     context = (
         f"[act] protected-watch: {head} (R-safe-git-metadata).\n" + "\n".join(lines)
-        + "\nReported only; the new state is the reference from now on. If this was not intended, tell the human now. "
-        "To put back the previous version the human runs (the assistant's own writes to hooks and git config are refused):\n"
+        + (f"\n{expected} No need to alarm the human; the new state is the reference from now on. " if writer else
+           "\nReported only; the new state is the reference from now on. If this was not intended, tell the human now. ")
+        + "To put back the previous version the human runs (the assistant's own writes to hooks and git config are refused):\n"
         + "\n".join(commands)
     )
     message = f"⚠️ PROTECTED FILES CHANGED by {who} (reported only):\n" + "\n".join(lines)
+    if writer:
+        message += f"\nℹ️ {expected}"
     return {"context": context, "message": message}
 
 

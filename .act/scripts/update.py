@@ -51,10 +51,13 @@
 #   user chose abort at step 2 or declined at step 4, --catch-up found .act/ hand-edited, or the
 #   installed version is older than v2.2.0 -- that project goes through act-adopt; nothing is changed).
 #
-# The plan binds the consent: a git source's --plan writes .act-local/update-plan.json (source, channel,
-#   --ref argument, resolved ref, the fetched commit, time). A real run within an hour of it, with the same
-#   source, channel and no --ref, applies exactly that commit (and says so when the source moved on);
-#   a real run that ends with exit 0 removes the file. Limit: a plain-folder source has no commit, so it
+# The plan binds the consent: a git source's --plan removes any old plan file first, then writes
+#   .act-local/update-plan.json (source, channel, --ref argument, resolved ref, the fetched commit, the
+#   installed commit, time). The plan has no time limit. A real run whose source, channel, --ref argument and
+#   installed commit equal the plan's applies exactly that commit (and says so when the source moved on);
+#   a plan that does not fit (or cannot be read) stops the real run with exit 1 before any fetch, changes
+#   nothing and keeps the file: run --plan again. A run with --ref ignores the plan. A real run that ends
+#   with exit 0 removes the file. Limit: a plain-folder source has no commit, so it
 #   gets no plan file and a real run ignores any plan. A fetched tree that is itself a set-up project
 #   (.act-lock.json and docs/ai/config.md at its root) is refused, with the address to use instead.
 
@@ -72,6 +75,8 @@ import stat
 import subprocess
 import sys
 import unicodedata
+import urllib.parse
+import urllib.request
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Optional
@@ -567,6 +572,20 @@ def _source_commit_day(root: Path, source: str, commit: str) -> str:
         return day if re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) else ""
 
 
+def _lock_unreadable(root: Path) -> str:
+    """A text when `.act-lock.json` is there (a file, a folder, a link, also one that leads nowhere) but
+    actlib.read_lock_at cannot read it (conflict marks, broken JSON, not UTF-8, a folder or a dangling link
+    in its place), else "". A missing lock is no problem here, and a link that leads to a readable lock
+    is read as it is. Every run that reaches the update refuses on it, before anything is written: the
+    lock is the record the update rewrites."""
+    path = root / ".act-lock.json"
+    if not os.path.lexists(path) or actlib.read_lock_at(root) is not None:
+        return ""
+    if not path.is_file():
+        return ".act-lock.json is a folder or a link that leads nowhere, not a readable file"
+    return ".act-lock.json cannot be read (conflict marks or broken JSON)"
+
+
 def _versions_short(root: Path, source: str, channel: str, version: str, commit: str, tag_of_installed: str,
                     refs: Optional[RemoteRefs], reason: str, take: str, tip_fallback: bool) -> list[str]:
     """The three lines `/act-version` shows: what is installed and when it came in, the newest state
@@ -602,16 +621,73 @@ def _versions_short(root: Path, source: str, channel: str, version: str, commit:
     return [line1, line2, line3]
 
 
+_AHEAD_TIMEOUT = 2  # seconds per git call of _installed_is_ahead (/act-version has 8 s in all)
+
+
+def _local_repo_path(source: str) -> Optional[Path]:
+    """The folder of `source` when it is a local git repository (a work tree with `.git` as folder or
+    file, or a bare repository), else None. A `file://` URL and a path with `~` are read as a folder."""
+    text = source.strip()
+    if text.lower().startswith("file://"):
+        parsed = urllib.parse.urlparse(text)
+        if parsed.netloc and parsed.netloc != "localhost":
+            return None
+        text = urllib.request.url2pathname(parsed.path)
+    path = Path(os.path.expanduser(text))
+    try:
+        if not path.is_dir():
+            return None
+        if (path / ".git").exists() or ((path / "HEAD").is_file() and (path / "objects").is_dir()):
+            return path
+    except OSError:
+        return None
+    return None
+
+
+def _installed_is_ahead(root: Path, source: str, tip: str, installed: str) -> bool:
+    """True when the source's tip is provably an ancestor of the installed commit. Read-only git on the
+    source when that is a local repository, else (or when it cannot tell) on the project itself; never a
+    fetch (no lazy fetch of a partial clone either). Each git call has _AHEAD_TIMEOUT seconds; a call that
+    fails or runs out of time means "not decidable", so False."""
+    folders = [folder for folder in (_local_repo_path(source), root) if folder is not None]
+    for folder in folders:
+        try:
+            if _tip_is_ancestor(folder, tip, installed):
+                return True
+        except (subprocess.TimeoutExpired, OSError):
+            continue
+    return False
+
+
+def _tip_is_ancestor(folder: Path, tip: str, installed: str) -> bool:
+    """Whether `tip` is a proper ancestor of `installed` in the history of `folder`: read-only git, no lazy
+    fetch of a partial clone, _AHEAD_TIMEOUT seconds per call (TimeoutExpired reaches the caller)."""
+    if tip == installed:
+        return False
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_NO_LAZY_FETCH="1")
+
+    def git_ok(*args: str) -> bool:
+        return subprocess.run(["git", "-C", str(folder), *args], capture_output=True, timeout=_AHEAD_TIMEOUT,
+                              env=env).returncode == 0
+
+    return (git_ok("cat-file", "-e", f"{installed}^{{commit}}")
+            and git_ok("merge-base", "--is-ancestor", tip, installed))
+
+
 def _versions_report(root: Path, source: str, channel: str, origin: str, show_all: bool,
                      falls_back: bool = False, record: bool = False, short: bool = False) -> tuple[int, list[str]]:
     """Lines for `--versions`: the installed version, the channel, the releases and the default
     branch tip of the source, and what act-update would take. Reads refs only (git ls-remote),
-    never clones; the only thing it writes is the local update note (actlib.record_update_result),
-    and only with `record` (the project's own channel and source, not a one-off override). Returns
-    (exit code, lines); a source that cannot be read still shows the installed state, with the reason. `falls_back`: the release channel follows the tip
-    of a source without release tags, as act-update does then (_release_falls_back). `short`: three
-    lines (_versions_short) instead of the full list; the long lines stay as they are, a project's
-    tooling may read them."""
+    never clones. On the latest channel a tip that is provably an ancestor of the installed commit
+    (_installed_is_ahead: read-only, in a local source first, else in the project) offers nothing:
+    "the installed commit is ahead of <branch> <tip>", in the long and the short form and in the
+    recorded note alike; when git cannot tell, the answer stays as it was. The only thing it writes is
+    the local update note (actlib.record_update_result), and only with `record` (the project's own
+    channel and source, not a one-off override). Returns (exit code, lines); a source that cannot be
+    read still shows the installed state, with the reason. `falls_back`: the release channel follows
+    the tip of a source without release tags, as act-update does then (_release_falls_back). `short`:
+    three lines (_versions_short) instead of the full list; the long lines stay as they are, a
+    project's tooling may read them."""
     version, commit = _installed_state(root)
     refs, reason = _read_remote_refs(source, root) if source else (None, "no source recorded in .act-lock.json")
     tag_of_installed = ""
@@ -624,6 +700,7 @@ def _versions_report(root: Path, source: str, channel: str, origin: str, show_al
             commit_text = f"commit {commit[:7]}" + (", not a release tag" if refs is not None else "")
     else:
         commit_text = "commit unknown"
+    ahead = False
     lines = [f"ACT {version or 'unknown'} installed ({commit_text}) · channel: {channel} ({origin})"]
     if source:
         lines.append(f"source:   {_mask_url_user(source)}")
@@ -687,6 +764,9 @@ def _versions_report(root: Path, source: str, channel: str, origin: str, show_al
             take = "unknown, the lock records no installed commit"
         elif commit == refs.head_commit:
             take = "nothing, up to date"
+        elif _installed_is_ahead(root, source, refs.head_commit, commit):
+            ahead = True
+            take = f"nothing, the installed commit is ahead of {branch} {refs.head_commit[:7]}"
         else:
             take = f"{branch} {refs.head_commit[:7]}"
     lines.append(f"act-update would take: {take}")
@@ -702,7 +782,7 @@ def _versions_report(root: Path, source: str, channel: str, origin: str, show_al
                 else:
                     actlib.record_update_result(root, None)
         elif refs.head_commit and commit:
-            if commit == refs.head_commit:
+            if commit == refs.head_commit or ahead:
                 actlib.record_update_result(root, None)
             else:
                 actlib.record_update_result(
@@ -803,7 +883,6 @@ def _downgrade_warning(checkout: Path, fetched: Optional[str], source: str) -> O
 # ---------------------------------------------------------------------------
 
 _PLAN_FILE = "update-plan.json"
-_PLAN_MAX_AGE_S = 3600
 _REMOTE_URL = re.compile(r"^(?!file://)[A-Za-z][A-Za-z0-9+.-]*://", re.IGNORECASE)  # file:// is a local folder
 _REMOTE_SCP = re.compile(r"^[^@/\s]+@[^:/\s]+:")
 
@@ -825,7 +904,7 @@ def _write_plan(root: Path, source: str, channel: str, ref_arg: str, resolved_re
         return
     data = {
         "source": source, "channel": channel, "ref_arg": ref_arg, "resolved_ref": resolved_ref,
-        "commit": commit, "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "commit": commit, "installed_commit": _installed_state(root)[1], "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -842,11 +921,12 @@ def _drop_plan(root: Path) -> None:
         pass
 
 
-def _load_plan(root: Path, source: str, channel: str, args: argparse.Namespace) -> tuple[Optional[dict], str]:
-    """(plan to apply, "") or (None, line to print). A plain-folder source ignores any plan silently."""
+def _load_plan(root: Path, source: str, channel: str, args: argparse.Namespace) -> tuple[Optional[dict], str, bool]:
+    """(plan to apply, line to print, stop). A plain-folder source ignores any plan silently. stop is True when
+    a plan file exists that does not fit this run (or cannot be read) and the run names no --ref."""
     path = _plan_path(root)
     if args.plan or not path.is_file() or _is_plain_dir(source):
-        return None, ""
+        return None, "", False
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         created_text = str(data["created"])
@@ -856,24 +936,26 @@ def _load_plan(root: Path, source: str, channel: str, args: argparse.Namespace) 
             raise ValueError("bad created or commit")
         fields = {k: str(data[k]) for k in ("source", "channel", "ref_arg", "resolved_ref")}
     except (OSError, ValueError, KeyError, TypeError) as exc:
-        return None, f"plan from ? not used: {path} is not readable ({exc.__class__.__name__})"
-    age = (datetime.now(timezone.utc) - created).total_seconds()
+        return None, f"plan from ? not used: {path} is not readable ({exc.__class__.__name__})", not args.ref
+    installed = data.get("installed_commit") if isinstance(data, dict) else None
     reason = ""
     if args.ref:
-        reason = "this run names --ref"
-    elif age > _PLAN_MAX_AGE_S:
-        reason = f"older than {_PLAN_MAX_AGE_S // 60} minutes"
-    elif age < -60:
+        return None, f"plan from {created_text} not used: this run names --ref", False
+    if (datetime.now(timezone.utc) - created).total_seconds() < -60:
         reason = "created in the future"
+    elif not isinstance(installed, str):
+        reason = "made by an older update.py"
     elif fields["source"] != source:
         reason = "it was made for another source"
     elif fields["channel"] != channel:
         reason = "it was made for another channel"
     elif fields["ref_arg"] != (args.ref or ""):
         reason = "it was made with another --ref"
+    elif installed != _installed_state(root)[1]:
+        reason = "another template state was installed since it was made"
     if reason:
-        return None, f"plan from {created_text} not used: {reason}"
-    return {**fields, "commit": commit}, ""
+        return None, f"plan from {created_text} not used: {reason}", True
+    return {**fields, "commit": commit, "created": created_text}, "", False
 
 
 def _rev_of(checkout: Path, name: str) -> str:
@@ -1129,7 +1211,7 @@ def _plan_writes_owner_file(root: Path, rel: str, act_dir: Path) -> bool:
     fetched .act/ in `act_dir`: a .gitignore/.gitattributes block that still has lines to add or replace
     (the same merge init.py's _append_block applies), or a docs/ai/local/rules.md the rule steps would change."""
     if rel == rules.AREAS["core"].project_file:
-        return (step_move_core_entries(root, True)[0].startswith("would")
+        return (step_move_core_entries(root, True, act_dir)[0].startswith("would")
                 or step_add_missing_core_entries(root, True, act_dir)[0].startswith("would"))
     bridge = {".gitignore": "gitignore-lines", ".gitattributes": "gitattributes"}.get(rel)
     if bridge is None:
@@ -1234,19 +1316,20 @@ def _plan_methods_part(root: Path, act_dir: Optional[Path] = None) -> str:
     return f"; methods: {summary}" if summary else ""
 
 
-def step_move_core_entries(root: Path, plan: bool) -> tuple[str, list[Path]]:
+def step_move_core_entries(root: Path, plan: bool, act_dir: Optional[Path] = None) -> tuple[str, list[Path]]:
     """Follow a rule the replaced .act/rules/ moved to another file in docs/ai/local/rules.md
     (rules.move_core_entries). A docs/ai/local/rules.md that is still exactly its generated copy is
     skipped: the bridge refresh re-derives it, and moving lines first would make it look edited.
+    Under plan, `act_dir` is the fetched .act/ whose rule files the moves are judged against.
     Returns (summary, touched); nothing is written under plan."""
     rel = rules.AREAS["core"].project_file
     path = root / rel
     if not path.is_file():
         return "", []
     try:
-        if actlib.generated_unchanged(path, actlib.read_cache()["generated"].get(rel, "")):
+        if actlib.generated_unchanged(path, actlib.read_generated(root).get(rel, "")):
             return "", []
-        messages = rules.move_core_entries(root, write=not plan)
+        messages = rules.move_core_entries(root, write=not plan, act_dir=act_dir if plan else None)
     except (OSError, UnicodeDecodeError) as exc:
         return f"rule moves not checked ({exc.__class__.__name__}: {exc})", []
     if not messages:
@@ -1273,7 +1356,7 @@ def step_add_missing_core_entries(
     if not path.is_file():
         return "", [], []
     try:
-        if actlib.generated_unchanged(path, actlib.read_cache()["generated"].get(rel, "")):
+        if actlib.generated_unchanged(path, actlib.read_generated(root).get(rel, "")):
             return "", [], []
         result = rules.add_missing_core_entries(root, write=not plan, no_record="git", act_dir=act_dir)
     except (OSError, UnicodeDecodeError) as exc:
@@ -1300,7 +1383,7 @@ def _record_rules_offered(root: Path) -> None:
         return
     text = path.read_text(encoding="utf-8")
     complete = all(rules.import_path(name, rel) in text for name in rules.core_rule_files(root))
-    unchanged = actlib.generated_unchanged(path, actlib.read_cache()["generated"].get(rel, ""))
+    unchanged = actlib.generated_unchanged(path, actlib.read_generated(root).get(rel, ""))
     rules.record_offered(root, everything=unchanged and complete)
 
 
@@ -2311,17 +2394,66 @@ def _render_tool_bridge(new_init, root: Path, key: str, spec: dict) -> Optional[
         return None
 
 
+def _apply_copilot_hooks(
+    root: Path, wanted: bool, generated: dict, why_gone: str = "", copilot_stays: bool = False,
+) -> tuple[Optional[str], list[Path]]:
+    """Brings .github/hooks/act.json (actlib.COPILOT_HOOKS_FILE) to what `tools` calls for, `wanted` being
+    actlib.copilot_hooks_wanted(): the file is a whole generated file (no merge), and the hash recorded for it in
+    `generated` (the lock's map of generated hashes, updated here, written by the caller) tells the owner's changes
+    from an untouched copy.
+    Wanted: written when missing, rewritten when an untouched earlier generation (template moved on), left and
+    reported when the owner changed it; neither written nor renewed (and reported) while .claude/settings.json
+    still carries the template's hooks, which Copilot runs as well; an existing current file is not deleted for
+    that. Not wanted: removed when it is the generated form or an untouched earlier one, left and reported when
+    the owner changed it (`why_gone` names the tools change in the message; `copilot_stays` adds that its hooks
+    now run twice). Returns (message or None when nothing happened, touched paths)."""
+    rel = actlib.COPILOT_HOOKS_FILE
+    dest = root / rel
+    try:
+        reference = actlib.copilot_hooks_text(root)
+    except (OSError, ValueError):
+        reference = None  # source unreadable: nothing can be written; an untouched copy can still be removed by its hash
+    state = actlib.copilot_hooks_state(root, reference)
+    try:
+        if wanted:
+            if reference is None:
+                return (f"{rel}: not written, .act/bridges/{actlib.HOOKS_BRIDGE_NAME} is unusable"
+                        if state == "missing" else None), []
+            if state == "current":
+                if generated.get(rel) != actlib.generated_hash(dest):
+                    generated[rel] = actlib.generated_hash(dest)  # records an untracked copy, so a later renewal is safe
+                return None, []
+            if state == "changed":
+                return f"{rel}: kept, changed by the owner (differs from the form generated for Copilot)", []
+            if actlib.claude_settings_carry_hooks(root):
+                return f"{rel}: {actlib.COPILOT_HOOKS_HELD_BACK}", []
+            actlib.write_text_lf(dest, reference)
+            generated[rel] = actlib.generated_hash(dest)
+            return f"{rel}: {'created' if state == 'missing' else 'renewed'}", [dest]
+        if state == "missing":
+            generated.pop(rel, None)
+            return None, []
+        if state == "changed":
+            twice = "; its hooks now run twice under Copilot" if copilot_stays else ""
+            return f"{rel}: kept, changed by the owner ({why_gone}){twice}", []
+        dest.unlink()
+        generated.pop(rel, None)
+        return f"{rel}: removed ({why_gone})", [dest]
+    except (OSError, ValueError) as exc:
+        return f"{rel}: failed ({exc.__class__.__name__}), left as it was", []
+
+
 def _sync_tool_bridges(
     new_init, root: Path, old_tools: list[str], new_tools: list[str],
 ) -> tuple[list[str], list[Path]]:
     """The BRIDGES entries init.py gates on a tool (CLAUDE.md — "verbatim" — and
     .claude/settings.json's hook entries — "json-merge" — both on `claude-code`) follow that tool
     in `tools`: created (hook entries merged) when it joins; removed when it leaves, but only if
-    the file is still exactly what init.py generates (or what cache.json last recorded as
-    generated) — otherwise left in place and reported. Returns (summary parts, touched paths)."""
+    the file is still exactly what init.py generates (or what the lock's `generated` map last recorded) —
+    otherwise left in place and reported. Returns (summary parts, touched paths)."""
     bridges = getattr(new_init, "BRIDGES", {})
-    cache = actlib.read_cache()
-    generated: dict = dict(cache.get("generated", {}))
+    recorded = actlib.read_generated(root)
+    generated: dict = dict(recorded)
     parts: list[str] = []
     touched: list[Path] = []
     for key, spec in bridges.items():
@@ -2371,8 +2503,19 @@ def _sync_tool_bridges(
                     parts.append(f"{dest_rel}: kept, edited ({tool} left tools)")
         except (OSError, ValueError) as exc:
             parts.append(f"{dest_rel}: failed ({exc.__class__.__name__}), left as it was")
-    if generated != cache.get("generated", {}):
-        actlib.write_cache({"generated": generated})
+    # .github/hooks/act.json follows `tools` as a whole: there while `copilot` is in and `claude-code` is not
+    wanted_before, wanted_now = actlib.copilot_hooks_wanted(old_tools), actlib.copilot_hooks_wanted(new_tools)
+    if wanted_before != wanted_now:
+        # the reason names every change of `tools` behind the removal; "run twice" only where copilot stays
+        reasons = (["copilot left tools"] if "copilot" in old_tools and "copilot" not in new_tools else []) \
+            + (["claude-code joined tools"] if "claude-code" in new_tools and "claude-code" not in old_tools else [])
+        message, hooks_touched = _apply_copilot_hooks(
+            root, wanted_now, generated, ", ".join(reasons), copilot_stays="copilot" in new_tools)
+        if message:
+            parts.append(message)
+        touched.extend(hooks_touched)
+    if generated != recorded:
+        actlib.write_generated(generated, root)
     return parts, touched
 
 
@@ -2974,8 +3117,8 @@ def step_hooks_and_gitfiles(root: Path, plan: bool) -> tuple[str, list[Path]]:
     touched_paths)."""
     if plan:
         return (
-            "would reconcile .claude/settings.json hook entries and the "
-            ".gitattributes/.gitignore template blocks and the IDE exclusions for .act-local/",
+            "would reconcile .claude/settings.json hook entries, .github/hooks/act.json (Copilot without Claude Code) "
+            "and the .gitattributes/.gitignore template blocks and the IDE exclusions for .act-local/",
             [],
         )
 
@@ -3004,6 +3147,19 @@ def step_hooks_and_gitfiles(root: Path, plan: bool) -> tuple[str, list[Path]]:
         parts.append(message)
         if changed:
             touched.append(dest)
+
+    # The hooks for Copilot without Claude Code (.github/hooks/act.json) are renewed from the same source; a
+    # project with `claude-code` or without `copilot` gets none here (removal on a change of `tools` is
+    # _sync_tool_bridges', doctor reports a file that is there anyway)
+    if actlib.copilot_hooks_wanted(tools):
+        recorded = actlib.read_generated(root)
+        lock_generated = dict(recorded)
+        hooks_message, hooks_touched = _apply_copilot_hooks(root, True, lock_generated)
+        if hooks_message:
+            parts.append(hooks_message)
+        touched.extend(hooks_touched)
+        if lock_generated != recorded:
+            actlib.write_generated(lock_generated, root)
 
     # Not new_init.step_git_files(): its own touched-list also includes an *unchanged* existing
     # file (right for init.py's own first-ever commit, where the whole file is new either way),
@@ -3195,10 +3351,92 @@ def _due_migrations_note(migrations_dir: Path) -> str:
     return f" ({len(due)} migration(s) due, listed above)"
 
 
-def step_migrate(root: Path, plan: bool, first: bool = False) -> tuple[str, list[str], list[Path]]:
+def _migration_leftover_file(root: Path, stem: str) -> Path:
+    return root / ".act-local" / f"migration-{stem}-paths.json"
+
+
+def _status_snapshot(root: Path, held: frozenset[str]) -> Optional[dict[str, str]]:
+    """The project's `git status` as {path: XY code}, minus the owner's held-back files; None when git cannot
+    say (no repository, no git): a migration then runs without the record."""
+    try:
+        result = actlib.git_run(
+            root, ["status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all"], text=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if result.returncode != 0:
+        return None
+    snapshot: dict[str, str] = {}
+    for entry in result.stdout.split(b"\0"):
+        if len(entry) < 4:
+            continue
+        rel = entry[3:].decode("utf-8", errors="surrogateescape")
+        if rel not in held:
+            snapshot[rel] = entry[:2].decode("ascii", errors="replace")
+    return snapshot
+
+
+def _paths_changed_since(before: Optional[dict[str, str]], after: Optional[dict[str, str]]) -> list[str]:
+    """Paths that are new in `after` or carry another status code than in `before`."""
+    if before is None or after is None:
+        return []
+    return sorted(rel for rel, code in after.items() if before.get(rel) != code)
+
+
+def _read_migration_leftover(root: Path, stem: str) -> list[str]:
+    try:
+        data = json.loads(_migration_leftover_file(root, stem).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [rel for rel in data if isinstance(rel, str)] if isinstance(data, list) else []
+
+
+def _printable_path(rel: str) -> str:
+    """A path for a message: bytes that are not valid UTF-8 shown as escapes, never raising on output."""
+    return rel.encode("utf-8", errors="surrogateescape").decode("utf-8", errors="backslashreplace")
+
+
+def _settle_migration_leftovers(root: Path, applied: list[str], no_commit: bool, notes: list[str]) -> None:
+    """Delete the paths files of migrations whose paths a commit has taken in. With `no_commit`, or when the
+    migration is not in this template any more, nothing will commit them: the paths go into `notes` (to commit by
+    hand) and the file is deleted all the same, since nothing reads it again. Best effort."""
+    folder = root / ".act-local"
+    try:
+        files = sorted(folder.glob("migration-*-paths.json"))
+    except OSError:
+        return
+    for file in files:
+        stem = file.name[len("migration-"):-len("-paths.json")]
+        gone = not (root / ".act" / "migrations" / f"{stem}.py").is_file()
+        if stem not in applied and not gone:
+            continue  # its migration is still to run: the next update commits the paths
+        if no_commit or gone:
+            paths = _read_migration_leftover(root, stem)
+            why = "this template has no such migration any more" if gone else "--no-commit"
+            if paths:
+                notes.append(f"migration {stem} had changed {len(paths)} path(s) in an aborted run ({why}); commit "
+                             f"them by hand: {', '.join(_printable_path(rel) for rel in paths[:10])}"
+                             + (f", … and {len(paths) - 10} more" if len(paths) > 10 else ""))
+        try:
+            file.unlink()
+        except OSError:
+            pass
+
+
+def step_migrate(root: Path, plan: bool, first: bool = False,
+                 held: frozenset[str] = frozenset()) -> tuple[str, list[str], list[Path]]:
     """Returns (summary, newly_applied_ids, touched_paths). With `first` only the due migrations that mark
     themselves `EARLY = True` run (the update does that before anything reads or writes the project's rule
-    files), and a run with none due says nothing (an empty summary); without it, the due ones that do not."""
+    files), and a run with none due says nothing (an empty summary); without it, the due ones that do not.
+
+    Before each `apply` the project's `git status` is recorded (minus `held`, the owner's files with
+    uncommitted changes); the paths that differ afterwards are added to the paths the migration returns. When
+    `apply` raises, those paths are written to `.act-local/migration-<id>-paths.json`, named in the error
+    and the exception goes on; the next update's run of that migration adds them to its commit paths, and
+    the caller deletes the file after the commit (`_settle_migration_leftovers`).
+    Covered: a raise inside `apply`. Not covered: a process killed without an exception (no handler runs, no
+    file is written); a path the owner's own work changed meanwhile counts as the migration's; a file that
+    was already changed before the record, in the same state, is not seen. EARLY migrations run before the
+    caller's held set is final (it may grow after them), so a file held back only later can be named here."""
     migrations_dir = root / ".act" / "migrations"
     if not migrations_dir.is_dir():
         return ("" if first else "no .act/migrations/ directory"), [], []
@@ -3229,9 +3467,35 @@ def step_migrate(root: Path, plan: bool, first: bool = False) -> tuple[str, list
             continue
         plan_description = module.plan(root) if hasattr(module, "plan") else ""
         print(f"[act]   {path.stem} --plan: {plan_description}")
-        result = module.apply(root)
+        carried = _read_migration_leftover(root, path.stem)  # paths an earlier, aborted run of it changed
+        before = _status_snapshot(root, held)
+        try:
+            result = module.apply(root)
+        except BaseException as exc:  # also a Ctrl-C or a migration's sys.exit: the paths are written first
+            changed = sorted(set(carried) | set(_paths_changed_since(before, _status_snapshot(root, held))))
+            if not changed:
+                raise
+            leftover = _migration_leftover_file(root, path.stem)
+            try:
+                leftover.parent.mkdir(parents=True, exist_ok=True)
+                # ASCII escapes: a path that is not valid UTF-8 (read back as lone surrogates) round-trips
+                leftover.write_bytes(json.dumps(changed).encode("utf-8"))
+                where = f"listed in {leftover.relative_to(root).as_posix()}, the next update commits them"
+            except (OSError, ValueError) as write_exc:
+                where = f"could not be listed in {leftover.name} ({write_exc.__class__.__name__}: {write_exc})"
+            shown = [_printable_path(rel) for rel in changed]
+            message = (
+                f"migration {path.stem} failed ({exc.__class__.__name__}: {exc}) after it changed "
+                f"{len(changed)} path(s), {where}: {', '.join(shown[:10])}"
+                + (f", … and {len(shown) - 10} more" if len(shown) > 10 else ""))
+            if not isinstance(exc, Exception):
+                print(f"[act] {message}", file=sys.stderr)
+                raise
+            raise RuntimeError(message) from exc
         description, touched_rel = result if isinstance(result, tuple) else (result, [])
-        touched.extend(root / rel for rel in touched_rel)
+        touched_rel = [*touched_rel, *carried,
+                       *_paths_changed_since(before, _status_snapshot(root, held))]
+        touched.extend(root / rel for rel in dict.fromkeys(touched_rel))
         newly_applied.append(path.stem)
         ran.append(f"{path.stem}: {description}")
         # Recorded right after each success, not once at the end — a later migration's failure
@@ -3402,9 +3666,11 @@ def step_doctor(root: Path, plan: bool) -> tuple[str, list[Path], list[Path]]:
     numbers = [rel for rel in all_reports if "-tier-numbers-" in Path(rel).name]
     reports = [rel for rel in all_reports if rel not in numbers]
     questions = [rel for rel in wrote if rel not in all_reports]
-    # doctor.py's closing count includes the tier proposals, which went into questions, not the report.
+    # doctor.py's closing count includes the tier proposals (one numbers report and one question each),
+    # which went into questions, not the report. Its other questions (refusals, choices) are not
+    # findings of that count: a choice question stands for findings the count holds anyway.
     count_match = re.match(r"(\d+) finding", lines[-1].strip()) if lines else None
-    count = str(max(int(count_match.group(1)) - len(questions), 0)) if count_match else "some"
+    count = str(max(int(count_match.group(1)) - len(numbers), 0)) if count_match else "some"
     parts = []
     if reports or not questions:
         parts.append(f"{count} finding(s) -> {', '.join(reports) if reports else 'docs/ai/inbox/'}")
@@ -3758,7 +4024,7 @@ def _finish_update(
     old_rules_unsaved = _has_unsaved_changes(root, actlib.LEGACY_RULES_FILE)  # taken before the move below
     # A migration that marks itself `EARLY = True` (one that moves a file the steps below read or write) runs
     # before any of them: no step then sees the old place of the file, and none makes a second one beside it.
-    first_summary, _first_applied, first_touched = step_migrate(root, False, first=True)
+    first_summary, _first_applied, first_touched = step_migrate(root, False, first=True, held=held_unsaved)
     if old_rules_unsaved and (root / actlib.RULES_FILE).is_file() and not (root / actlib.LEGACY_RULES_FILE).is_file():
         # the owner's uncommitted rule file was moved: neither its deletion nor the new file goes into the commit
         held_unsaved = held_unsaved | {actlib.RULES_FILE, actlib.LEGACY_RULES_FILE}
@@ -3793,7 +4059,7 @@ def _finish_update(
     hooks_gitfiles_summary, hooks_gitfiles_touched = step_hooks_and_gitfiles(root, False)
     _print_step(7, hooks_gitfiles_summary)
 
-    migrate_summary, newly_applied, migration_touched = step_migrate(root, False)
+    migrate_summary, newly_applied, migration_touched = step_migrate(root, False, held=held_unsaved)
     if first_summary:  # the ones that ran first are named here too, so step 8 tells every migration of this run
         migrate_summary = "; ".join(
             part for part in (first_summary, "" if migrate_summary == "no due migrations" else migrate_summary) if part)
@@ -3832,6 +4098,7 @@ def _finish_update(
         commit_paths.append(rescue_dir)
     commit_summary = step_commit(root, False, no_commit, commit_paths)
     print(f"[act]   commit: {commit_summary}")
+    _settle_migration_leftovers(root, [*_first_applied, *newly_applied], no_commit, notes)
 
     # A successful update makes any pending background-check result stale -- drop it
     # rather than let session.py's SessionStart hook report an "update available" the lock no
@@ -3996,6 +4263,9 @@ def main(argv: list[str]) -> int:
         print("\n".join(lines))
         return code
 
+    if args.plan:  # a --plan that fails must leave no plan behind
+        _drop_plan(actlib.repo_root())
+
     too_old = _too_old_message(actlib.repo_root())
     if too_old:
         print(f"update.py: {too_old}", file=sys.stderr)
@@ -4010,6 +4280,14 @@ def main(argv: list[str]) -> int:
 
     plan = args.plan
     root = actlib.repo_root()
+    lock_problem = _lock_unreadable(root)
+    if lock_problem:
+        changed = ("nothing was changed" if os.environ.get(_SELF_RELAUNCH_GUARD_ENV) != "1" else
+                   ".act/ was already replaced by the older update script that started this run (`git status` "
+                   "lists it); the lock, copies and settings were not touched")
+        print(f"update.py: {lock_problem}; {changed}. Resolve it, or restore the file with "
+              "`git checkout HEAD -- .act-lock.json`, then start again", file=sys.stderr)
+        return 1
     interactive = actlib.is_interactive() and not plan
     notes: list[str] = []
 
@@ -4030,6 +4308,13 @@ def main(argv: list[str]) -> int:
     # aim this one run elsewhere, so they leave the local update note alone.
     own_state = not (args.channel or args.source or args.ref)
     follows_tip_without_tags = False
+    used_plan, plan_line, plan_stop = _load_plan(root, source, channel, args)
+    if plan_stop:
+        print(f"update.py: {plan_line}\nupdate.py: nothing was fetched or changed, the plan file is kept. Run "
+              "`python .act/scripts/update.py --plan` again and apply what it shows.", file=sys.stderr)
+        return 1
+    if plan_line:
+        print(f"[act] {plan_line}")
     pending_release_note = None  # written only once the fetched source passed the project-source check
     if not args.ref:
         _channel_hint_once(root, channel_origin, plan)
@@ -4055,9 +4340,8 @@ def main(argv: list[str]) -> int:
                     pending_release_note = _release_result(release_tag or "", release_tag_commit)
                 print(f"[act] channel release: {release_text}")
 
-    used_plan, plan_line = _load_plan(root, source, channel, args)
-    if plan_line:
-        print(f"[act] {plan_line}")
+    if used_plan:
+        print(f"[act] using the plan from {used_plan['created']} (commit {used_plan['commit'][:7]})")
     tmp_root = Path(root) / ".act-local" / "update-tmp"
     _rmtree_robust(tmp_root)
     tmp_root.mkdir(parents=True, exist_ok=True)
@@ -4115,6 +4399,8 @@ def main(argv: list[str]) -> int:
             installed_tip = _installed_state(root)[1]
             relation = _history_relation(new_act_dir.parent, tip_commit, installed_tip) if installed_tip else ""
             if relation == "same":
+                actlib.record_update_result(root, None)
+            elif relation == "older":  # the installed commit is ahead of the tip: nothing to offer
                 actlib.record_update_result(root, None)
             elif relation == "newer":
                 actlib.record_update_result(

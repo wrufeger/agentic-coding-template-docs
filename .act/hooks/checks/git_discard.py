@@ -29,7 +29,7 @@
 #
 #          Which tree is meant: a leading `cd` (_resolve_cwd_after_leading_cd), then the `-C` chain, else the
 #          call's own `cwd`. A tree that cannot be pinned down -- no `cwd`, a dynamic `-C` or `cd` target,
-#          a second directory change, `--git-dir`/`--work-tree`/`GIT_DIR=`, `env -C`, `find -execdir` -- is
+#          a second directory change, `--git-dir`/`--work-tree`/`GIT_DIR=`, `env -C`, `wsl --cd`, `find -execdir` -- is
 #          refused, as is a git call that fails or runs out of the shared time budget (deny by default). A
 #          refusal for want of time says so in the same words as the scans (checks/common.py
 #          _time_limit_refusal: the check, "time budget used up", the seconds, run again, the config row that
@@ -63,12 +63,13 @@ from typing import Callable, Iterator, Optional
 import actlib
 
 from .command_parse import Parse, parse_for
-from .common import _check_mode, _shell_command, _time_limit_refusal
+from .common import with_nothing_ran, _check_mode, _shell_command, _time_limit_refusal
 from .shell_targets import _command_name, _to_native_path
 from .worker_git_write import (
     _branch_lists_only,
     _leading_cd_directory,
     _parse_git_invocation,
+    _prefix_changes_folder,
     _prefix_has_dir_override,
     _resolve_dash_c_chain,
 )
@@ -237,18 +238,6 @@ def _alias_expansion(
     return words
 
 
-def _prefix_changes_directory(prefix: list[str]) -> bool:
-    """True if a wrapper ahead of `git` in the same simple command (`prefix`: the unstripped words
-    `Parse.git_invocations_with_prefix` hands back) runs it in a directory of its own
-    choosing rather than the shell's current one -- `env -C <dir>`/`env --chdir[=]<dir> git ...`.
-    Which directory is knowable in principle but not followed here (the same answer
-    shell_targets.py gives for its write targets); the caller refuses the call as "not
-    determinable"."""
-    if not any(_command_name(word) == "env" for word in prefix):
-        return False
-    return any(word in ("-C", "--chdir") or word.startswith("--chdir=") for word in prefix)
-
-
 def _has_find_execdir(command: str, parse: Optional[Parse] = None) -> bool:
     """True if any `find` in `command` carries `-execdir`/`-okdir`, which run their command inside
     whichever directory find happens to match -- one this check cannot pin down. Judged for the
@@ -296,7 +285,7 @@ def _resolve_cwd_after_leading_cd(
         return None, True
     if parse is None:
         parse = Parse("Bash", command)
-    determinable, directory = _leading_cd_directory(parse.stripped(), base_cwd, parse if group_scoped else None)
+    determinable, directory = _leading_cd_directory(parse.commands(), base_cwd, parse if group_scoped else None)
     if not determinable:
         return None, False
     return (base_cwd if directory is None else str(directory)), True
@@ -307,9 +296,9 @@ def _resolve_target_dir(
 ) -> Optional[Path]:
     """The working tree a `git reset --hard` invocation targets, or None if it cannot be pinned
     down (see this module's header). `--git-dir`/`--work-tree` (either form) name the tree
-    independently of `-C`/`cwd`, and an `env -C <dir>` wrapper moves it somewhere this check does
+    independently of `-C`/`cwd`, and an `env -C <dir>` or `wsl --cd <dir>` wrapper moves it somewhere this check does
     not follow, so their presence always means "unknown" here."""
-    if has_dir_override or _prefix_has_dir_override(prefix) or _prefix_changes_directory(prefix):
+    if has_dir_override or _prefix_has_dir_override(prefix) or _prefix_changes_folder(prefix):
         return None
     if dash_c_dirs:
         if base_cwd is None:
@@ -781,14 +770,14 @@ def check_git_discard(payload: dict) -> int:
     try:
         for row, message in _refusals(payload, shell[1], modes):
             if _mode_of(row, modes) == "block":
-                print(message, file=sys.stderr)
+                print(with_nothing_ran(message), file=sys.stderr)
                 return 2
             warnings.append(message)
     except Exception as error:  # a check that fails must not let the command through
         # the class only: the text of the exception may hold part of the command
         message = _ERROR_MESSAGE.format(error=type(error).__name__)
         if _mode_of(None, modes) == "block":
-            print(message, file=sys.stderr)
+            print(with_nothing_ran(message), file=sys.stderr)
             return 2
         warnings.append(message)
     for message in warnings:

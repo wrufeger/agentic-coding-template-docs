@@ -432,12 +432,12 @@ def template_units() -> tuple:
 
 def init_destinations() -> set:
     """Files init.py writes but never overwrites: the skeleton under docs/ai/ and the bridges
-    except AGENTS.md/CLAUDE.md (those stay until --finish by design) and the hook merge into
+    except AGENTS.md/CLAUDE.md/GEMINI.md (those stay until --finish by design) and the hook merge into
     .claude/settings.json (a merge, not a write). Read from init.py itself, not repeated here."""
     init_mod = _load_init()
     dests = {dest for _src, dest in init_mod.skeleton_files(TEMPLATE_ACT / "skeleton")}
     dests |= {spec["dest"] for spec in init_mod.BRIDGES.values()
-              if spec["kind"] != "json-merge" and spec["dest"] not in ("AGENTS.md", "CLAUDE.md")}
+              if spec["kind"] != "json-merge" and spec["dest"] not in ("AGENTS.md", "CLAUDE.md", "GEMINI.md")}
     dests.add(actlib.LEGACY_RULES_FILE)  # a project's own rule file at its old place collides as well
     return dests
 
@@ -531,7 +531,7 @@ def validate(root: Path, scan: dict, rows: list, on_disk: bool, moved_first=lamb
         if protected and action in ("delete", "legacy"):
             problems.append(f"{where}: note {note!r} forbids {action!r}")
         if protected and action == "adopt":
-            bridge_dests = {"AGENTS.md", "CLAUDE.md", "docs/ai/rules.md", "docs/ai/local/rules.md", ".claude/settings.json"}
+            bridge_dests = {"AGENTS.md", "CLAUDE.md", "GEMINI.md", "docs/ai/rules.md", "docs/ai/local/rules.md", ".claude/settings.json"}
             if path in bridge_dests or any(t in bridge_dests for t in _targets(row)):
                 problems.append(f"{where}: note {note!r} forbids a bridge overwrite")
         if action != "keep" and any(marker in note for marker in LINK_MARKERS):
@@ -2153,7 +2153,7 @@ def cmd_finish(root: Path, plan: bool) -> int:
         "feedback_mode": actlib.read_config(root).get("feedback", "off"),
         "update_channel": actlib.read_config(root).get("update-channel", "").strip().strip("`").lower() or "release",
     })
-    cache = actlib.read_cache()
+    generated = actlib.read_generated(root)
     removed = []
     try:
         for path in to_bridge:
@@ -2162,7 +2162,7 @@ def cmd_finish(root: Path, plan: bool) -> int:
                 dest = root / path
                 dest.unlink(missing_ok=True)  # a re-run after a stop may find it gone already
                 init_mod._write_text_file(root / ".act" / "bridges" / key, dest, cfg_tokens, False, root)
-                cache["generated"][path] = actlib.sha256_file(dest)
+                generated[path] = actlib.sha256_file(dest)
                 _git(root, "add", "--", path)
             bridged.append(path)
         for path in to_remove:
@@ -2175,7 +2175,7 @@ def cmd_finish(root: Path, plan: bool) -> int:
         # A failed git call is never followed by an accounting: state stays "applied", the same
         # --finish continues (a written bridge is rewritten, a removed path is skipped).
         if bridged:
-            actlib.write_cache({"generated": cache["generated"]})
+            actlib.write_generated(generated, root)
         state["error"] = f"--finish stopped: {exc}"
         _write_json(state_path, state)
         raise Refused(f"stopped during --finish, nothing verified: {exc}. Done so far: {len(bridged)} bridged, "
@@ -2183,7 +2183,7 @@ def cmd_finish(root: Path, plan: bool) -> int:
                       f"config core.longpaths true), then run --finish again — or {way_back(root)}")
     state.pop("error", None)
     if bridged:
-        actlib.write_cache({"generated": cache["generated"]})
+        actlib.write_generated(generated, root)
     # After the removals: an own unit may carry the name its old tool folder had.
     unit_messages = bridge_own_units(root, units) if units else []
     for message in unit_messages:

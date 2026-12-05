@@ -3,8 +3,8 @@
 #
 # Purpose: Shared library for every script under .act/scripts/ and .act/hooks/ — the single place that
 #          knows how to resolve template vs. project files, and how to read/write the small state files
-#          the template keeps outside of .act/ (lock file, per-checkout identity, generated-file cache,
-#          project config). Stdlib only, no third-party dependencies.
+#          the template keeps outside of .act/ (lock file with the hashes of the generated files, per-checkout
+#          identity and notes cache, project config). Stdlib only, no third-party dependencies.
 #
 # Usage: not run directly — imported, e.g. `import actlib` from a script in the same directory
 #        (.act/scripts/ or .act/hooks/, both add their own directory to sys.path automatically).
@@ -202,13 +202,29 @@ def _blocking_component(root: "str | os.PathLike[str]", path: "str | os.PathLike
     return None, False
 
 
+def plain_real_path(path: "str | os.PathLike[str]") -> str:
+    """`os.path.realpath(path)` without the Windows extended prefix, which `realpath` may keep on one of two
+    paths it resolves: `\\\\?\\UNC\\h\\s\\x` becomes `\\\\h\\s\\x`, `\\\\?\\X:\\x` (or `\\\\?\\X:`) becomes `X:\\x`;
+    any other value stays as it is. Every comparison of two real paths that decides a check goes through this, so
+    that the prefix on one side never makes a path inside the project look elsewhere; dispatch.py and statusline.py
+    keep a plain `realpath` on purpose (only their bytecode cache depends on it), migrations/_links.py has its own
+    copy. `realpath` is looked up at the call, through the module, never imported by name."""
+    value = os.path.realpath(path)
+    if value[:8].upper() == "\\\\?\\UNC\\":
+        return "\\\\" + value[8:]
+    if value.startswith("\\\\?\\") and value[5:6] == ":" and value[4:5].isalpha() and value[6:7] in ("", "\\"):
+        return value[4:]
+    return value
+
+
 def outside_project(root: "str | os.PathLike[str]", path: "str | os.PathLike[str]") -> bool:
     """True when the real path of `path` (every link resolved, a missing tail kept as spelled) does not
     lie under the real path of `root`, or cannot be resolved. The check that catches a redirect
-    `link_on_path` did not name."""
+    `link_on_path` did not name. On Windows `realpath` may keep the extended `\\\\?\\` prefix on one of the
+    two paths; it is stripped from both, and a `..` it kept is collapsed, before they are compared."""
     try:
-        real_root = os.path.normcase(os.path.realpath(root))
-        real = os.path.normcase(os.path.realpath(path))
+        real_root = os.path.normcase(os.path.normpath(plain_real_path(root)))
+        real = os.path.normcase(os.path.normpath(plain_real_path(path)))
         return os.path.commonpath([real_root, real]) != real_root
     except (OSError, ValueError):  # unresolvable is unsafe; ValueError: another drive
         return True
@@ -246,13 +262,20 @@ def link_problem(root: "str | os.PathLike[str]", path: "str | os.PathLike[str]")
 _LOCAL_SKIPS: "list[str]" = []
 
 
-def local_write_ok(root: "str | os.PathLike[str]", path: "str | os.PathLike[str]") -> bool:
-    """True when `path` (a file or folder below `root/.act-local`) may be written: `link_problem` finds
-    nothing. Otherwise False, and the reason is kept for `take_local_skips()`: the caller writes nothing."""
+def local_write_problem(root: "str | os.PathLike[str]", path: "str | os.PathLike[str]") -> str:
+    """"" when `path` (a file or folder below `root/.act-local`) may be written: `link_problem` finds nothing.
+    Otherwise the reason line of `link_problem`, which is also kept for `take_local_skips()`: the caller writes
+    nothing."""
     problem = link_problem(root, path)
     if problem and problem not in _LOCAL_SKIPS:
         _LOCAL_SKIPS.append(problem)
-    return not problem
+    return problem
+
+
+def local_write_ok(root: "str | os.PathLike[str]", path: "str | os.PathLike[str]") -> bool:
+    """True when `path` (a file or folder below `root/.act-local`) may be written: `link_problem` finds
+    nothing. Otherwise False, and the reason is kept for `take_local_skips()`: the caller writes nothing."""
+    return not local_write_problem(root, path)
 
 
 def take_local_skips() -> "list[str]":
@@ -657,7 +680,7 @@ def drop_package(root: Path, package_id: str) -> bool:
 
 # ---------------------------------------------------------------------------
 # Pending template update — the result of the session-start background check
-# (.act-local/update-check-result.json), read by the session start, the board and the status line
+# (.act-local/update-check-result.json), read by the session start, the board and the status line (as `/act-update`)
 # ---------------------------------------------------------------------------
 
 _STABLE_VERSION_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
@@ -703,7 +726,7 @@ def pending_update(root: Path) -> Optional[dict]:
     release = str(data.get("release") or "")
     label = str(data.get("label") or "").strip()
     if not _UPDATE_LABEL_RE.fullmatch(label):
-        label = ""  # a hand-edited value must not break the one-line status line; fall back below
+        label = ""  # a hand-edited value must not break a one-line display; fall back below
     if release:
         if data.get("channel") != "release" or channel != "release":
             return None
@@ -766,7 +789,7 @@ def locked_commit(root: Path) -> str:
 
 
 def remote_commit_label(root: Path, commit: str) -> str:
-    """What the status line and the board show for a template tip: its date -- `DD.MM.YYYY` when
+    """What the board shows for a template tip: its date -- `DD.MM.YYYY` when
     `language-docs` is German, else `YYYY-MM-DD` -- when it can be read without the network (a local
     source, or a commit the project repository already holds); otherwise the short hash."""
     lock = _read_json(root / ".act-lock.json") or {}
@@ -919,7 +942,7 @@ def set_identity(root: Path, name: str) -> tuple[str, dict]:
 
 
 # ---------------------------------------------------------------------------
-# .act-local/cache.json — generated-file cache, gitignored
+# .act-local/cache.json — per-checkout notes cache (once-only notes, known bridges), gitignored
 # ---------------------------------------------------------------------------
 
 def _cache_path() -> Path:
@@ -927,20 +950,79 @@ def _cache_path() -> Path:
 
 
 def read_cache() -> dict:
-    """Read .act-local/cache.json. Returns {"generated": {}} if the file is missing or unreadable,
-    and fills in a missing "generated" key so callers can always index into it directly."""
-    data = _read_json(_cache_path()) or {}
-    data.setdefault("generated", {})
-    return data
+    """Read .act-local/cache.json. Returns {} if the file is missing or unreadable. The hashes of the
+    generated files are not kept here any more: read_generated() reads them from .act-lock.json."""
+    return _read_json(_cache_path()) or {}
 
 
 def write_cache(data: dict) -> dict:
-    """Merge `data` (expected key: "generated", a dict mapping path -> sha256) onto
-    .act-local/cache.json, creating the .act-local/ directory if needed. Returns the merged dict
-    actually written."""
-    merged = _write_json_merged(_cache_path(), data, local_root=repo_root())
-    merged.setdefault("generated", {})
-    return merged
+    """Merge `data` onto .act-local/cache.json, creating the .act-local/ directory if needed. Returns
+    the merged dict actually written."""
+    return _write_json_merged(_cache_path(), data, local_root=repo_root())
+
+
+# ---------------------------------------------------------------------------
+# .act-lock.json § generated — the hash of each generated file (the bridges CLAUDE.md, AGENTS.md,
+# docs/ai/local/rules.md, the Copilot hooks file ...) as it was written, so a copy still equal to it is
+# known as untouched and may be renewed, and one that differs is the owner's. A flat map
+# {project-relative posix path: hash}, keys sorted. Versioned inside the lock, so a fresh clone or a second
+# machine knows what was generated: in a per-checkout file the hash was missing there and a stale, untouched
+# bridge counted as edited and was never renewed. Not part of _default_lock(): a lock without the key is
+# a project that has recorded none, and no lock gains an empty key on its next write. A map that an older
+# template left in .act-local/cache.json is read only while the lock has no `generated` key, and moves into the
+# lock on the first write; once the lock has the key, cache.json's map is ignored (its keys may be stale). With no
+# lock, or one that cannot be read (conflict marks), the map lives in cache.json: that is where write_generated()
+# records it then and where read_generated() reads it, so a bridge renewed at a session start stays known as untouched
+# without a lock being made or a conflicted one being touched.
+# ---------------------------------------------------------------------------
+
+GENERATED_KEY = "generated"
+
+
+def _generated_map(data: Optional[dict]) -> dict[str, str]:
+    """The `generated` map of a lock or cache dict; {} for a missing or malformed one."""
+    raw = (data or {}).get(GENERATED_KEY)
+    if not isinstance(raw, dict):
+        return {}
+    return {str(path): value for path, value in raw.items() if isinstance(value, str)}
+
+
+def read_generated(root: Optional[Path] = None) -> dict[str, str]:
+    """The recorded hash of every generated file under `root` (default: the project root). A readable lock that
+    has the key `generated` is the only source: its map, and .act-local/cache.json is ignored (an older
+    template kept a map there; keys it still holds may be stale). A readable lock without the key, or a lock
+    that is missing or cannot be read (conflict marks, corrupted bytes): cache.json's map."""
+    base = root or repo_root()
+    lock = _read_json(base / ".act-lock.json")
+    if lock is not None and GENERATED_KEY in lock:
+        return _generated_map(lock)
+    return _generated_map(_read_json(base / ".act-local" / "cache.json"))
+
+
+def write_generated(mapping: dict[str, str], root: Optional[Path] = None) -> bool:
+    """Record `mapping` as the `generated` map (keys sorted), replacing the one there. A readable lock gets it
+    (a map equal to the lock's leaves the file alone), and the first such write also takes the `generated`
+    key off cache.json (the move from the old place). For a lock that is missing or cannot be read (conflict
+    marks: writing would drop its other keys) the lock is left alone, and the map goes to
+    .act-local/cache.json, key `generated` -- where read_generated() reads it then -- unless local_write_ok
+    refuses that place. Returns whether the map was recorded in either place."""
+    base = root or repo_root()
+    path = base / ".act-lock.json"
+    cache_path = base / ".act-local" / "cache.json"
+    wanted = dict(sorted((str(key), str(value)) for key, value in mapping.items()))
+    lock = _read_json(path)
+    if lock is None:
+        if not local_write_ok(base, cache_path):
+            return False
+        _write_json_merged(cache_path, {GENERATED_KEY: wanted}, local_root=base)
+        return True
+    if lock.get(GENERATED_KEY, {}) != wanted:
+        _write_json_merged(path, {GENERATED_KEY: wanted})
+    cache = _read_json(cache_path)
+    if cache is not None and GENERATED_KEY in cache and local_write_ok(base, cache_path):
+        del cache[GENERATED_KEY]
+        write_text_lf(cache_path, json.dumps(cache, indent=2, ensure_ascii=False) + "\n")
+    return True
 
 
 # ---------------------------------------------------------------------------
@@ -1204,7 +1286,6 @@ def _build_config_schema() -> dict[str, ConfigKey]:
     add("board-at-start", "Session length", values=_ON_OFF, default="on", effect=nxt)
     add("session-name", "Session length", default="project", effect=nxt)
     add("artifacts", "Session length", values=_ON_OFF, default="off", effect=nxt)
-    add("teach-lessons", "Teaching", values=("local", "docs"), default="local")
     add("dependency-check", "Dependencies", values=("never", "once", "regularly"), default="regularly",
         effect=nxt)
     add("docs-audit-due", "Docs audit", values=("off",), pattern=r"\d+\s*d\s*/\s*\d+\s*c", default="30d/100c",
@@ -1879,6 +1960,123 @@ def merge_settings_hooks(current: dict, bridge_data: dict) -> tuple[dict, list[s
 
 
 # ---------------------------------------------------------------------------
+# .github/hooks/act.json — the template's hooks for a project that uses Copilot and not Claude Code
+#
+# One generated file, made from the same source as .claude/settings.json's hook entries
+# (.act/bridges/settings.hooks.json), by one function that init.py, update.py and doctor.py share.
+# Copilot reads every file under .github/hooks/; a project's own hooks go into another file there.
+# Written only with `copilot` and without `claude-code` in `tools`: Copilot also reads
+# .claude/settings.json, so with both tools the hooks would run twice. A file the owner changed is
+# told from an untouched one by the hash the lock's `generated` map records for it.
+# ---------------------------------------------------------------------------
+
+COPILOT_HOOKS_FILE = ".github/hooks/act.json"
+HOOKS_BRIDGE_NAME = "settings.hooks.json"
+CLAUDE_SETTINGS_FILE = ".claude/settings.json"
+# The report line for a hooks file that is not written because .claude/settings.json still carries the template's hooks
+COPILOT_HOOKS_HELD_BACK = (
+    "not written: .claude/settings.json still carries the template's hooks, which Copilot runs as well "
+    "\u2014 remove them there, then run update.py --catch-up"
+)
+
+
+def copilot_hooks_wanted(tools: Sequence[str]) -> bool:
+    """Whether a project with these `tools` gets COPILOT_HOOKS_FILE: `copilot` in, `claude-code` out."""
+    wanted = {normalize_tool(tool) for tool in tools}
+    return "copilot" in wanted and "claude-code" not in wanted
+
+
+# Events of the hook source that Copilot does not have: they stay in .claude/settings.json only.
+COPILOT_UNSUPPORTED_EVENTS = frozenset({"PermissionDenied"})
+
+
+def render_copilot_hooks(bridge_data: Any) -> str:
+    """The text of COPILOT_HOOKS_FILE from the parsed .act/bridges/settings.hooks.json: `version: 1`, the
+    events as the source names them (not COPILOT_UNSUPPORTED_EVENTS), one flat entry per hook with `type`, `bash`
+    (the source's `command`, unchanged), `powershell`, `timeoutSec` (the source's `timeout`) and the `matcher` of
+    its group. The source's `shell`, `async` (the hook then runs synchronously), `env` and `statusLine` are left
+    out. Raises ValueError for a source that does not have the shape the template ships."""
+    hooks = bridge_data.get("hooks") if isinstance(bridge_data, dict) else None
+    if not isinstance(hooks, dict):
+        raise ValueError("no `hooks` object in the hook source")
+    events: dict[str, list[dict[str, Any]]] = {}
+    for event, groups in hooks.items():
+        if event in COPILOT_UNSUPPORTED_EVENTS:
+            continue
+        if not isinstance(groups, list):
+            raise ValueError(f"event '{event}' in the hook source is not a list")
+        for group in groups:
+            members = group.get("hooks") if isinstance(group, dict) else None
+            if not isinstance(members, list):
+                raise ValueError(f"an entry of event '{event}' in the hook source has no `hooks` list")
+            for hook in members:
+                if not isinstance(hook, dict) or not isinstance(hook.get("command"), str):
+                    raise ValueError(f"a hook of event '{event}' in the hook source has no `command` text")
+                entry: dict[str, Any] = {"type": hook.get("type", "command"), "bash": hook["command"]}
+                if isinstance(hook.get("powershell"), str):
+                    entry["powershell"] = hook["powershell"]
+                if "timeout" in hook:
+                    entry["timeoutSec"] = hook["timeout"]
+                if "matcher" in group:
+                    entry["matcher"] = group["matcher"]
+                events.setdefault(event, []).append(entry)
+    return json.dumps({"version": 1, "hooks": events}, indent=2, ensure_ascii=False) + "\n"
+
+
+def copilot_hooks_text(root: Path) -> str:
+    """The generated text of COPILOT_HOOKS_FILE for the project at `root`, from its own
+    .act/bridges/settings.hooks.json. Raises OSError (source unreadable) or ValueError (not valid JSON, or
+    not the expected shape)."""
+    source = root / ".act" / "bridges" / HOOKS_BRIDGE_NAME
+    return render_copilot_hooks(json.loads(source.read_text(encoding="utf-8")))
+
+
+def claude_settings_carry_hooks(root: Path) -> bool:
+    """Whether .claude/settings.json under `root` holds a hook of the template: one whose `command` is a
+    command of .act/bridges/settings.hooks.json, or one is_ours_hook() recognizes (an earlier form of it).
+    Copilot reads that file as well as COPILOT_HOOKS_FILE, so with both every hook would run twice. A file
+    that is missing, is not a JSON object or has no hooks carries none."""
+    settings = _read_json(root / CLAUDE_SETTINGS_FILE)
+    hooks = settings.get("hooks") if settings else None
+    if not isinstance(hooks, dict):
+        return False
+    source = _read_json(root / ".act" / "bridges" / HOOKS_BRIDGE_NAME) or {}
+    source_hooks = source.get("hooks")
+    template_commands = {
+        hook["command"]
+        for groups in (source_hooks.values() if isinstance(source_hooks, dict) else ())
+        for group in (groups if isinstance(groups, list) else ()) if isinstance(group, dict)
+        for hook in (group.get("hooks") if isinstance(group.get("hooks"), list) else ())
+        if isinstance(hook, dict) and isinstance(hook.get("command"), str)
+    }
+    for event, groups in hooks.items():
+        for group in (groups if isinstance(groups, list) else ()):
+            for hook in (group.get("hooks") if isinstance(group, dict) and isinstance(group.get("hooks"), list) else ()):
+                if is_ours_hook(hook, event) or (isinstance(hook, dict) and hook.get("command") in template_commands):
+                    return True
+    return False
+
+
+def copilot_hooks_state(root: Path, reference: Optional[str]) -> str:
+    """Where COPILOT_HOOKS_FILE under `root` stands against `reference` (copilot_hooks_text(), or None
+    when it cannot be made): "missing" (no file), "current" (it equals `reference`, line endings aside),
+    "stale" (it differs, but is still what the lock's `generated` map recorded when it was written, so nobody
+    edited it: the template moved on) or "changed" (it differs and has no matching record: the owner's)."""
+    path = root / COPILOT_HOOKS_FILE
+    if not path.is_file():
+        return "missing"
+    try:
+        data = fold_crlf(path.read_bytes())
+    except OSError:
+        return "changed"
+    if reference is not None and data == reference.encode("utf-8"):
+        return "current"
+    if generated_unchanged(path, read_generated(root).get(COPILOT_HOOKS_FILE, "")):
+        return "stale"
+    return "changed"
+
+
+# ---------------------------------------------------------------------------
 # statusLine — Claude Code's persistent status line, one small script
 # (.act/hooks/statusline.py) the same bridge (settings.hooks.json) now also carries as a top-level
 # "statusLine" key. Unlike a hook, a statusLine entry is a single dict, not a per-event list, so it
@@ -2481,7 +2679,7 @@ def write_text_lf(path: Path, text: str) -> None:
     Every generated bridge and scaffold/docs file must come out the same way the template's
     `.gitattributes` block (`text eol=lf` on the bridges and the per-person board) checks the
     very same file out as — otherwise the "unchanged since
-    generated" hash comparison in .act-local/cache.json flips on nothing but the checkout's own
+    generated" hash comparison in the lock's `generated` map flips on nothing but the checkout's own
     line endings. `open()`'s own `newline` parameter has always accepted this value, unlike
     `Path.write_text(..., newline=...)` (Python 3.10+), which this project's floor (3.9) lacks."""
     overwrite_text(path, text, newline="\n")
@@ -2565,15 +2763,23 @@ def normalized_sha256(path: Path) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def generated_hash_of(data: bytes) -> str:
+    """What generated_hash() gives for a file that holds exactly `data` (a preview of the hash of a file not yet
+    written)."""
+    if b"\x00" not in data:
+        data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()
+
+
 def generated_hash(path: Path) -> str:
-    """The hash to record in .act-local/cache.json's "generated" map right after (re)writing a
+    """The hash to record in the lock's "generated" map (write_generated()) right after (re)writing a
     generated file: normalized_sha256(), so the recorded value reads the same back regardless of
     which platform generated it."""
     return normalized_sha256(path)
 
 
 def generated_unchanged(path: Path, recorded_hash: str) -> bool:
-    """True if `path` still matches what .act-local/cache.json's "generated" map recorded for it
+    """True if `path` still matches what the lock's "generated" map recorded for it
     at generation time. Compared with line endings normalized first (normalized_sha256()), so a
     checkout's line endings alone never make an untouched generated file look "changed locally". A
     cache entry from before this fix recorded the raw-byte hash

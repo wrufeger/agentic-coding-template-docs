@@ -107,7 +107,14 @@
 #          a coarse raw-text fallback treats a bare "git ... commit" mention as a `-a`-style commit
 #          with no known add-paths — over-inclusive on purpose, the same stance shell_targets takes
 #          for its own tokenizing fallback. The chain is read once, with the word lexer (backtick
-#          spans included); a failure in that reading propagates (_git_commit_invocations).
+#          spans included); a failure in that reading propagates (_git_commit_invocations). The chain is read
+#          once more, with offsets, when it holds an unquoted `$(...)`/`@(...)` that the lexer cuts into pieces
+#          (`git -C $(pwd) commit`: `git -C $`, `(`, `pwd`, `)`, `commit`): that is put back into the word it
+#          stands in, so the commit stays one command, and the commands inside it come in front of the command
+#          around it, as those of a backtick span do (bash runs them first); _simple_commands,
+#          command_words._join_substitutions says when it is left as cut. A `cd` inside such a substitution
+#          or inside a backtick span moves the directory only for the commands inside it (bash runs both in a
+#          subshell); every span has a scope of its own, like every `$(...)`.
 #
 #          A file's own diff section over 2MB is skipped (named in the "not fully checked" note),
 #          every other file in the same diff is still scanned — the 2MB line is per file, not per
@@ -142,17 +149,30 @@
 #          `_POST_TOOL_USE_NOTES` (dispatch.py:193, right after the `("encoding_hint", ...)` line).
 #
 # Known limits:
-#   - a target reached only through `python -c`, a script, `eval`, `$(...)`, or a shell function is
-#     invisible, same as shell_targets' own write-target scan;
+#   - a target reached only through `python -c`, a script, `eval`, a quoted `"$(...)"`, or a shell
+#     function is invisible, same as shell_targets' own write-target scan (an unquoted `$(...)` is read,
+#     except one without its closing parenthesis or with a `case` block inside that has no `esac`: it stays
+#     cut at the `$`);
 #   - `cd`/`-C` tracking is a single "current directory", not shell_targets' branch-aware set of
-#     possible directories, and only a literal `cd <dir>`/`git -C <dir>` moves it — `pushd`/
-#     PowerShell's `Set-Location` do not, so a chain using either can end up scanned against the
-#     wrong directory (a wrong guess only weakens the scan, never blocks something real);
+#     possible directories, and in a Bash call only a literal `cd <dir>`/`git -C <dir>` moves it —
+#     `pushd` does not, so a chain using it can end up scanned against the wrong directory (a wrong
+#     guess only weakens the scan, never blocks something real). A PowerShell call is read with
+#     PowerShell's own reader (Parse.commands, a backslash kept): `cd`, `chdir`, `Set-Location`, `sl`,
+#     `Push-Location` and `pushd` with a literal folder (also behind `-Path`/`-LiteralPath`) move it, also out
+#     of a `{ }`, `( )` or `$( )` (PowerShell holds one location per session); `Push-Location`/`pushd` push the
+#     folder they leave and `Pop-Location`/`popd` return to the folder on top of that stack (one stack, a
+#     `-StackName` is not told apart); with an empty stack, or for a folder that is not a plain literal, the
+#     folder stays where it is, and a folder that does not exist is skipped. A folder change inside a handed-on
+#     text (`bash -c`, `cmd /c`, `pwsh -Command`) carries over to the calls behind it, as the location of one
+#     session, though the shell that runs that text keeps its own;
 #   - a word right after a redirection operator (`git commit -m x > log.txt`) is not specially
 #     dropped, so it can end up as an extra, harmless word in that command's argument list;
-#   - the tokenizer is POSIX/Bash-shaped; a PowerShell/cmd-specific construct (backtick escaping, a
-#     cmdlet, `$(...)`) is only approximated, not specially understood — nested-shell unwrapping
-#     (`_nested_command`) covers the common `-c`/`-Command`/`/c` shape only;
+#   - the tokenizer is POSIX/Bash-shaped; a cmd-specific construct is only approximated — nested-shell
+#     unwrapping (`_nested_command`) covers the common `-c`/`-Command`/`/c` shape only. A PowerShell call
+#     whose line PowerShell's own reader tokenizes does not go through it: its calls, those a `bash -c`,
+#     `cmd /c` or `pwsh -Command` text hands on included, come from Parse.commands, and a git call only the
+#     Bash reader would find (a string piped to `powershell -`) is not added; a line that does not tokenize is
+#     read as Bash with the raw-text fallback;
 #   - alias resolution follows exactly one level, ignores a shell alias (`alias.x = !...`), and
 #     substitutes only the resolved subcommand name — an alias's own default arguments (e.g.
 #     `alias.ci = commit -v`) are not merged in, only whatever the caller wrote after the alias;
@@ -179,6 +199,7 @@ from __future__ import annotations
 
 import dataclasses
 import hashlib
+import itertools
 import math
 import os
 import re
@@ -194,10 +215,18 @@ import actlib
 import feedback_privacy
 
 from .command_parse import Parse, parse_for
+from .command_words import (
+    _drop_escaping_backslashes,
+    _join_substitutions,
+    _joined_start_reading,
+    _SubClose,
+    _SubOpen,
+)
 from .common import (
     _HOOK_BUDGET, MAX_NESTING, _check_mode, _hook_deadline, _shell_command, _time_limit_note, _time_limit_refusal,
 )
 from .encoding_hint import _pop_pending_notes, _queue_pending_note
+from .powershell_targets import _ps_dir, _PsLocation
 from .shell_targets import (
     _ASSIGNMENT_RE,
     _GIT_GLOBAL_VALUE_FLAGS,
@@ -524,6 +553,16 @@ def _is_source_file(path: Optional[str]) -> bool:
     return os.path.splitext(name)[1] in _SOURCE_EXTENSIONS
 
 
+_MARKDOWN_EXTENSIONS = frozenset({".md", ".markdown"})
+
+
+def _is_markdown_file(path: Optional[str]) -> bool:
+    if not path:
+        return False
+    name = path.replace("\\", "/").rsplit("/", 1)[-1].lower()
+    return os.path.splitext(name)[1] in _MARKDOWN_EXTENSIONS
+
+
 _CALL_RE = re.compile(r"^[A-Za-z_$][\w$.?]*\(")
 _COMMENT_PREFIXES = ("#", "//", "/*", "*", "--", "<!--")
 # Markers that open a comment somewhere before the value on the same line (`x = f()  # key=...`).
@@ -543,14 +582,23 @@ def _is_expression_value(value: str, path: Optional[str], line: str = "", start:
     path (`req.body.accessToken`) or a plain identifier -- in a source-code file only, never on a
     comment line or after a comment marker earlier on the line (`start` is where the key=value
     candidate begins), and never for a value that looks generated (_looks_random) -- so a key left
-    in a trailing comment, a docstring, a template literal or a JSX attribute is still measured."""
-    if not _is_source_file(path) or line.lstrip().startswith(_COMMENT_PREFIXES):
+    in a trailing comment, a docstring, a template literal or a JSX attribute is still measured. In a
+    Markdown file (`.md`, `.markdown`) a value that is exactly one backtick-quoted word (`` `X` ``) is
+    judged by its inside `X` under the same rules, but only a call or a member path passes there, never a
+    bare identifier; anything else in Markdown stays a literal."""
+    markdown = _is_markdown_file(path)
+    if not (markdown or _is_source_file(path)) or line.lstrip().startswith(_COMMENT_PREFIXES):
         return False
     if any(marker in line[:start] for marker in _INLINE_COMMENT_MARKERS):
         return False
+    shapes = (_CALL_RE, _MEMBER_ACCESS_RE, _IDENTIFIER_RE)
+    if markdown:
+        if len(value) < 3 or value[0] != "`" or value[-1] != "`" or "`" in value[1:-1]:
+            return False
+        value = value[1:-1]
+        shapes = (_CALL_RE, _MEMBER_ACCESS_RE)  # a bare word in backticks could be any random key
     if _looks_random(value):
         return False
-    shapes = (_CALL_RE, _MEMBER_ACCESS_RE, _IDENTIFIER_RE)
     return any(shape.match(value) for shape in shapes)
 
 
@@ -1192,14 +1240,16 @@ def _resolve_alias(name: str, cwd: str, timeout: float, cache: dict, deadline: O
 
 
 def _git_call(
-    words: list[str], cwd: str, deadline: Optional[float], alias_cache: dict,
+    words: list[str], cwd: str, deadline: Optional[float], alias_cache: dict, powershell: bool = False,
 ) -> Optional[dict]:
     """{"kind": "add" | "commit" | "continue", "args": <sub's own args>, "directory": <-C dir or
     None>} for a `git [-C dir] [global opts] <sub> ...` call whose subcommand is `add`, `commit`,
     or one of merge/cherry-pick/revert/rebase/am run with `--continue` (item 8) — resolving a
     *simple* git alias to one of those first when the literal subcommand is none of them and
     `deadline` still has time left (_resolve_alias); with no time left a name that is no git builtin of its own
-    (an alias cannot shadow one) raises _GitTimedOut. Assignments and wrapper commands (sudo, env,
+    (an alias cannot shadow one) raises _GitTimedOut. The alias is looked up in the folder `-C` names, in the form
+    this platform reads: with `powershell` the value is a PowerShell word, whose backslash separates folders
+    (powershell_targets._ps_dir). Assignments and wrapper commands (sudo, env,
     ...) before `git` are skipped, same as shell_targets._simple_command_targets. None if `words`
     names no such subcommand at all (bare `git`, not `git` in the first place, or a subcommand this
     module has no interest in)."""
@@ -1247,7 +1297,7 @@ def _git_call(
     elif subcommand not in _KNOWN_SUBCOMMANDS and deadline is not None:
         call_cwd = cwd
         if directory is not None:
-            resolved_dir = _resolve_dir(directory, cwd)
+            resolved_dir = _resolve_dir(_ps_dir(directory) if powershell else directory, cwd)
             if resolved_dir is not None:
                 call_cwd = resolved_dir
         resolved = _resolve_alias(
@@ -1278,7 +1328,8 @@ def _nested_command(words: list[str]) -> Optional[str]:
     if name in _SHELL_NAMES:
         for idx, arg in enumerate(args):
             if arg.startswith("-") and not arg.startswith("--") and "c" in arg[1:] and idx + 1 < len(args):
-                return args[idx + 1]
+                # the quotes of the outer line are resolved: a `\$` the lexer kept inside double quotes is a plain `$`
+                return _drop_escaping_backslashes(args[idx + 1])
         return None
     if name in ("powershell", "pwsh"):
         for idx, arg in enumerate(args):
@@ -1293,25 +1344,52 @@ def _nested_command(words: list[str]) -> Optional[str]:
     return None
 
 
-def _simple_commands(tokens: list) -> list[list[str]]:
+class _Command(list):
+    """The words of one simple command. `scope` names the `$(...)` substitutions and backtick spans the command
+    stands in, the outermost first (one number each, never reused): bash runs both in a subshell, so a `cd` in
+    one does not move the directory of the commands around it (_git_commit_invocations)."""
+
+    scope: tuple = ()
+
+
+_SCOPE_IDS = itertools.count(1)
+
+
+def _simple_commands(tokens: list, source: Optional[str] = None) -> list[list[str]]:
     """Split a shell_targets token stream into simple commands (word tokens only) in the order
     they appear — everything this module needs from the chain: "did a `git add`/`git commit`
     happen, and in what order", not shell_targets' branch-aware write-target bookkeeping. A word
     right after a redirection operator is not specially dropped (see the module docstring's
-    "Known limits")."""
+    "Known limits"). An unquoted `$(...)` the lexer cut into pieces is put back into the word it
+    stands in, and the commands inside it come in front of the command around it, the order bash
+    runs them in (command_words._join_substitutions); `source` is the command the tokens are from,
+    which tells a glued word from a separate one; the commands inside it carry their substitution in `scope`."""
     commands: list[list[str]] = []
     words: list[str] = []
+    scope: list[int] = []  # the substitutions being read, outermost first
+    tokens = _join_substitutions(tokens, source, inner_first=True, respan=source is not None)
+
+    def flush() -> None:
+        nonlocal words
+        if words:
+            command = _Command(words)
+            command.scope = tuple(scope)
+            commands.append(command)
+        words = []
+
     for text, is_op in tokens:
-        if is_op and text in _SEPARATOR_OPS:
-            if words:
-                commands.append(words)
-            words = []
-            continue
-        if is_op:
-            continue
-        words.append(text)
-    if words:
-        commands.append(words)
+        if is_op and isinstance(text, _SubOpen):
+            flush()
+            scope.append(next(_SCOPE_IDS))
+        elif is_op and isinstance(text, _SubClose):
+            flush()
+            if scope:
+                scope.pop()
+        elif is_op and text in _SEPARATOR_OPS:
+            flush()
+        elif not is_op:
+            words.append(text)
+    flush()
     return commands
 
 
@@ -1326,18 +1404,39 @@ def _with_span_commands(commands: list[list[str]], depth: int = 0) -> list[list[
     expanded: list[list[str]] = []
     for words in commands:
         if depth < _MAX_NESTED_DEPTH:
+            outer = getattr(words, "scope", ())  # a span in a `$(...)`: its commands stand in it too
             for word in words:
                 for span in getattr(word, "subs", ()):
+                    in_span = outer + (next(_SCOPE_IDS),)  # a span runs in a subshell of its own, like a `$(...)`
                     span_tokens = Parse("Bash", span).chain_tokens()
                     if span_tokens is not None:
-                        expanded.extend(_with_span_commands(_simple_commands(span_tokens), depth + 1))
+                        for command in _with_span_commands(_simple_commands(span_tokens, span), depth + 1):
+                            expanded.append(_in_scope(command, in_span))
                     elif _GIT_COMMIT_FALLBACK_RE.search(span):
-                        expanded.append(["git", "commit", "-a"])
+                        expanded.append(_in_scope(["git", "commit", "-a"], in_span))
         expanded.append(words)
     return expanded
 
 
+def _in_scope(command: list[str], outer: tuple) -> list[str]:
+    """`command` as a command that stands in the substitutions `outer` too (itself when there are none)."""
+    if not outer:
+        return command
+    scoped = _Command(command)
+    scoped.scope = outer + getattr(command, "scope", ())
+    return scoped
+
+
 _TOKENIZE_HERE: object = object()  # "no tokens handed in": None is a valid handed-in result
+
+def _ps_location_resolve(folder: str, cwd: str) -> Optional[str]:
+    """The folder a PowerShell location change leads to from `cwd` (a literal `folder`, already in this platform's
+    form), by the same rule a Bash `cd` follows (_cd_bases: it must exist); None when it is not one folder."""
+    new_bases = _cd_bases(frozenset({cwd}), folder)
+    if len(new_bases) != 1:
+        return None
+    (only,) = new_bases
+    return only
 
 
 def _git_commit_invocations(
@@ -1347,6 +1446,7 @@ def _git_commit_invocations(
     alias_cache: Optional[dict] = None,
     depth: int = 0,
     chain_tokens: object = _TOKENIZE_HERE,
+    parse: Optional[Parse] = None,
 ) -> list[dict]:
     """Every `git commit`/continued-operation call in `command`, in order, read with the word lexer
     (backtick spans included; an exception in it propagates), as {"cwd", "all",
@@ -1368,10 +1468,28 @@ def _git_commit_invocations(
     `chain_tokens` is the result of `Parse.chain_tokens` for the top-level call when the caller
     already has it (the dispatcher's shared parse hands it to the three commit-reading checks; None
     is a result too: the text does not tokenize). Left out, the chain is tokenized here, as are all
-    nested texts. Only this pure reading is shared -- alias lookups and their cache stay per call."""
+    nested texts. Only this pure reading is shared -- alias lookups and their cache stay per call.
+
+    `parse` is the top-level call's Parse. For a PowerShell call whose line PowerShell's own reader tokenizes
+    (`Parse.ps_words()` not empty) the commands come from `Parse.commands()` instead of the word lexer: a path keeps
+    its backslash, a backtick continues the line, a call inside `( )`, `$( )` or `{ }` is a call. `cd`, `Set-Location`,
+    `sl`, `chdir`, `Push-Location` and `pushd` move the folder of the calls behind them (powershell_targets._PsLocation),
+    also out of a script block (`& { }`, `. { }`, `Invoke-Command { }`, `$x = & { }`, and one that is only assigned
+    and never run, `$v = { Set-Location x }`: a known limit), as PowerShell holds the location per session;
+    `Push-Location`/`pushd` first push the folder they leave and `Pop-Location`/`popd` return to the folder on top of
+    that stack; with an empty stack, for a folder that is not literal and for a drive that is no single letter
+    (`HKLM:`, `1:`) and for an ambiguous parameter abbreviation (`Set-Location -e x`), the folder stays where it is,
+    as an unclear `cd` does in Bash. One place keeps its location change to itself, as `$(...)` does in Bash (the
+    `scope` of the commands): the text a call hands to `bash -c`, `cmd /c` or `pwsh -Command` (a child process); a
+    commit inside it still sees the change before it, a commit behind it is back at the folder from before. A call
+    without `parse`, one that is not PowerShell and a line that does not tokenize are read as before."""
     if alias_cache is None:
         alias_cache = {}
-    tokens = Parse("Bash", command).chain_tokens() if chain_tokens is _TOKENIZE_HERE else chain_tokens
+    powershell = parse is not None and parse.tool_name == "PowerShell" and bool(parse.ps_words())
+    if powershell:
+        tokens: Optional[list] = []  # not read: the commands come from the PowerShell reading
+    else:
+        tokens = Parse("Bash", command).chain_tokens() if chain_tokens is _TOKENIZE_HERE else chain_tokens
     if tokens is None:
         if _GIT_COMMIT_FALLBACK_RE.search(command):
             return [{"cwd": base_cwd, "all": True, "add_paths": []}]
@@ -1381,9 +1499,33 @@ def _git_commit_invocations(
     pending_add_paths: list[dict] = []
     pending_all = False
     cwd = base_cwd
-    commands = _simple_commands(tokens)
-    for words in _with_span_commands(commands, depth):
-        if depth < _MAX_NESTED_DEPTH:
+    entered: list[tuple[int, str]] = []  # the substitutions the command being read stands in: (scope number, cwd before it)
+    location = _PsLocation(base_cwd)  # the PowerShell location and its stack; cwd follows it in a PowerShell call
+    read_commands: list[list[str]]
+    if powershell and parse is not None:
+        read_commands = parse.commands()
+    else:
+        read_commands = _with_span_commands(_simple_commands(tokens, command), depth)
+    for words in read_commands:
+        # A `cd` inside a `$(...)` moves the directory only within it (bash runs it in a subshell): the directory
+        # from before the substitution comes back when its commands are done, and a commit inside still sees it.
+        scope = getattr(words, "scope", ())
+        if powershell:
+            # The same for the place of a PowerShell call (powershell_targets._ScopedWords): the text of `bash -c`,
+            # `cmd /c` and `pwsh -Command` runs as a child process. A commit inside it sees the location change
+            # before it; the calls behind it are back at the folder, and the location stack, from before.
+            location.sync_scope(words)
+            if location.cwd is not None:
+                cwd = location.cwd
+        else:
+            while entered and (len(entered) > len(scope) or entered[-1][0] != scope[len(entered) - 1]):
+                cwd = entered.pop()[1]
+            for number in scope[len(entered):]:
+                entered.append((number, cwd))
+        # The PowerShell reading already holds the calls a `bash -c`, `cmd /c` or `pwsh -Command` text hands on
+        # (ps_calls), read as the shell that runs them reads them: reading that text again as Bash would only add
+        # a commit at a wrong folder (a path whose backslash the Bash reader drops).
+        if depth < _MAX_NESTED_DEPTH and not powershell:
             nested = _nested_command(words)
             if nested is not None:
                 invocations.extend(
@@ -1391,13 +1533,23 @@ def _git_commit_invocations(
                 )
                 continue
 
-        call = _git_call(words, cwd, deadline, alias_cache)
+        call = _git_call(words, cwd, deadline, alias_cache, powershell)
+        if call is None and not powershell:
+            # `git$(echo) commit`: bash glues the substitution to the name, and one that prints nothing leaves
+            # `git`; the word list holds one joined word, so the call is read once more from its literal start
+            # (PowerShell takes the same text as one argument, not as a call)
+            literal_start = _joined_start_reading(words)
+            if literal_start is not None:
+                call = _git_call(literal_start, cwd, deadline, alias_cache, powershell)
         if call is None:
             # A backtick span glued to the name (`` `echo x`cd ``) makes bash run a different command
             # (`xcd`), not `cd`; _command_name reads the name with the span cut out and would see
             # `cd`. Only follow a `cd` whose name word carries no span — otherwise leave cwd where it
             # is (the over-inclusive side: a later commit is then scanned at the unchanged directory).
-            if words and _command_name(words[0]) == "cd" and not getattr(words[0], "subs", ()):
+            if powershell:
+                if location.follow(words, _ps_location_resolve, True):
+                    cwd = location.cwd
+            elif words and _command_name(words[0]) == "cd" and not getattr(words[0], "subs", ()):
                 operands, _values = _operands(words[1:])
                 if len(operands) == 1 and _SIMPLE_DIR_RE.match(operands[0]) and not operands[0].startswith("-"):
                     new_bases = _cd_bases(frozenset({cwd}), operands[0])
@@ -1409,7 +1561,7 @@ def _git_commit_invocations(
 
         call_cwd = cwd
         if call["directory"] is not None:
-            resolved = _resolve_dir(call["directory"], cwd)
+            resolved = _resolve_dir(_ps_dir(call["directory"]) if powershell else call["directory"], cwd)
             if resolved is not None:
                 call_cwd = resolved
 
@@ -1623,9 +1775,9 @@ def check_secret_scan(payload: dict) -> int:
     timed_out = False
     oversized: list[str] = []
     try:
+        shared = parse_for(payload, command)
         invocations = _git_commit_invocations(
-            command, _base_cwd(payload), deadline, {},
-            chain_tokens=parse_for(payload, command).chain_tokens(),
+            command, _base_cwd(payload), deadline, {}, chain_tokens=shared.chain_tokens(), parse=shared,
         )
         for invocation in invocations:
             if time.monotonic() >= deadline:

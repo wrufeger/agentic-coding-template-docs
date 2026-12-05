@@ -36,6 +36,14 @@ means no command is set up for that slot, and the matching check is skipped (`R-
 `run` is the command that starts the application; `(not set)` means none is recorded, and so does a
 config.md without the row.
 
+`tools` names the AI tools the project is set up for; the template's checks run as their hooks. With
+`claude-code` they come from `.claude/settings.json`; with `copilot` and without `claude-code` from
+`.github/hooks/act.json`, generated from the template and renewed by `update.py` (keep hooks of your own in
+another file under `.github/hooks/`). Copilot reads `.claude/settings.json` too, so while that file still
+carries the template's hooks (`claude-code` left `tools`, the file kept) `act.json` is not written. Under
+Copilot the protection has gaps: no quick capture (see `quick-capture`), its `apply_patch` tool is not
+checked, and on macOS and Linux a refusal reaches Copilot without its reason (the reason goes to stderr only).
+
 `mode` is `solo` or `team`, and it changes **one** thing: when an entry gets its short ID. In
 `solo` the assistant assigns it right away and carries on. In `team` only
 whoever files the entry on the default branch assigns it, so two people can never hand out the
@@ -57,8 +65,8 @@ without one. The IDs are `T<n>` (task), `B<n>` (backlog item), `Q<n>`
 `profile`: `minimal` \| `standard` \| `full`. How much of the template's skills and roles this project
 loads; every skill description and every rule file is part of each session start, so fewer of them is a
 smaller start. `full` keeps everything (a missing key counts as `full`; `init` writes `full` for a web project, `standard` for any other, `--scope` decides otherwise, `update` never changes it). `standard` leaves out the
-web, design and teaching skills: `act-a11y`, `act-check-translations`, `act-design-assets`,
-`act-design-build`, `act-design-ideas`, `act-seo`, `act-slides`, `act-teach`. `minimal` keeps only the core,
+web and design skills: `act-a11y`, `act-check-translations`, `act-design-assets`,
+`act-design-build`, `act-design-ideas`, `act-seo`. `minimal` keeps only the core,
 the skills `act`, `act-adopt`, `act-bug`, `act-commit`, `act-compact`, `act-config`, `act-doctor`,
 `act-export-settings`, `act-feedback`, `act-handover`, `act-idea`, `act-info`, `act-load-settings`,
 `act-packages`, `act-prepare`, `act-setup`, `act-update`, `act-version` and the roles `builder`, `debugger`,
@@ -90,11 +98,14 @@ copies and import lines back.
 
 ## Status line
 
-Claude Code's status line (`statusLine` in `.claude/settings.json`) shows what is waiting for you
-in `docs/ai/inbox/` and how many open tasks there are — set by the template the first time there is
-none yet. To turn it off for good: set your own `statusLine` command, even a trivial one — the
-template only ever replaces its own previously generated entry, never a different one, so yours
-then stays untouched by every later update. Removing the `statusLine` key outright turns it off
+Claude Code's status line (`statusLine` in `.claude/settings.json`) shows only what is new, for
+example `act · new: 1 question, 2 todos, /act-update · ctx 220k/180k`: every open question for you
+until it is answered, an open todo during its first 24 hours, `/act-update` while a template update
+waits, and the context size with the `context-hint` limit. The template sets it the first time
+there is none yet; the board keeps the full list. To turn it off for good: set your own
+`statusLine` command, even a trivial one — the template only ever replaces its own previously
+generated entry, never a different one, so yours then stays untouched by every later update.
+Removing the `statusLine` key outright turns it off
 only until the next `init`/`update` run, which finds none set and adds the template's entry again
 (unless a user-wide one exists by then, see below) — not a lasting way to turn it off. If a
 user-wide `statusLine` already exists (`~/.claude/settings.json`), the project is left with none of
@@ -158,6 +169,15 @@ tool's own interface displays — see `docs/README.md` for the per-tool display 
 only what is needed — no interim status, one answer per question; `verbose` writes answers out —
 the question as understood, reasons, notes on code it wrote and what to watch out for.
 
+## Chat shortcuts
+
+| Key | Value |
+| :--- | :--- |
+
+Abbreviations for what you often write in chat, one row each: the key `chat:<abbreviation>`, the value the text it
+stands for, for example `chat:c` with the value `continue`. The session start names them once; a message that is only
+an abbreviation, in any letter case, means its text. The prefix keeps them apart from the settings on this page.
+
 ## Session length
 
 | Key | Value |
@@ -195,25 +215,13 @@ overwritten; one that contradicts `off` is reported once. The session start appl
 `context-hint`: a token count, or `off`. Once the session's context (the input of its last model call,
 read from the transcript) reaches this value, and again at each further multiple of it, the assistant
 gets a one-time note to suggest `/clear` or a new session at the next task boundary
-(`R-work-handover`); the status line shows the size as `ctx <n>k` either way. Every step of a long
-session re-sends the whole context, so a fresh session after a finished task is the largest saving
-there is. `task-wait-hours`: a started task counts as *waiting* rather than *running* in the status
-line and on the board when any one of these holds: its last state line was written with
+(`R-work-handover`); the status line shows the size as `ctx <n>k/<limit>k`, with `off` as
+`ctx <n>k`. Every step of a long session re-sends the whole context, so a fresh session after a
+finished task is the largest saving there is. `task-wait-hours`: a started task counts as *waiting*
+rather than *running* on the board when any one of these holds: its last state line was written with
 `entries.py state <id> --wait`; that line is older than this many hours (without a dated state line,
 the task's `started:` time counts instead); or an open inbox todo or question names its id (reports
 and notes do not count). A missing or malformed value counts as the default.
-
-## Teaching
-
-| Key | Value |
-| :--- | :--- |
-| `teach-lessons` | local |
-
-`teach-lessons`: `local` \| `docs`. Where `act-teach` keeps its lessons. `local` (default; a missing
-key counts as `local`, an unknown value as `local` with a note) writes lessons, exercises and the
-learning record under `.act-local/learn/<topic>/`, in `language-chat`; nothing is versioned. `docs`
-writes lessons and exercises under `docs/learn/<topic>/` in `language-docs`, versioned and checked by
-`act-audit-docs`; the learning record stays under `.act-local/learn/<topic>/`.
 
 ## Dependencies
 
@@ -309,13 +317,13 @@ refuses") treats `block` as `warn`.
 | `act-local-keep` | none | exceptions to `act-local-tidy`: `none`, or a comma-separated list of patterns relative to `.act-local/`, e.g. `exports, tmp/long-*` — matching entries are never removed; a pipe character inside the value gets a backslash in front of it (`R-work-throwaway`) |
 | `security-check` | local | `off` \| `local` \| `deps` \| `full`, not the usual block/warn/off. `off` runs nothing here; `local`/`deps`/`full` all run the dangerous-pattern scan (Art A: `eval`/`exec`, `shell=True`, `pickle.loads`, `yaml.load` without a SafeLoader, `v-html`, `innerHTML =`, SQL built by string concatenation, ... — only for a coding rule set the project has checked on in `docs/project/coding_rules.md`) on `git commit`, stopping the first hit once per file and pattern with its location; the repeat goes through, and a line carrying `act:allow-danger` is exempt. A doc file (`.md`, `.txt`, `.rst`) and anything under `.act/` are never scanned (prose and the template's own files, not project code). `deps`/`full` add Art B (`.act/scripts/security_scan.py`, `.act/hooks/checks/deps_scan.py`): a live dependency-vulnerability lookup — `osv-scanner` if installed, else `npm audit`/`composer audit`/`pip-audit` per ecosystem — run on `git commit` for exactly the lock files that commit touches (`package-lock.json`, `composer.lock`, `requirements.txt`, `go.mod`, `Cargo.lock`, ...; a finding in a lock file the commit leaves alone never holds it), and once a day at session start over every lock file in the project (reported as a line there, never delaying the start itself). The scan never runs inside the commit's own hook call: it runs as a detached background process, the hook waits briefly for its result and otherwise denies once ("dependency scan running — commit again in a moment"); the retry reads the finished result, cached for the day per lock-file content (recorded only if the files did not change while the tool ran), so a repeated commit does not query again; a background run that never finishes is started once more, and if that one dies too the commit is refused (to drop only this scan: `security-check: local`), so it never waits forever. An unaccepted finding at severity high/critical holds the commit (package, version, advisory id, severity, fixed version); a lower or unknown severity only notes — pip-audit's own output carries no severity field at all, so a pip-audit finding is always "unknown" and can only ever note, never hold the commit on its own. Accept a finding deliberately with a line in `docs/ai/local/security-accepted.md`: `- <advisory-id>: <reason>` (one per line; `#`-comments and blank lines ignored). A missing tool notes once per machine with the install command, never blocks; a tool or network failure notes every time, never blocks, and is reused for a minute at most before the next commit scans afresh (fail-open — Art B never has a template-shipped fallback list: a list shipped with an update is stale on arrival, the tools fetch their data live). `full` additionally runs Art C (Semgrep with open rule sets, plus a `reviewer` security pass) via `.act/scripts/security_deep.py`, but only on request and before a release (`act-release`) — never on every commit, same as Art A/B never run a heavy static-analysis pass |
 | `worker-docs-ai` | block | a worker writing under `docs/ai/` — only the orchestrator writes there (`R-role-worker`) |
-| `worker-git-write` | block | a worker running a git command that changes the tree or history (`commit`, `add`, `stash`, `checkout`, `reset`, `restore`, `merge`, `rebase`, `clean`, `push`, `update-ref`; a writing `symbolic-ref`, `tag` or `config`) (`R-role-worker`) |
+| `worker-git-write` | block | a worker running a git command that changes the tree, history or refs (`commit`, `add`, `stash`, `checkout`, `reset`, `restore`, `merge`, `rebase`, `clean`, `push`, `update-ref`, `gc`, `prune`, `fetch`, `clone` and other maintenance or plumbing commands; a writing `symbolic-ref`, `tag`, `config`, `notes`, `remote`, `reflog`, `worktree`, `history`, `submodule` or `lfs`) (`R-role-worker`) |
 | `ide-mcp` | block | a connected IDE MCP server's own tools (`execute_terminal_command`, `apply_patch`, `execute_run_configuration`, ...), classified as shell/write/exec-without-target and checked the same way the matching standard tool would be — a target this cannot evaluate denies rather than passing through unchecked; `warn` reports without blocking, `off` skips it (`topics/ide.md`) |
 | `worker-cap` | block | a worker's tool calls beyond its `Cap: <n>` line (without one: from a `Tier:` line, else from the role — `quick-check` 10, `reviewer` 60, `expert-solver` 80, others 40) — a note at the cap, refused from 1.5 × the cap (`R-cost-delegate`); known limit: a call these checks allow but Claude Code's own permission prompt then denies still counts, since the pre-call hook never sees that denial |
 | `status-poll` | block | repeated status queries on a running worker with no real work in between — refused from the second in a row (`R-cost-wait`) |
 | `encoding-hint` | block | writing to a file that is not UTF-8 — the first write per session and file is stopped once with a note, the repeat goes through; `warn` only notes after the write (`R-code-encoding`) |
 | `model-switch` | warn | at `SubagentStop` and `Stop`: a worker or the session that continues on another model (a `stop_reason: refusal`, a changed model in the transcript) is noted to the orchestrator with its next tool call, naming role and models, and the orchestrator tells the human in chat; the hook itself shows the human nothing (Claude Code records a `systemMessage` of these events but never displays it); never refuses, `block` counts as `warn`, `off` skips it (`R-safe-block`, details in `topics/safeguards.md`) |
-| `worker-run-watch` | warn | after a worker's call that runs a script, a program or inline code that starts a process: a new commit, a changed ref or a file outside every running worker's `Write scope:` is reported to the worker and, with its id and the way back, to the orchestrator; never refuses, `block` counts as `warn`, `off` skips it (`R-role-worker`, details in `topics/checks.md`) |
+| `worker-run-watch` | warn | after a worker's call that runs a script, a program, Python or Node inline code (`-c`, `-e`) or a program from standard input: a new commit, a changed ref or a file outside every running worker's `Write scope:` is reported to the worker and, with its id and the way back, to the orchestrator; never refuses, `block` counts as `warn`, `off` skips it (`R-role-worker`, details in `topics/checks.md`) |
 | `throwaway-place` | warn | main session only: a command or file write that puts throwaway output in the system temp directory or directly under `.act-local/` gets a note naming `.act-local/tmp/<task-id>-<slug>/` or `.act-local/tmp/<YYYYMMDD>-<slug>/`; never refused, `off` silences it (`R-work-throwaway`) |
 | `commit-hashes` | warn | `git commit` only, never refuses: a commit hash in backticks (7 to 40 hex characters, with a digit and a letter) in the commit message or in a line added to a staged journal file (`docs/ai/work/ledger/`) that no repository knows (`git cat-file -e <hash>^{commit}`) and that starts no template commit recorded in `.act-lock.json` (working tree, staged or in its history) is named in a note; `block` counts as `warn`, `off` skips it (`R-work-evidence`, details in `topics/checks.md`) |
 | `commit-hashes-repos` | none | further repositories `commit-hashes` looks in: `none`, or a comma-separated list of paths, each relative to the project root or absolute, e.g. `../agentic-coding-template`; a journal can name commits of another repository; a pipe character inside the value gets a backslash in front of it |

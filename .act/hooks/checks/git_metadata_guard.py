@@ -125,8 +125,9 @@
 #     foreach '...'`, an archive unpacked into the git directory (`tar -C .git`, `Expand-Archive`).
 #   - A `git` started through `Start-Process` is read from its text only (`_start_process_git_args`).
 #   - A git call behind a PowerShell assignment (`$null = git config core.hooksPath x`) is read through
-#     powershell_targets._strip_program_assignment, so only the forms that helper takes: a plain
-#     variable, plain arguments (no sub-expression, script block, comma or backtick among them).
+#     powershell_targets._strip_program_assignment, so only the forms that helper takes: an assignment in any
+#     form PowerShell writes it (`$r=git`, `$a, $b =`, `$x[0] ??=`), plain arguments (no sub-expression, script
+#     block, comma or backtick among them).
 #   - Failure mode: a scanner error is NOT swallowed into an allow — it falls back to a raw-text
 #     search for the protected names (`_RAW_GIT_RE`/`_RAW_CLAUDE_RE`), like checks/write_guard.py.
 
@@ -145,7 +146,7 @@ import actlib
 
 from . import inline_code as _inline_code
 from .command_parse import Parse, parse_for
-from .common import MAX_NESTING, _TOOL_PATH_FIELDS, _check_mode, _is_worker
+from .common import MAX_NESTING, _SHELL_TOOL_NAMES, _TOOL_PATH_FIELDS, _check_mode, _is_worker, with_nothing_ran
 from .git_discard import _resolve_cwd_after_leading_cd, _resolve_target_dir
 from .shell_targets import _GIT_WRITES_TEMPLATE_GUARD, _is_dynamic_target, _resolve_path
 from .worker_git_write import _parse_git_invocation
@@ -575,8 +576,9 @@ def _assigned_git_invocations(
 ) -> list[tuple[list[str], list[str]]]:
     """The git calls of a PowerShell `command` that sit behind a variable assignment (`$null = git
     config core.hooksPath x`, `$x = git -c core.fsmonitor=y status`), as (prefix, argv) like
-    `Parse.git_invocations_with_prefix`: the Bash word scanner reads `$x` as the command
-    there and never sees the git call. The assignment is cut off by the helper the write scanner
+    `Parse.git_invocations_with_prefix`. For a PowerShell call that method now reads the calls with
+    PowerShell's own reader and finds these too (the assignment is a command position there); this path stays,
+    and a call found twice does no harm. The assignment is cut off by the helper the write scanner
     uses (powershell_targets._strip_program_assignment), so both read the same forms. `parse` is the
     dispatcher's reading of `command`; without it the command is read here. The PowerShell word lists
     are read only when this is asked, i.e. for a PowerShell call, and a reader error propagates to the
@@ -1692,5 +1694,7 @@ def check_git_metadata_guard(payload: dict) -> int:
     if mode == "warn":
         print(message)
         return 0
+    if payload.get("tool_name") in _SHELL_TOOL_NAMES:
+        message = with_nothing_ran(message)
     print(message, file=sys.stderr)
     return 2

@@ -49,7 +49,7 @@ import sys
 import actlib
 
 from .command_parse import parse_for
-from .common import _check_mode, _shell_command
+from .common import with_nothing_ran, _check_mode, _shell_command
 from .worker_git_write import _parse_git_invocation
 
 __all__ = [
@@ -102,8 +102,12 @@ def check_commit_pathspec(payload: dict) -> int:
         return 0
     _, command = shell
 
-    for args in parse_for(payload, command).git_invocations():
+    parse = parse_for(payload, command)
+    for args in parse.git_invocations():
         subcommand, sub_args, _, _, _ = _parse_git_invocation(args)
+        if parse.tool_name == "PowerShell":
+            # PowerShell keeps the backslash in a word and git for Windows takes it for the slash: `.\` is `./`
+            sub_args = [arg.replace("\\", "/") for arg in sub_args]
         if subcommand in ("add", "stage") and (
             _add_is_catchall(sub_args) or _RAW_TOP_MAGIC_RE.search(command)
         ):
@@ -115,6 +119,6 @@ def check_commit_pathspec(payload: dict) -> int:
         if mode == "warn":
             print(message)
             return 0
-        print(message, file=sys.stderr)
+        print(with_nothing_ran(message), file=sys.stderr)
         return 2
     return 0

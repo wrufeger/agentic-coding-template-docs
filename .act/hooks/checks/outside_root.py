@@ -154,7 +154,7 @@ import actlib
 
 from .brace_expand import MAX_BRACE_RESULTS, expand_braces
 from .command_parse import Parse, parse_for
-from .command_words import _strip_command_prefix
+from .command_words import _drop_escaping_backslashes, _join_substitutions, _strip_command_prefix
 from .inline_code import mentions_interpreter
 from .common import _TOOL_PATH_FIELDS, _check_mode, _note_hit, _shell_command, _target_class
 from .powershell_targets import (
@@ -163,6 +163,8 @@ from .powershell_targets import (
 )
 from .secret_read import (
     _GREP_FAMILY,
+    _GREP_VALUE_LONG,
+    _GREP_VALUE_SHORT,
     _HOME_TOKEN_RE,
     _INTERPRETERS,
     _LITERAL_RE,
@@ -171,11 +173,17 @@ from .secret_read import (
 )
 from .shell_targets import (
     _GIT_WRITES_WORKER_SCOPE,
+    _SEPARATOR_OPS,
     _SHELL_NAMES,
+    _ansi_c_unquote,
+    _collect_dq_expansion,
     _command_name,
     _heredoc_may_feed_shell,
+    _join_line_continuations,
+    _line_mode_tokens,
     _operands,
     _resolve_path,
+    _shell_tokens,
     _to_native_path,
     _wsl_command_line,
     _wsl_native_word,
@@ -246,6 +254,12 @@ _EXPRESSION_COMMANDS = _GREP_LIKE | {"sed", "awk", "gawk", "mawk"}
 _EXPRESSION_FLAGS = frozenset({"-e", "--regexp", "--expression"})
 _SCRIPT_COMMANDS = frozenset({"sed", "awk", "gawk", "mawk", "jq", "yq"})
 _SCRIPT_FLAGS = frozenset({"-e", "-f", "--expression", "--file"})
+# The long options of a grep-like program whose attached value (`--regexp=<v>`) is the search expression, and the
+# value options a program word may carry in front of the `grep` of `git grep`.
+_EXPRESSION_ATTACHED = frozenset({"--regexp", "--expression"})
+_GIT_VALUE_OPTIONS = frozenset({"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"})
+# The one script of the project that sends feedback: its `--text` value is free text (a path, a message).
+_FEEDBACK_SCRIPT_RE = re.compile(r"^(?:\.[/\\])?\.act[/\\]scripts[/\\]feedback\.py$")
 _FIND_VALUE_FLAGS = frozenset({
     "-name", "-iname", "-path", "-ipath", "-wholename", "-iwholename", "-regex", "-iregex", "-lname",
     "-ilname",
@@ -926,7 +940,103 @@ def _positional_after(args: list[str], start: int = 0) -> Optional[int]:
     return None
 
 
-def _non_path_positions(name: str, args: list[str]) -> set[int]:
+def _expression_value_positions(args: list[str], family: str, attached_long: frozenset[str]) -> set[int]:
+    """Indexes of the words of `args` (the words after a grep-like program or after `git grep`) that are the value of
+    a search expression given with the option: `<attached_long>=<v>` and `-e<v>` (a word that begins with exactly `-e`),
+    and for `git grep` also the word after a separate `-e`. Walks the options the way _grep_pattern_index does, so
+    a word that is the value of another option (`-f -e/x`) is no expression, and stops at `--`: what follows is
+    an operand. For `git grep` it stops at the first word that is no option too (git takes an option after one as an
+    operand). A cluster of short options (`-rne`) is not looked into."""
+    short_value = _GREP_VALUE_SHORT[family]
+    found: set[int] = set()
+    index = 0
+    while index < len(args):
+        arg = args[index]
+        if arg == "--":
+            break
+        if family == "git-grep" and not (arg.startswith("-") and len(arg) > 1):
+            break  # git refuses an option after the first word that is no option: what follows is an operand
+        if arg.startswith("--"):
+            option, has_value, _ = arg.partition("=")
+            if has_value and option in attached_long:
+                found.add(index)
+            elif not has_value and option in _GREP_VALUE_LONG:
+                index += 1  # the next word is the value of that option
+        elif arg.startswith("-e"):
+            if len(arg) > 2:
+                found.add(index)
+            else:
+                if family == "git-grep" and index + 1 < len(args):
+                    found.add(index + 1)
+                index += 1  # the next word is the value of `-e`
+        elif arg.startswith("-") and len(arg) > 1:
+            for position in range(1, len(arg)):
+                if arg[position] in short_value:
+                    if position == len(arg) - 1:
+                        index += 1  # the next word is the value of that option
+                    break
+        index += 1
+    return found
+
+
+def _git_grep_at(args: list[str]) -> Optional[int]:
+    """Index of the `grep` word of `git grep` in the arguments of `git` when it is the subcommand: only options and the
+    values of `-C`, `-c`, `--git-dir`, `--work-tree`, `--namespace` and `--exec-path` stand in front of it."""
+    index = 0
+    while index < len(args):
+        arg = args[index]
+        if arg == "grep":
+            return index
+        if not arg.startswith("-"):
+            return None
+        index += 2 if arg in _GIT_VALUE_OPTIONS else 1
+    return None
+
+
+def _feedback_script_start(name: str, args: list[str]) -> Optional[int]:
+    """Index of the first word after the script when a Python interpreter runs `.act/scripts/feedback.py` (written
+    with a slash or a backslash, with or without a leading `./`), else None."""
+    if not _PYTHON_NAME_RE.match(name):
+        return None
+    start = _script_arg_start(name, "", args)
+    if start is None or not _FEEDBACK_SCRIPT_RE.match(_bare(args[start - 1])):
+        return None
+    return start
+
+
+def _feedback_script_at_root(judge: "_Judge", name: str, args: list[str], bases: list[Optional[str]]) -> bool:
+    """True when the script word of a feedback call resolves, from every directory the command may run in, to
+    `<root>/.act/scripts/feedback.py`: then it is the project's script and no other file of that name."""
+    start = _feedback_script_start(name, args)
+    if start is None or not bases or len(bases) > _MAX_BASES:
+        return False
+    wanted = _key(os.path.join(judge.root_key, ".act", "scripts", "feedback.py"))
+    return all(
+        base is not None and _resolve_key(_bare(args[start - 1]), base, judge.bash) == wanted for base in bases
+    )
+
+
+def _feedback_text_positions(name: str, args: list[str], at_root: bool) -> set[int]:
+    """Indexes of the words that are the value of `--text` when a Python interpreter runs the project's
+    `.act/scripts/feedback.py` (`at_root`: _scan_from sets it only for the first plain command of the whole call at the
+    top level, _Words.first_plain, and when _feedback_script_at_root holds): `--text <v>` and `--text=<v>` after the
+    script."""
+    start = _feedback_script_start(name, args)
+    if not at_root or start is None:
+        return set()
+    found: set[int] = set()
+    index = start
+    while index < len(args):
+        if args[index] == "--text":
+            found.add(index + 1)
+            index += 1
+        elif args[index].startswith("--text="):
+            found.add(index)
+        index += 1
+    return found
+
+
+def _non_path_positions(name: str, args: list[str], feedback_at_root: bool = False) -> set[int]:
     """Indexes of `args` that are text of the command and no file: a message, a search pattern, a
     script, a `find` name."""
     skip: set[int] = set()
@@ -941,11 +1051,15 @@ def _non_path_positions(name: str, args: list[str]) -> set[int]:
         pattern_at = _grep_pattern_index([str(arg) for arg in args], family)
         if pattern_at is not None:
             skip.add(pattern_at)
+        skip |= _expression_value_positions([str(arg) for arg in args], family, _EXPRESSION_ATTACHED)
     elif name == "git" and "grep" in args:
         at = args.index("grep")
         pattern_at = _grep_pattern_index([str(arg) for arg in args[at + 1:]], "git-grep")
         if pattern_at is not None:
             skip.add(at + 1 + pattern_at)
+        if _git_grep_at([str(arg) for arg in args]) == at:
+            found_at = _expression_value_positions([str(arg) for arg in args[at + 1:]], "git-grep", frozenset())
+            skip |= {at + 1 + position for position in found_at}
     elif name == "gh" and args[:1] == ["api"] and len(args) > 1:
         skip.add(1)
     elif name in _SELECT_STRING:
@@ -960,6 +1074,7 @@ def _non_path_positions(name: str, args: list[str]) -> set[int]:
         for index, arg in enumerate(args):
             if arg in _FIND_VALUE_FLAGS:
                 skip.add(index + 1)
+    skip |= _feedback_text_positions(name, [str(arg) for arg in args], feedback_at_root)
     if name in _EXPRESSION_COMMANDS:
         for index, arg in enumerate(args):
             if arg in _EXPRESSION_FLAGS:
@@ -1037,6 +1152,27 @@ class _Words(list):
     # PowerShell call holds as PowerShell text): only there is a quoted first word a string (_program_quoted).
     # Text of bash, sh or cmd is never marked, however its words were read.
     ps_text: bool = False
+    # The words are the first simple command of the whole call, read at the top level (_is_first_plain): the text
+    # begins with its program word, no assignment, wrapper, subshell, group or negation stands before it.
+    first_plain: bool = False
+
+
+_PLAIN_PROGRAM_RE = re.compile(r"^[A-Za-z0-9_./\\:-]+$")
+
+
+def _is_first_plain(command: str, words: list[str], assigned: bool = False) -> bool:
+    """True when `words` are the first simple command of the call text `command` and it stands there as a plain
+    program word: the text (leading blanks aside) begins with the program word, followed by a blank or the end, and
+    the word holds no shell syntax (`(python`, `$(python`, `&`, `{`, `!`, a quote). `assigned`: an assignment stood
+    before the command, which is then no longer the first thing the text runs."""
+    if assigned or not words:
+        return False
+    first = str(words[0])
+    text = command.lstrip()
+    return bool(
+        _PLAIN_PROGRAM_RE.match(first) and text.startswith(first)
+        and (len(text) == len(first) or text[len(first)].isspace())
+    )
 
 
 _OPERAND_START_RE = re.compile(r"^[(\[]*[\d$]")
@@ -1538,16 +1674,17 @@ def _root_entry_exists(first: str, base: Optional[str], bash: bool) -> bool:
 def _read_candidates(
     name: str, args: list[str], feeds_xargs: bool = False, powershell: bool = False,
     program: str = "", route_absent: Optional[Callable[[str], bool]] = None, quoted_name: bool = False,
-    marked: Optional[list[str]] = None,
+    marked: Optional[list[str]] = None, feedback_at_root: bool = False,
 ) -> list[tuple[str, bool]]:
     """(word, strict) pairs of a simple command that may name a place; `strict` marks a string
     literal of inline interpreter code, where a `..` is no path. With `route_absent` (does the first
     segment of this word name nothing?) a URL route behind the script of a script call is left out
     (_script_arg_start); `program` is the program word as written, `quoted_name` says it was quoted, `marked`
-    are the arguments with their quoting marks (both only for _is_division)."""
+    are the arguments with their quoting marks (both only for _is_division); `feedback_at_root` says the command
+    is the first plain command of the call and runs the project's feedback script (_non_path_positions)."""
     if name in _TEXT_COMMANDS and not feeds_xargs:
         return []
-    skip = _non_path_positions(name, args)
+    skip = _non_path_positions(name, args, feedback_at_root)
     found: list[tuple[str, bool]] = []
     route_from = _script_arg_start(name, program, args) if route_absent is not None else None
     for index, word in enumerate(args):
@@ -1869,6 +2006,9 @@ def _scan_from(
         for text, strict in _read_candidates(
             name, args, feeds, not judge.bash, _program_word(words), None if in_wsl else route_absent,
             ps_text and _program_quoted(words), _marked_arguments(words, len(args)) if ps_text else None,
+            # The `--text` exception: only the first plain command of the whole call, at the top level, outside WSL.
+            depth == 0 and not in_wsl and bool(getattr(words, "first_plain", False))
+            and _feedback_script_at_root(judge, name, args, judge.capped(bases)),
         ):
             expand = not getattr(words, "literal_values", False)
             if expand and (strict or (text not in lives and _cut_from_quoted_word(text, words))):
@@ -2026,6 +2166,12 @@ def _shell_word_lists(parse: Parse) -> list[list[str]]:
             if not stripped:
                 continue
             item = _Words(stripped)
+            # Only the first command of the call, with no assignment and no prefix word taken off (`env`, `nohup`,
+            # `sudo`, `time` ...), can be the plain first command (_Words.first_plain).
+            item.first_plain = (
+                index == 0 and len(stripped) == len(words)
+                and _is_first_plain(parse.command, stripped, bool(assigned))
+            )
             following = raw[index + 1] if index + 1 < len(raw) else None
             if following and following[1] in ("|", "|&") and following[0]:
                 item.feeds_xargs = _command_name(following[0][0]) in ("xargs", "parallel")
@@ -2033,6 +2179,135 @@ def _shell_word_lists(parse: Parse) -> list[list[str]]:
         return lists
     except Exception:  # noqa: BLE001 - a scanner bug must not turn into a silent allow
         return _coarse_word_lists(parse.command)
+
+
+_MAX_BARE_READ_DEPTH = 4  # nesting of `$(...)` texts looked into for a read without a program
+# The redirections of other descriptors than the input one (a descriptor number in front of them is theirs).
+_OUTPUT_REDIRECTS = frozenset({">", ">>", ">|", "&>", "&>>", ">&"})
+
+
+def _substitution_texts(word: str) -> list[str]:
+    """The text inside each `$(...)` that the lexer left in `word` (a `"..."` run: an unquoted one is cut into
+    tokens that are read as they are) and the backtick spans of `word` (`word.subs`), each once. A `$(` the
+    lexer read inside single quotes (live mark "'") or as an escaped `$` inside double quotes (mark "E") is text and gives
+    nothing; a word without `live` (read by a nested scan) counts as live, as it does for the lexer. The end of
+    a `$(` is found by the lexer's own walk (`_collect_dq_expansion`), so a substitution inside it is read when
+    that text is, and the work grows with the length of the word, not with the number of its substitutions."""
+    texts: list[str] = [str(span) for span in getattr(word, "subs", ())]
+    for piece in getattr(word, "parts", (word,)):
+        shown = str(piece)
+        live = getattr(piece, "live", None)
+        at = shown.find("$(")
+        while at >= 0:
+            if live is not None and len(live) == len(shown) and live[at] in ("'", "E"):
+                at = shown.find("$(", at + 2)
+                continue
+            end = _collect_dq_expansion(shown, at + 1, [])
+            texts.append(shown[at + 2:end - 1] if end > at + 2 and shown[end - 1] == ")" else shown[at + 2:end])
+            at = shown.find("$(", end)
+    return texts
+
+
+def _shell_c_text(words: list[str]) -> Optional[str]:
+    """The command line behind the `-c` flag of a shell (`bash -c '...'`), read the way the lexer hands it on
+    (`_command_word_lists_new`): a flag `-c`, `-command`, `/c` or a short-flag group with a `c`, the next word with
+    its quotes resolved. None for any other command."""
+    stripped = _strip_command_prefix(words)
+    if not stripped or _command_name(stripped[0]) not in _SHELL_NAMES:
+        return None
+    args = stripped[1:]
+    for index, arg in enumerate(args[:-1]):
+        flag = str(arg)
+        if flag.lower() in ("-c", "-command", "/c") or (
+            flag.startswith("-") and not flag.startswith("--") and "c" in flag[1:]
+        ):
+            return _ansi_c_unquote(_drop_escaping_backslashes(args[index + 1]))
+    return None
+
+
+def _bare_input_reads(command: str, depth: int = 0) -> list[str]:
+    """The operands of every read by input redirection without a program: a simple command whose only word is
+    the operand of one plain `<` (`$(< F)`, `$(<F)`, a backtick span `< F`, a statement `< F`), with at most
+    redirections of other descriptors next to it (`2>/dev/null`, `2>&1`, `>/dev/null`). The lexer drops the `<`,
+    so such a command comes back as a command named `F`, which no scan reads as a place; the tokens are read here
+    to tell it from `$(F)`. Looked into: the commands of the text, the texts of `$(...)` inside double quotes and
+    of backtick spans (not of single-quoted ones; the unquoted `$(...)` are tokens of the text itself) and the
+    `-c` text of a shell (`bash -c 'x=$(< F)'`). A command with another word, a descriptor in front of the `<`,
+    another input operator (`<<`, `<<<`, `<&`, `<>`, `<(`) or a second `<` is not one: it keeps the reading it
+    always had."""
+    if depth > _MAX_BARE_READ_DEPTH or "<" not in command:
+        return []
+    command = _join_line_continuations(command)
+    tokens = None
+    for attempt in (lambda: _line_mode_tokens(command, True), lambda: _shell_tokens(command, True, True)):
+        try:
+            tokens = attempt()
+            break
+        except ValueError:
+            continue
+    if tokens is None:
+        return []
+    tokens = _join_substitutions(tokens, command)
+    found: list[str] = []
+    nested: list[str] = []
+    plain: list[str] = []  # the words of the simple command that are no operand of a redirection and no descriptor
+    operators: list[str] = []
+    operand = ""
+    operator = ""  # the redirection whose operand is read next
+    for token, is_operator in [*tokens, ("\n", True)]:
+        if not is_operator:
+            if operator == "<":
+                operand = str(token)
+            elif not operator:
+                plain.append(token)
+            operator = ""
+            nested.extend(_substitution_texts(token))
+            continue
+        if token not in _SEPARATOR_OPS:
+            if token in _OUTPUT_REDIRECTS and plain and str(plain[-1]).isdigit():
+                plain.pop()  # `2>/dev/null`: the 2 is the descriptor of the redirection
+            operators.append(str(token))
+            operator = str(token)
+            continue
+        operator = ""
+        if not plain and operand and sorted(operators)[:1] == ["<"] and operators.count("<") == 1 and all(
+            item == "<" or item in _OUTPUT_REDIRECTS for item in operators
+        ):
+            found.append(operand)
+        elif plain:
+            text = _shell_c_text(plain)
+            if text is not None:
+                nested.append(text)
+        plain = []
+        operators = []
+        operand = ""
+    for text in nested:
+        found.extend(_bare_input_reads(text, depth + 1))
+    return found
+
+
+def _bare_reads_as_cat(lists: list[list[str]], command: str) -> list[list[str]]:
+    """`lists` (the commands of `command` as `_shell_word_lists` reads them) with a `cat <operand>` put behind
+    each command that is a read by input redirection without a program (`_bare_input_reads`): the command is
+    named `F` (and may carry the words of other redirections), and what it stands for is judged the way `cat F`
+    is at the same place (the directory it runs in, the allowed places, a variable or substitution in `F`). The
+    command itself stays as it was read, so nothing is judged less than before: as many commands as there are
+    such reads get the `cat`, each against a read of the same text."""
+    pending: dict[str, int] = {}
+    for operand in _bare_input_reads(command):
+        pending[operand] = pending.get(operand, 0) + 1
+    if not pending:
+        return lists
+    result: list[list[str]] = []
+    for words in lists:
+        result.append(words)
+        key = str(words[0]) if words else ""
+        if key and pending.get(key, 0) > 0 and not getattr(words, "ps_text", False):
+            pending[key] -= 1
+            item = _Words(["cat", words[0]])
+            item.literal_values = bool(getattr(words, "literal_values", False))
+            result.append(item)
+    return result
 
 
 # Programs whose `-c` text is code of a language, not a command line.
@@ -2057,6 +2332,9 @@ def _ps_lists(parse: Parse, depth: int = 0, ps_text: bool = True) -> list[list[s
     for words in parse.ps_words(2):  # 2: the nested text is read here, not there
         marked = _Words(words)
         marked.ps_text = ps_text
+        # The first list of the top-level call is its first command; a nested text (below, appended after its
+        # command) never stands at index 0 and is read at depth + 1, where nothing is marked.
+        marked.first_plain = depth == 0 and not lists and _is_first_plain(parse.command, words)
         lists.append(marked)
         inner = _extract_ps_command_flag(words[1:]) if depth < 2 else None
         if not inner:
@@ -2100,6 +2378,7 @@ def _mark_shell_lists(lists: list[list[str]]) -> list[list[str]]:
         item = _Words(words)
         item.feeds_xargs = bool(getattr(words, "feeds_xargs", False))
         item.literal_values = bool(getattr(words, "literal_values", False))
+        item.first_plain = bool(getattr(words, "first_plain", False))
         item.ps_text = not foreign
         marked.append(item)
         plain = [str(word) for word in words]
@@ -2267,8 +2546,11 @@ def _shell_findings(judge: _Judge, tool: str, command: str, cwd: str, parse: Par
             judge.scanner_failed(exc)
     try:
         # The inside of a shell arithmetic expression is no command line (PowerShell has none of that syntax).
-        shell_lists = _shell_word_lists(parse.for_text(
-            command if powershell else _without_url_loop_words(_without_arithmetic(command))))
+        shell_text = command if powershell else _without_url_loop_words(_without_arithmetic(command))
+        shell_lists = _shell_word_lists(parse.for_text(shell_text))
+        if not powershell:
+            # `$(< F)`, `` `< F` `` and a statement `< F` read F like `cat F` (Bash only: not a syntax of PowerShell)
+            shell_lists = _bare_reads_as_cat(shell_lists, shell_text)
         groups.append(_mark_shell_lists(shell_lists) if powershell else shell_lists)
     except Exception as exc:  # noqa: BLE001
         judge.scanner_failed(exc)

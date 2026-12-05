@@ -12,7 +12,7 @@ state ("Stand ...") never goes into this file — it goes to the gitignored
 `.act-local/state/<this file's name>` via `python .act/scripts/entries.py state <T-id> <text>`,
 which the board then shows next to the task title. The first `state` also writes
 `started: <timestamp>` into this header (`entries.py start <T-id>` does it without a state line):
-the board marks the task "(running)", the status line counts running and new tasks apart — so a
+the board marks the task "(running)" and counts running and new tasks apart — so a
 note on a task not begun yet belongs in this file, not in `state`. `entries.py archive` adds
 `finished: <timestamp>` below `started:` (else below `created:`) when the accepted task moves to
 the archive. The header also carries `for: <identity>` (whose
@@ -21,3 +21,6 @@ field = shared); the board lists tasks for others apart (`board-others` in `docs
 the body is written as duration and tokens, never person-days: `~45 min · ~600k tkn fresh · ~15M tkn cache` plus
 the assumption behind it, worked out from `python .act/scripts/usage.py --estimates` (runs × median, up to the
 80th percentile) or, without measured runs, from experience in the same form.
+
+An addition to the goal or the check criteria is worked into them, not appended below; what is still
+missing stands last, after `---`, under `## Open` (`R-work-record-now`).

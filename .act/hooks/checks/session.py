@@ -78,7 +78,7 @@ from .session_rules import (
 from .session_context import (
     _EXCERPT_MARK, _IDE_SERVER_EXACT_NAMES, _IDE_SERVER_NAME_HINTS, _TOPIC_SWITCHES, _active_topics,
     _board_excerpt_block, _chat_language_line, _compact_note, _env_override_note, _ide_mcp_connected,
-    _identity_note, _is_ide_server_name, _output_depth_line, _outside_root_note, _package_notes,
+    _chat_shortcuts_line, _identity_note, _is_ide_server_name, _output_depth_line, _outside_root_note, _package_notes,
     _same_project_path, _scope_notes, _servers_match_ide_hint, _user_mcp_servers, _whiteboard_ensure_notes,
     _whiteboard_notes, _whiteboard_pending,
 )
@@ -292,7 +292,7 @@ def _chat_language_short(config: dict[str, str]) -> str:
 
 def _human_line(state: dict) -> Optional[str]:
     """The `systemMessage`: one line with the rule files loaded, chat language, and the inbox: entries
-    answered but not yet processed, and the open ones (the status line's "waiting for you" count) --
+    answered but not yet processed, and the open ones (the board's "Waiting for you" count) --
     preceded by one line per active template advisory (state["advisory"]), when there are any."""
     advisory_lines = [str(line) for line in state.get("advisory") or []]
     if advisory_lines:
@@ -485,6 +485,12 @@ def _collect_session(payload: dict, state: dict, rules_text: dict) -> bool:
         depth_line = None  # informational only, must never block the session
     if depth_line:
         print(depth_line)
+    try:
+        shortcuts_line = _chat_shortcuts_line(config)
+    except Exception:
+        shortcuts_line = None  # informational only, must never block the session
+    if shortcuts_line:
+        print(shortcuts_line)
 
     # The template author's warnings come first among the notes (they must not be cut off by the context
     # limit) and are independent of `session-start-refresh`: they show whatever that row says.

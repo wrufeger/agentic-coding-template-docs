@@ -58,17 +58,19 @@ reword, do nothing. The sentence follows the most frequent class of the window w
 reads already carries that sentence (the role's bridge, `docs/ai/local/rules.md`, `docs/project/coding_rules.md` or a rule file
 the workers load; compared without backticks, emphasis and line breaks), the options become report to the template,
 adopt anyway, reword, do nothing, the question names those files, and only the blocks after the last commit of the
-carrying file (without a commit, its modification date) count, from the day after it.
+carrying file (without a commit, its modification date) count, from the day after it. When the proposal is not the `read-only-scope` sentence, a class of that kind was counted and a blocked role has no write
+tool (its bridge `tools:` names neither `Write` nor `Edit`) and does not carry it, option a) adds the `read-only-scope` sentence for those roles.
 The sentences are these:
 
+- `cd_git`: Git in another folder runs only as `git -C <folder written out> <command>`, alone in its call: no `cd` or `pushd` in the same call, not even for another command such as a test run, and never from a script or interpreter with `cwd=` set to that folder.
 - `write_guard`: Never write under `.act/` of this project (the template's own files); a project-specific version goes into `docs/ai/local/<same path>`. In a throwaway copy under `.act-local/tmp/`, show the place in the command: the path written out, or a variable set once to a literal before its first use; `cd` only to a folder written out.
 - `write_scope` (`inline-code`): Write a file with the Write or Edit tool inside your `Write scope:`, not through inline interpreter code; name any other file and the change it needs in your result.
-- `write_scope` (`read-only-scope`): Your assignment is read-only (`Write scope: none`): write no file; return the content or the change in your result.
+- `write_scope` (`read-only-scope`): Your assignment is read-only (`Write scope: none`): write no file, also not through a redirect (`>`), `tee` or inline interpreter code; return the content or the change in your result.
 - `write_scope` (`scope-unbound`): If a write is refused because no write scope is bound to you, do not retry another way; say so in your result and name the file and the change it needs.
 - `git_metadata_guard`: Never write `.git/hooks`, `.git/config` or a git config key that starts a program, nor Claude settings, agents, skills or commands, Copilot roles under `.github/agents/`, `.vscode/tasks.json`, `.devcontainer`, `.envrc` or `.mcp.json`; name the change you need in your result.
 - `write_scope`: Write only inside the `Write scope:` of your assignment, also through a script, an interpreter or a redirect; name any other file and the change it needs in your result.
 - `worker_docs_ai`: Never write under `docs/ai/`; the orchestrator records it, return your result instead.
-- `worker_git_write`: Git is read-only for you (`status`, `diff`, `log`, `show`, `stash list`, `stash show`, `tag -l`, `config --get`): never stage, commit, stash, reset or check out, and never run `update-ref`, write `symbolic-ref`, create or delete a tag or write `config`.
+- `worker_git_write`: Git is read-only for you (`status`, `diff`, `log`, `show`, `stash list`, `stash show`, `tag -l`, `config --get`, `notes list`, `remote -v`, `reflog`, `worktree list`, `apply --check` (also with `--index`, `--cached` or `--whitespace=nowarn`), `submodule status`, `lfs ls-files` with no option before the subcommand): never stage, commit, stash, reset or check out, never run `update-ref`, write `symbolic-ref`, create or delete a tag or write `config`, never run a maintenance, plumbing or notes/remote/worktree/reflog command that writes (`gc`, `prune`, `notes add`, `remote add`, `worktree add`, `hash-object -w` …), leave `fetch`, `clone`, `backfill`, `fetch-pack`, `send-pack`, `submodule--helper` and the writing forms of `submodule` and `lfs` to the orchestrator, and never `clone`, `init` or a `worktree` command into a folder of the project from a `-C` or `cd` outside it; every program `git-<name>` counts as `git <name>`, and `update-git-for-windows` is never yours.
 - `nesting_guard`: Never start another worker; name a better split in your result.
 - `mcp_ide`: Do not use IDE tools that write, run a shell or run a program; use the standard tools inside your `Write scope:`.
 - `commit_pathspec`: Never stage with `git add -A`, `git add .` or `git commit -a`; name each path.
@@ -114,11 +116,13 @@ lines are in the JSON the hook prints, which Claude Code shows: `systemMessage` 
 for the model (PostToolUse; the session start's JSON for `tips`), never only on standard error, which nobody sees on
 exit 0. The dispatcher starts no further check once 8 s of the hook are used: if one that can refuse and judges this
 call is left, the call is refused `[act] hook time limit 8 s used up before these checks ran: <checks>; the <tool>
-call is refused unchecked. Run the command again. ...`. What a check judges is the table above, not wider and not
+call is refused unchecked. Run the command again. ... Timing: <e> s since the hook started, the first check began at
+<f> s.` (or `... before any check began.`). What a check judges is the table above, not wider and not
 narrower: `secret-read` a Read, a Grep and the shell, `outside-root` every tool with a path and the shell, `ide-mcp` an
 `mcp__` call of a write, shell or exec tool of an IDE server and a read tool that takes a path (`read_file`, which
 `ide-mcp` hands to `secret-read` and `outside-root` as a Read). Otherwise
-(only notes are left, or a call none of them judges) one line `[act] <checks> not run (hook time limit 8 s)` goes
+(only notes are left, or a call none of them judges) one line `[act] <checks> not run (hook time limit 8 s) -- <e> s
+since the hook started, the first check began at <f> s` (or `... before any check began`) goes
 to the human as `systemMessage` and to the model as `additionalContext` of the call's PostToolUse, and the call goes
 ahead. Assumption, not verified: that Claude Code displays the `systemMessage` of a PreToolUse or PostToolUse hook (a
 live probe, 2026-11-07, showed it is never displayed for Stop and SubagentStop).
@@ -128,7 +132,10 @@ live probe, 2026-11-07, showed it is never displayed for Stop and SubagentStop).
 Checks: secret-read.
 
 Blocks a Read, Grep or shell reading command (`cat`, `grep`, `Get-Content`, `< file`, `git show HEAD:<file>` …) that
-names a secret file; path list and exceptions (`.env.example`, `*.pub` …) in the header of `secret_read.py`. Switch
+names a secret file; path list and exceptions (`.env.example`, `*.pub` …) in the header of `secret_read.py`. For a `git`
+call, git's global options that take a value (`-C`, `-c`, `--git-dir`, `--work-tree`,
+`--namespace`, `--exec-path`, `--config-env`, `--attr-source`; the list is shared with the other git checks) are skipped
+before the subcommand is read, so `git --attr-source HEAD show HEAD:.env` is a `show` of `.env`. Switch
 `secret-read` (`block`, `warn`, `off`); `ACT_SECRET_READ` in the environment for one run. Limits: a program that
 opens the file itself (`python script.py`, `docker run --env-file`) is invisible, and so is an MCP tool that takes a
 path, unless it is a read tool of the IDE server's known list (`ide-mcp`; each path argument of those is checked as a
@@ -257,7 +264,15 @@ assignment, `find -exec`, PowerShell pipeline) is refused unless the list names 
 name mode and go on only with `head`, `tail`, `sort`, `uniq` or `grep`. The listers are `find`, `ls`, `fd`, `locate`;
 `git ls-files` without `-s`/`--stage`; `grep`, `rg` and `git grep` with `-l`/`-L` (also in a cluster such as `-rl`),
 `--files-with-matches`, `--files-without-match`, `--files` or `--name-only`; and `git diff
---name-only`/`--name-status`. The command word is matched whole, so `./find-version.sh` is no `find`. An `ls` whose
+--name-only`/`--name-status`. A git list command is found behind any global option (`-C`, `-c`, `--git-dir`,
+`--work-tree`, `--namespace`, `--exec-path`, `--config-env`, `--attr-source`, `--no-pager` ... are skipped before the
+subcommand), in Bash and in PowerShell (`git -C . ls-files .act | ForEach-Object { Remove-Item $_ }` is a list that
+names `.act`). The folders it names count as shown only when every option in front of it is one that changes neither
+the folder nor what is printed nor how the operands match: `-C .`, `-C ./`, `--no-pager`, `-P`, `--attr-source <tree>`
+and `--attr-source=<tree>`, each word matched on its own; behind any other (`-C sub`, `-c core.worktree=…`,
+`--git-dir`, `--work-tree`, `--*-pathspecs`, `--namespace` ...) the list is not shown and the write is refused, also
+for `git rev-parse`, whose printed folder is read the same way. The command word is matched whole, so
+`./find-version.sh` is no `find`. An `ls` whose
 path operands are all name-only globs that cannot match `.act` (`f=$(ls -t *.log | head -1)`; no `/` or backslash,
 `[!…]` counting as a match) lists names of the current folder and binds nothing, in a scalar and in an array
 assignment; a `for` loop over such a substitution keeps its list. Anything else (`grep -m1 ... | cut`, `ls | wc -l`,
@@ -328,7 +343,18 @@ Limits. The checks read the text of a call and run nothing: what a program or sc
 here-string) is read for literal paths and literal command lines, not for computed ones (a variable, an f-string).
 Code that becomes a script only when the command runs (`bash <<< '…'`, `source /dev/stdin`, `[scriptblock]::Create`)
 is not followed, and a target that depends on an earlier command is judged on what the text says — for every shell
-check that reads write targets. The checks are a guard rail against mistakes, not a wall against intent.
+check that reads write targets. An unquoted `$(…)` or `@(…)` in a call (`git -C $(pwd) commit`) is one word of that
+call with the words glued to it, a value no check can determine, and the commands inside it are read as commands of
+their own, in front of the call for `secret-scan` (a `cd` inside moves no directory outside it), behind it for the
+other checks; without a closing `)`, or with a `case` block inside that has no `esac`, the call is cut at the `$` as
+before. A name with such a word glued to it (`git$(echo) commit`, `rm$(echo) -rf d`) is also read by the text in
+front of the substitution, in every check that reads the words of a call, `secret-scan` included. The source of a pipe
+into a shell (`echo 'rm -rf d' | sh`) is the stage before it and every command inside the `$(…)` and backtick spans of
+that stage; a `cat` with only options, `-` or a substitution that prints nothing (`$(true)`, `$(:)`, `$()`) hands its
+input on, any other substitution may be a file name. Inside the text that `eval`, a shell's `-c` or `wsl` hands on, a
+`\$` that double quotes kept is a plain `$` (`bash -c "echo 'rm -rf d' \$(true) | sh"` runs the substitution); the
+reader of `secret-scan` does the same for the `-c` text of a shell (`bash -c "git\$(true) commit -m x"`). The checks
+are a guard rail against mistakes, not a wall against intent.
 
 ### The watcher after every call: `protected-watch`
 
@@ -381,17 +407,166 @@ that creates, changes or deletes a tag (a name without `-l`/`--list`/`-v`/`--ver
 `--rename-section`, `--remove-section`, `-e`, the new syntax `set`, `unset`, `rename-section`, `remove-section`, `edit`,
 or a key with a value). Reading stays free: `symbolic-ref <name>`, `tag`, `tag -l`, `tag -v`, `config <key>`, `--get*`,
 `--list`, `config get`. Git run against a folder outside the project (`git -C <folder>`, a leading `cd <folder>`) is
-exempt, but a `config` write with `--global`, `--system` or `--file` is refused there too: it writes the user's, the
-machine's or a named file, not that repository.
+exempt (a `-C` after a leading `cd` counts from the folder of that `cd`, inside the project too, so
+`cd src && git -C .. commit` is refused; a `-C` that leads back into the project, or cannot be resolved, ends the
+exemption, and so does a `-C` chain without an absolute value when the folder the call runs in is not determinable: a leading `cd` to a
+variable, a substitution, a leading `~` or with no operand, a later `cd`, `Set-Location`, `Push-Location` or
+`Pop-Location`, a group such as `(cd $X) && git …`, or a `cd` inside the text of `pwsh -c '…'`, `powershell -Command
+"…"` or `bash -c '…'`, which counts like a later `cd`). A `-C` chain with an absolute value does not depend on that
+folder: it is decided from the last absolute `-C` on, whatever literal value came before it and wherever the call runs,
+and is free only when it ends outside the project (`cd $X && git -C sub -C <absolute folder outside> commit` is free,
+`git -C <absolute folder outside> -C ../project commit` is refused); a variable or a substitution before the last
+absolute `-C` (`git -C $D -C <absolute folder outside> commit`) takes that away and the call is refused. Two limits
+stay on purpose. A directory change that is not
+determinable counts also behind the git call (`git -C ../x commit -m y && cd src` is refused): a loop may run the `cd`
+before the next git call, and the check knows no loops; a `-C` chain with an absolute value keeps the exemption there. And `/tmp/x`
+as a `-C` value is no absolute path on Windows, where it names a folder of the current drive and not the system temp:
+behind such a directory change it counts as relative and is refused (without one it counts from the working folder and
+stays free); throwaway material belongs under `.act-local/tmp/`. A `config` write with `--global`, `--system` or
+`--file` is refused there too: it writes the user's, the machine's or a named file, not that repository, and so is
+`update-git-for-windows` in every form (it replaces the Git installation of the machine, also with `-C`, a leading `cd`
+or as the program `git-update-git-for-windows`). The refusal ends with the way out for a worker (name the git step in the
+result; the orchestrator runs it) and a pointer to this section's list of refused forms. The block text of the checks
+that refuse a Bash or PowerShell call (`git-reset-hard`, `git-discard`, `commit-pathspec`, `worker-git-write`,
+`git-metadata-guard`, `recursive-delete`, `template-write-guard`, `worker-write-scope`) ends with the sentence "Nothing
+of this call ran, not the steps before or after the refused one either.", also for a call of one step; a `warn` text
+(the call runs) and the refusal of a Write or Edit call do not have it.
+
+It also refuses the typed writing forms of further commands. Refused in every form, because they have no reading form:
+`gc`, `repack`, `pack-refs`, `maintenance`, `filter-branch`, `fast-import`, `update-index`, `read-tree`, `write-tree`,
+`commit-tree`, `mktag`, `mktree`, `checkout-index`, `receive-pack`, `index-pack`, `unpack-objects` (also with `-n`) and
+`http-fetch` (they write objects, an index file or a ref); `upload-pack` only reads and stays free. Refused except for
+the reading forms named here (any other form is a write): `notes` (free: bare, `list`, `show`, `get-ref`), `replace`
+(bare, `-l`/`--list`, `--format`), `worktree` (`list`), `remote` (bare, `-v`, `show`, `get-url`, and `prune` with
+`-n`/`--dry-run`), `reflog` (every form except `expire`, `delete`, `drop` and `write`; `expire` and `delete` are free
+as a dry run), `prune` (only as a dry run), `hash-object` (only without `-w`; in a bundle `-wt` sets it, `-tw` is the
+type `w`), `history` (bare, `-h`, or a form with `--dry-run`; it has no `-n`), `sparse-checkout` (`list`), `bisect`
+(bare, `log`, `visualize`/`view`, `terms`, `help`), `rerere` (`status`, `diff`, `remaining`). `apply` is free when it
+only analyses a patch: one of `--check`, `--stat`, `--numstat` or `--summary`, and every other word is
+`-v`/`--verbose`, `-q`/`--quiet`, `-z`, `-R`/`--reverse`, `--recount`, `--allow-empty`, `--unidiff-zero`, `--index`,
+`--cached`, `--ignore-whitespace`, `--ignore-space-change`, `--whitespace=<action>` (`nowarn`, `warn`, `fix`, `error`
+or `error-all`, glued with `=`; a separate value is refused like `-p 1`), `-p<n>`, `-C<n>`, `--include=`, `--exclude=`,
+`--directory=`, `-` or a patch file; `--apply`, `--reject`, `--build-fake-ancestor`, `--3way`, any `--no-…` word or an
+abbreviation keeps it refused. `git apply -h` with no other word prints the usage and is free; a bare `apply` is not.
+A dry run is a word exactly `-n` or `--dry-run` before any `--` or `--end-of-options`, with no word that starts with
+`--no-` (git reads `--no-dry-run` as the write); an abbreviation such as `--dry` is refused, and so is a `-n` that is
+the value of `--expire`. Options before the subcommand (`git notes --ref=x add`, `git -C <folder> …`,
+`git --attr-source <tree> …`) are skipped when the subcommand is found; `--attr-source` takes the next word as its
+value, so `git --attr-source commit status` is a `status`. The commands that work with a remote are refused too:
+`fetch`, `clone`, `backfill`, `fetch-pack` and `send-pack` in every form (the orchestrator provides a remote's state),
+`submodule` except bare, `status` and `summary` (`submodule--helper`, git's internal helper, in every form), and `lfs`
+except `ls-files`, `status`, `env`, `version` and `locks` as the very first word after `lfs` (a bare `git lfs` and an
+option before the subcommand, `git lfs -X ls-files pull`, are refused); every program `git-<name>` (also with `.exe`,
+a directory in front, in any case, and in PowerShell wherever a command can stand, read the way PowerShell reads it
+(see the end of this section): `.\git-lfs.exe`, `& ..\bin\git-lfs.exe`, behind a variable assignment or the dot operator
+(`. .\git-lfs.exe pull`), inside a script block (`ForEach-Object { .\git-lfs.exe pull }`) or a group `( )`, behind
+`cmd /c`) is judged exactly like `git <name>`, without global options: `git-lfs pull` is `git lfs pull`, `git-commit -m x` is `git commit -m x`,
+`git-receive-pack` is `git receive-pack`, and a `-C` after it is that command's own option, not a folder; programs
+that name no write subcommand (`git-credential-manager`, `git-askpass`, `git-upload-pack`) stay free.
+`update-git-for-windows` (as `git update-git-for-windows` or `git-update-git-for-windows`) is refused in every form, a
+folder outside the project included, because it changes the Git installation of the machine and no repository.
+The exemption for a folder outside the project
+does not cover a `clone` or `init` whose target folder or `--separate-git-dir` value, resolved against the `-C`/`cd`
+folder, lies inside the project or holds a variable or a leading `~`; without a target (the folder comes from the URL,
+a bare `init`) it stays. The same holds for `worktree add`, `move` and `remove`: every path word (for `add`
+only the first positional, not the commit-ish behind it, and without the values of `-b`, `-B` and `--reason`) is
+resolved the same way; `worktree lock`, `unlock` and `prune` stay exempt. Two more cases refuse there. git reads the
+`<worktree>` word of `remove` and the first word of `move` (`git worktree remove <worktree>`, `move <worktree>
+<new-path>`; the second word of `move` is a path) also as the last path components
+of any worktree of the repository (`ghi` names `/abc/def/ghi`), so a bare relative word may reach a worktree inside
+the project: those words keep the exemption only when they are absolute or start with `./` or `../` (in PowerShell also
+`.\` and `..\`, which that reading keeps; in Bash a backslash form is no anchor, since the shell consumes the backslash,
+so write `./`) and lead outside the project; `.` and `..` alone
+and every other relative word are refused. And every `worktree repair` is refused there, with or without a path: besides
+the paths named it repairs the `.git` file of every linked worktree, wherever it lies (a probe in a repository of its own
+rewrote the broken file of a third worktree when run for another one), so it also writes into a worktree inside the
+project. `lock`, `unlock`, `prune` and `list` keep the rules above. The check reads the words typed: an alias
+from the repository's or the user's git configuration (`alias.zz = commit`, then `git zz`) is invisible to it, as is a
+variable that expands to an option, and a dynamic word (`$(…)`, a variable) where the subcommand stands hides the
+subcommand behind it (`git $(…) commit` passes: the check refuses only what the text shows); only a `-c alias.<name>=…`
+on the call itself is refused.
+
+Git in a PowerShell call is read with PowerShell's own reader, not the Bash one, by every check that looks at a git
+call (`worker-git-write`, `git-discard`, `git-metadata-guard`, `commit-pathspec`, `commit-hashes`, the board refresh,
+and the three scans that follow a commit or a merge, `secret-scan`, `danger-scan` and `deps-scan`): a
+backslash stays in a word (`git -C ..\proj commit` names the folder `..\proj`, and `Set-Location ..\proj` is followed
+the same way), a backtick at the end of a line continues the command and a backtick in a word escapes one character
+(``..\p`roj`` is `..\proj`), `--%` is not handed to git and the words behind it are still cut at `;` and `|` (stricter
+than PowerShell), `&` and the dot operator in front of a command are taken off, and a call counts wherever a command
+can stand: at the start, behind `;`, `|`, `&&`, `||`, behind a variable assignment (the operators `=`, `+=`, `-=`, `*=`,
+`/=`, `%=` and `??=`, glued to the target or to the command as in `$r=git commit`, a typed target, a braced name, a
+property, an index or a list of targets of up to 63 names, written with a blank after each comma: `[string]$r=`,
+`${x} =`, `$x.y =`, `$x[0] =`, `$a, $b =`), after `{`, `(`, `$(` and `@(` (a
+group that holds git leaves one dynamic word in the call around it, so `git -C $(Get-Location) commit` is refused like
+any folder that cannot be resolved), and inside the double-quoted text `"$(git commit)"`. `cmd /c`, `cmd /k` and
+`cmd /r` (also `cmd.exe`, any spelling) hand the words behind them on as a call, a single text behind them read as
+PowerShell; `Invoke-Expression`/`iex` read their text the same way; `bash -c '…'` and `find -exec` keep their reading.
+Besides this, every git call the Bash reader finds is kept (a string piped into `powershell -` or `iex`, which the
+PowerShell reading does not read), unless a PowerShell call is the same call: the words are compared with every
+backslash and backtick taken off, and a PowerShell call stands for one Bash call only. So a call the Bash reader saw
+is never lost, and one that both readers see is read as PowerShell reads it; `secret-scan`, `danger-scan` and
+`deps-scan` are the exception (below). A line that does not tokenize is read by
+the Bash reader alone. Unchanged: a dynamic word in place of the subcommand.
+
+`secret-scan`, `danger-scan` (which share one reader of the commits in a call) and `deps-scan` (the note after a
+`git merge`, `pull` or `cherry-pick`) also need the folder a git call runs in, and read it from the PowerShell words:
+`git -C ..\x commit` is the folder `..\x`, and `cd`, `chdir`, `Set-Location`, `sl`, `Push-Location` and `pushd` (any
+case, the folder as the operand or behind `-Path`/`-LiteralPath`, written with `\` or `/`) move the folder of every call
+behind them. PowerShell keeps one location per session, so a move inside `{ }`, `( )` or `$( )` holds after it. One
+place keeps its folder change to itself: the text a call hands to another shell (`bash -c`, `sh -c`, `cmd /c`,
+`cmd /k`, `pwsh -Command`, `powershell -Command`) runs as a child process, so the calls behind that text are back at the
+folder from before, as `$(...)` does in Bash; a commit inside the text still sees the change before it
+(`bash -c 'cd ../x && git commit'` is the folder `x`). Known limit: a location change inside a script block moves
+the folder of the three scans (`secret-scan`, `danger-scan`, `deps-scan`) already when the block is only assigned and
+never run (`$v = { Set-Location ..\x }; git commit ...`), so a commit right after it is read in the block's folder:
+a finding in the start folder can be missed, and one only in the block's folder blocks wrongly. `Push-Location`/`pushd`
+push the folder they leave and then move like `Set-Location`; `Pop-Location`/`popd` return to the folder on top of that
+stack (one stack: a `-StackName` is not told apart). The parameters of `Set-Location` and `Push-Location` that take a
+value (`-ErrorAction`, `-StackName`, `-OutVariable`, `-ProgressAction` and the other common ones, written in full, as an
+alias or as the one prefix that fits) are skipped with their value, which is no folder; the `-Name:Value` form is one
+word. An abbreviation that fits several parameters (`-e`, `-O`, `-W`, `-I`) is refused by PowerShell, which moves
+nowhere: the folder is unknown. With an empty stack, and for `-`, a bare drive, a drive that is not a single letter
+(`HKLM:`, `Env:`, `1:`, a drive of its own) or a provider-qualified path (`::`), a variable, a wildcard or `~` as the
+folder, the commit scans stay where they
+were (an unclear `cd` reads the same in Bash) and `deps-scan`
+makes the folder unknown (no note, as in Bash). A folder that does not exist is skipped without a word, as before: in
+Bash git refuses it itself. What a `bash -c`, `cmd /c` or `pwsh -Command` text hands on is read once, from the
+PowerShell words, not again as Bash. All three scans read only the PowerShell reading of a line that tokenizes: a git
+call that only the Bash reader finds (see above, a string piped into `powershell -`, `'git pull' | iex`) is not added
+there. A line that does not tokenize is read as Bash, with the raw-text fallback of the commit scans.
+
+Git behind `wsl` (`wsl`/`wsl.exe`, any case, a path in front; Bash and PowerShell) is read by the same checks, except
+`secret-scan`, `danger-scan` and `deps-scan`, as a git call of its own: `wsl git commit -m x`, `wsl -d Ubuntu -- git …`, `wsl "git commit -m x"`, `wsl bash -c "git commit -m
+x"`, `wsl --exec git …`. The options are the ones the outside-root and write checks read (`-d`/`--distribution`,
+`-u`/`--user`, `--cd`, `--shell-type` with a value, `-e`/`--exec`, `--system`, `--` ends them; a first word after them that
+is exactly `~` is the start folder, as `--cd ~` — `wsl ~ git commit -m x`, and `wsl ~` alone has no command); a management command
+(`wsl --list`, `-l -v`, `--shutdown`) or no word behind the options is no call. Without `--exec` wsl hands the words,
+joined with blanks, to the distribution's shell, so the line is read anew like the text of an `eval` (one nesting
+level), in Bash rules also for a PowerShell call: `\` is an escape there, `wsl git -C ..\x commit` names `..x`, a folder
+inside the project. A word that holds a blank is read once more as the one word it was, so `wsl bash -c "git commit -m
+x"` is seen as that commit. With `--exec` the words are the call as they stand. In the git words `/mnt/<x>/…` is the
+drive `<X>:` (on Windows). The wsl words stand in the prefix of the git call. `worker-git-write` never exempts a call
+whose prefix holds `wsl --cd <dir>` or `env -C`/`--chdir <dir>`: the folder it runs in is not followed (`git -C
+<literal folder>` is the way); the `--cd` folder never holds for a command after the wsl call. `git-discard` refuses
+a `reset --hard` or `clean` behind `wsl --cd <dir>` as not determinable, like `env -C`, and a `cd`, `pushd` or `chdir` inside
+the wsl line counts as `--cd` for the git calls of that line. The commands of the line are read the same way
+(`Parse.wsl_lines`, options dropped, `/mnt/<x>/…` the drive) by four more checks, Bash and PowerShell: `recursive-delete`
+(`wsl rm -rf build`), `secret-read` (`wsl cat .env`), `worker-run-watch` (`wsl python x.py` is a script run) and
+`worker-git-write` for a program `git-<name>` (`wsl git-lfs pull`, the wsl words in its prefix). Limits: `outside-root` and
+`write-guard` read the line themselves, `secret-scan`, `danger-scan`, `deps-scan` and `cd-git` do not follow it (`cd-git`
+sees a command `wsl`).
 
 `worker-run-watch` (`warn` default, `off` skips it, `block` counts as `warn`; it never refuses and never resets)
 reports what a worker's script or program changed, because the other checks read the text of a call and cannot see what
 a program does. A call is watched when a worker runs an interpreter with a script file or a module (`python x.py`,
 `py -3 x.py`, `python -m <module>`, `node x.js`, `node --test`, `bash x.sh`, `pwsh -File x.ps1`; behind `uv run`,
 `poetry run`, `pipenv run`, `pdm run`, `hatch run` or `conda run` the wrapped command counts), a path run directly
-(`./x.sh`, `./gradlew`, `.\x.ps1`, `& .\x.ps1`), or inline code that starts a process (Python `subprocess`/`os.system`,
-Node `child_process`). `python --version`, `python -c "print(1)"`, `py -0p`, `bash -n x.sh`, `source .venv/bin/activate`,
-`git status` and `ls` are not watched and cost nothing. Before such a call it
+(`./x.sh`, `./gradlew`, `.\x.ps1`, `& .\x.ps1`), or Python or Node with inline code (`-c`, `-e`, `-p`, `--eval`,
+`--print`) or a program from standard input (`python -`, `python <<EOF`, `cat x.py | python`), whatever the code does;
+`env`, `timeout` and the wrappers above follow the command they wrap. `python --version`, `python -V`, `py -0p`,
+`bash -n x.sh`, `source .venv/bin/activate`, a heredoc to a program that is no interpreter (`cat <<EOF > f`), `bash -c`,
+`sh -c`, `pwsh -Command` (their text is read as commands of its own), `ruby`, `perl`, `php`, `git status` and `ls` are
+not watched and cost nothing. Before such a call it
 takes a snapshot of the project's repository and of the repositories named by the worker's `Write scope:` outside the
 project (at most 3): HEAD, every ref, and the changed paths with size and modification time
 (`.act-local/worker-run-watch/`). After the call, a failed one too, it compares, and the worker gets a note headed
@@ -447,7 +622,10 @@ it as before (a recursive copy into it is refused there, because of `outside-all
 destination from a removal (a wrapper such as `sudo`, `xargs` or `bash -c`, `cp -T`, inline code, a location change
 before a PowerShell copy), it keeps refusing. Moves and writes inside `.act-local`, reads, a throwaway project's own
 `.act-local` under `.act-local/tmp/` and `.act-local/packages-old/` stay free: only the project's own folder counts. A
-list over `.act-local` is refused like one over the project root. Limit: a loop word naming the folder is not seen.
+list over `.act-local` is refused like one over the project root. A target naming `.act-local` whose folder is not known
+(a variable, a substitution, a relative path after `cd` to a variable) is refused with a message of its own that asks
+to show the place: the path written out, or a variable set once to a literal before its first use. Limit: a loop word
+naming the folder is not seen.
 
 The write-guard reads shell names the same way: a target made of a name that the command assigns exactly once, as
 a literal, before its first use (`f=.act/x && echo y > $f`, also `local`/`declare`/`export`/`readonly f=...`) is
@@ -618,6 +796,13 @@ A relative pattern (`src/**`) is the usual case; an absolute path inside the pro
 outside the project root is refused, unless it lies in a directory listed in
 `permissions.additionalDirectories` (a sibling checkout: `../other/.act/**` or its absolute path).
 
+An entry of `Write scope:` or `Tests:` that has no `*` (nor `?`, `[`) and no `/` at its end but names an existing
+folder below the project would match that path alone and nothing below it.
+`worker-write-scope` refuses such a start in `block` mode (exit 2, before anything is recorded) and in `warn` mode
+says so and goes on; the text names the way out: "`docs` is a folder: write `docs/` for everything below it". A file,
+a path that does not exist, `none`, a `Tests:` word that is dropped as no plausible path, and the project folder
+itself keep the earlier reading; `\` counts as `/`.
+
 `worker-write-scope` (`docs/ai/config.md` § Checks) checks it; for a Bash command this is
 best-effort (it catches redirection and the common write commands, not a full shell parse): writes
 made from inside a script file stay invisible to it. There is no cap on the number of write targets in one
@@ -672,14 +857,53 @@ programs such as `ssh` and `rsync` are not read for write targets at all.
 
 In PowerShell, `$name = <program> args` with `py`, `python`, `python3` or `git` and plain arguments (no
 sub-expression, script block, escape, `;` or comma-separated array) is read as the program call alone by the
-statement handlers: its redirections, and the `git mv`/`git rm` targets. For `write-guard` and
+statement handlers: its redirections, and the `git mv`/`git rm` targets. The assignment is read in every form
+(the operators `=`, `+=`, `-=`, `*=`, `/=`, `%=` and `??=`, also glued: `$x=git status`, a typed target, a property, an
+index, a list of targets). For `write-guard` and
 `git-metadata-guard`, every word right of the `=` stays a possible target as before, except two kinds of
 word: the script of `py|python|python3 [-3|-u|-B ...] <script>` (never with `-m`, `-c` or an option that takes
 a value), and the path and revision words of `git log|diff|show|status|blame|ls-files|rev-parse|grep|diff-tree|diff-index|
-diff-files|whatchanged|stash show` without `-o` or an option starting with `--ou`. So `$out = py .act/scripts/board.py` and `$log = git log -- .act/scripts` pass, while
+diff-files|whatchanged|stash show` without `-o` or an option starting with `--ou`; in front of the subcommand only
+`-C <folder>` and git's global options that take no value (`--no-pager`, `-P`, `-p`, `--paginate`,
+`--no-optional-locks`, `--literal-pathspecs`, `--glob-pathspecs`, `--noglob-pathspecs`, `--icase-pathspecs`,
+`--no-replace-objects`, `--bare`) may stand, `-c k=v`, `--git-dir`, `--work-tree`, `--exec-path`, `--namespace`,
+`--config-env` and an option that is not known keep every word a possible target. So `$out = py .act/scripts/board.py`, `$log = git log -- .act/scripts` and `$x = git -C . log -p HEAD .act/x` pass, while
 `$x = python -m zipfile -e a.zip .act/`, `$x = git clone <url> .act/y`, `$x = git archive -o .act/x.zip HEAD`
 and `$x = py x.py, '.act/x'` are judged as before. Any other right side (a cmdlet such as `Join-Path`, a
 string, an expression, the call operator) is read as before.
+
+The PowerShell reader cuts a command into words the way PowerShell does, as far as the text shows it: a `#` starts a
+comment only at the start of a word (`a#b` is one word), a block comment `<# ... #>` is skipped (one that is never
+closed counts like an open quote: the command cannot be told apart, and with `.act/` in its text it is refused), a
+carriage return alone is a line break, and the typographic quotes (U+2018 to U+201E) open and close a string like
+`'` and `"`; inside a string the quotes of the other kind are plain text. `${C:\dir\file} = value` (also `+=`, a glued
+`=`, a type literal in front) writes the file on a drive of one letter and counts as a write to it; `$env:X`,
+`${env:X}` and `$function:f` are no files. An alias that a statement defines (`Set-Alias`, `sal`, `New-Alias`,
+`nal`, also with `-Name`/`-Value`) counts for the statements after it, behind `$x =` and `&` too, by one rule for
+every name: a statement whose command word has been given an alias is read as written and once with each value the
+name has had so far in the command (none is replaced; an alias of an alias is followed for each value). The text does
+not show whether a definition takes effect (`-WhatIf`, `sl` and other read-only names, a name that exists, a definer
+that another alias took over), so each reading counts, for the write targets, a script piped into a shell, inline
+interpreter code, further definitions, directory moves (the directories the shell may be in are the union of what the
+readings lead to) and the literal text piped on. What a command is refused for as written stays refused:
+`Set-Alias Set-Content Get-Content; Set-Content .act/x y`, `Set-Alias git Get-Content -WhatIf; git rm .act/x`,
+`New-Alias cd Get-Content; cd .act; Set-Content x y`, `Set-Alias cat Set-Content; New-Alias cat Get-Content; cat .act/x
+y`; so is a call of the value (`Set-Alias cat Set-Content; cat .act/x y`, `Set-Alias git Set-Content; git .act/x y`),
+while `Set-Alias ll Get-ChildItem; ll .act` and a call before the definition stay free. A large or branching set of
+aliases ends in the scan's budget (the command is then the one target no check may place). `saps`, `start` and `icm`
+are read like `Start-Process` and `Invoke-Command`. The code a `Start-Process` of `pwsh` or `powershell` (the
+program is the first word or the value of `-FilePath`; `.exe` and a folder in front of it do not matter) hands its
+child shell behind `-c` or `-Command` in its argument list (the value of `-ArgumentList` or `-Args`, or the word after
+the program; a comma list with or without blanks at the commas, also in `@( ... )`, or one string) is read like `pwsh
+-c '<code>'`: `Start-Process pwsh -ArgumentList '-c', 'Set-Content .act/x y'` is refused. The program text behind a code flag of `perl` or `ruby` (`-e`,
+`-ne` ...) is judged by its path-like pieces (those with a `/` or `\` or starting with `.`), each a possible target
+like any other path, for `write-guard` and for `git-metadata-guard` alike: `ruby -e "File.write('.act/x','y')"` is
+refused, `perl -ne "print" .act/hooks/a.py` is free, and so is a program that names no path; for
+`git-metadata-guard`, `perl -e 'print ".git/config"'` is refused as well (the text is judged, not what the code does;
+for `perl` the code glued to the flag as one quoted text, `perl -e'...'`, `-le"..."`, is read like the separate
+form). Limits: a drive made with `New-PSDrive` is not seen (a name with its letter is read as that drive letter); an alias counts within the same command only, from the statement that
+defines it on: an alias defined inside a script block, and a nested `pwsh -c` (it starts without the aliases of the
+text around it) do not see it.
 
 Inline interpreter code is read too, for a worker with a restricted scope (`none` or patterns; a worker
 without a `Write scope:` line and the orchestrator are not affected). A Bash or PowerShell call that runs
@@ -717,7 +941,12 @@ with a writing mode written out, `os.open`, `os.remove`, `unlink`, `rmdir`, `rem
 (`out.txt`), is no URL; its escapes are decoded the way the language does. A literal is judged like
 a shell target, against the directory the call runs in (a `cd` before it counts), but as written: no `/tmp` mapping,
 no brace or tilde expansion, and no Git-Bash drive form - on Windows a literal such as `/d/work/x` is the folder `d`
-on the drive of the directory the call runs in. The refusal says to write the file with Write/Edit.
+on the drive of the directory the call runs in. The refusal says to write the file with Write/Edit and, for a file
+outside the scope, to name the file and the change it needs in the result (a read-only assignment: to return the
+content or the change). On Windows, when the literal starts with `/<letter>/` (any letter), the refusal also says how
+Python reads it (`<drive>:/<letter>/...`, not drive `D:`) and to write the path relative or as `D:/...`, between the
+Write/Edit advice and the way out; that is text only, the verdict and its class stay, and `/tmp/...`, `//server/...`,
+`\\?\...` and other platforms get no such sentence.
 
 Limits of that reading (what stays unseen; it catches the common form, not every form):
 - the program is not in the command: a script file run by path (`python /tmp/x.py`), code held in a
@@ -764,9 +993,35 @@ and two patterns overlap when some path can match both, compared as the matching
 crosses `/`, `?` is one character, `[` is literal, `dir/**` also names `dir`): `src/lib/alpha/**` and
 `src/lib/beta*` do not overlap, `src/lib/**` and `src/lib/beta*` do.
 
-A finished worker, a worker the orchestrator stops with `TaskStop`, and a failed start free their scope at
-once; a worker that crashed without any stop does so after three hours. The refusal names `TaskStop` as the
-way out. The entry under `.act-local/worker-scopes/` stays after a stop, marked as ended, so that a worker
+A finished worker, a worker the orchestrator stops with `TaskStop`, a failed start and a start that auto mode
+refused (hook event `PermissionDenied`) free their scope at once; a worker that crashed without any stop does so
+after three hours. A worker that ran in the foreground is freed when its `Agent`/`Task` call returns, but only if
+its `meta.json` (in the `subagents/` folder of the session that started it, found through the transcript path
+the entry stores) names this call's `toolUseId`, has `requestShape` exactly `foreground` and `finished` exactly
+`true`; a background worker (the call returns at its start), a missing or unreadable `meta.json`, a missing
+`finished`, an entry without a transcript path or an empty response keep the entry as before. At most 100 `meta.json`
+files, the newest first, are read. A start the owner declined in a dialog has no event and stays until the
+fallback. The refusal names `TaskStop` as the way out, and for a worker that already finished or never started
+the fallback (three hours; in a later session once the transcript has been quiet for 15 minutes) or the owner
+deleting its entry file under `.act-local/worker-scopes/`. It also says that an entry without a `Write scope:` line
+counts as everything until its worker demonstrably ends or the time limit passes, and that a reading worker with
+`Write scope: none` and no `Tests:` line never blocks (every assignment carries that head, tool-owned worker types
+included). For an entry
+of the current session it names `python .act/scripts/worker_scopes.py --free <id>` too.
+
+`python .act/scripts/worker_scopes.py` (no argument) lists the not-ended entries of the current session
+(`CLAUDE_CODE_SESSION_ID`) with their start, pattern and whether the end is proven, and changes nothing. With
+`--free <id>` it marks one entry ended (the mark the hook sets; nothing is deleted) and prints the entry and the
+proof with its timestamp, only when all of this holds, else it prints the reason, exits 1 and changes nothing: `<id>`
+has the form of the entry file names; the entry exists, is readable and is not ended; its `session` is the current
+session; its `transcript_path` is `<session>.jsonl` in this project's folder under `~/.claude/projects/`; and that
+transcript proves the end, either by a `tool_result` of the call whose `toolUseResult` has the status `completed`
+and no `isAsync` (a start receipt is no end), or by a queued task notification naming the id with the status
+`completed`, `failed` or `stopped`. The latest such line counts, when it is not older than the entry's start time and
+the worker's own transcript (`<session>/subagents/agent-<id>.jsonl`) exists and did not change after it (a resumed
+worker writes there). A truncated or unparsable line is skipped; more than 300 MB or 30 seconds of
+reading refuses with that message. A script run by a worker frees only what is proven ended, so it has no lock of
+its own. The entry under `.act-local/worker-scopes/` stays after a stop, marked as ended, so that a worker
 continued with a message (`SendMessage`) is bound to its own scope again: its restart clears the mark, and
 it counts as running once more. A call that cannot be bound to an entry (no `meta.json` of the agent, no
 entry under its `toolUseId`) is refused as before while a restricted scope is registered for a running
@@ -780,9 +1035,16 @@ folder counts as ended only when that session's own transcript exists in the pro
 folder or `meta.json` cannot be read or parsed counts as running, and the refusal says so. An entry without a stored
 session counts for three hours as before.
 
-A start that names a `Write scope:` or `Tests:` line while `.act-local` is a link out of the project cannot record
-it, so the scope would go unenforced: `worker-write-scope` and `worker-scope-overlap` refuse that start in `block`
-mode (remove the link, or switch the row off for one run) and give one note line in `warn` mode.
+A start that names a `Write scope:` or `Tests:` line while the scope entry may not be written under `.act-local`
+(for example `.act-local` is a link or junction out of the project) cannot record it, so the scope would go
+unenforced: `worker-write-scope` and `worker-scope-overlap` refuse that start in `block` mode and give one note line
+in `warn` mode. The text names the reason (`.act-local is a link or junction`, `… cannot be examined`, `… resolves
+outside the project`) and the fix: make `.act-local` a plain folder inside the project, or switch the row off for one
+run. The same holds when the entry of any start (`unrestricted` and `none` included, because the overlap check needs
+the entry of every start) cannot be written for another reason (a folder or a locked file where the entry belongs, a
+full disk): the start is refused once with `cannot be recorded` and the reason in `block` mode, `warn` mode gives the
+note and goes on, and when both checks fail in one run the note is given once. A refused start leaves no entry behind.
+So every start is refused when its entry cannot be written, an unrestricted one behind a linked `.act-local` included.
 
 Limit: the restart of a continued worker is not checked against the scopes of the workers started
 meanwhile, so the orchestrator keeps those apart itself.

@@ -68,13 +68,14 @@ KNOWN_ENTRIES: tuple[str, ...] = (
     "adopt",                    # adopt*.py: state, tables, rescued and aborted copies
     "import", "export",         # import/export scripts
     "feedback",                 # feedback.py: state, outbox entries, sent protocol
-    "learn",                    # act-teach skill: learning record per topic
+    "learn",                    # learning record per topic, kept for the `teach` package's act-teach skill (owner data)
     "packages",                 # packages.py: package folders resting before they are installed
     "package-notes",            # hooks/dispatch.py: once-per-session marker folder of the package notes (it prunes it itself)
     "usage",                    # hooks/checks/usage.py: event files
     "incidents.*",              # incidents.py: the incident log (events and the delivered offset)
     "update-channel-hint",      # update.py: marker for the release-channel hint
     "update-plan.json",         # update.py: what --plan showed (commit), read by the next real run, removed after it
+    "migration-*-paths.json",   # update.py: paths an aborted migration changed, committed by the next update, then removed
     "done-entries-hint",        # retired marker of an old session-start note; stays known so old files are not "unknown"
     "*.template.md",            # init.py: rescue copies of root entry files (<stem>.template.md)
     "outside-allow",            # adopt scripts: marker read by the outside-root check

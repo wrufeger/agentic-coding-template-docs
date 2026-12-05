@@ -104,9 +104,38 @@
 #     target holding the command text, never as an empty answer.
 #   - with `broad=True` only (see _broad_guard_candidates; asked by check 1, checks/write_guard.py, and by
 #     checks/git_metadata_guard.py, which both get this one reading): additionally, every word of a
-#     Start-Process/Invoke-Command/python(3)/py invocation (their own write behaviour is opaque —
-#     this is a literal-text net, not a resolved target), every word after `& $sb`/`& { ... }`
-#     appearing anywhere in a statement, and every word to the right of `$var =`.
+#     Start-Process/Invoke-Command (and `saps`, `start`, `icm`)/python(3)/py invocation (their own write
+#     behaviour is opaque — this is a literal-text net, not a resolved target), every piece of the program text
+#     behind a code flag of perl/ruby that reads as a path (_inline_code_paths; the text is judged for what it
+#     names, not read as code), every word after `& $sb`/`& { ... }` appearing anywhere in a statement,
+#     and every word to the right of `$var =`.
+#   - `${C:\dir\file} = value` (one-letter drive in a braced variable name; also `+=`, a glued `=`) is a write to that
+#     file (_braced_drive_assignment_target); a drive made by New-PSDrive is not seen.
+#   - a variable assignment in front of a command is read in every form PowerShell writes it (_ps_assignment_head): the
+#     operators `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `??=`, glued to the target or to the command (`$r=git`), a typed
+#     target, a braced name (`${x}`), a property (`$x.y`, `$x.$y`), an index, a list of targets (`$a, $b =`; up to 63
+#     targets written with a blank after each comma, measured). The readers of a git call (_ps_calls and what
+#     follows them) and the program-call reading of `$x = git ...` (_strip_program_assignment) use that one reader.
+#     In front of the subcommand of a read-only `git` call behind an assignment only `-C <folder>` and the global options
+#     without a value may stand (_assigned_read_words); any other option keeps every word a candidate.
+#   - the readers that follow the folder of the calls (`Parse.commands()` and secret_scan, deps_scan: _PsLocation) get the
+#     calls with the places they stand in (_ScopedWords, _ps_calls): the text of `cmd /c`, `bash -c` and `pwsh
+#     -Command` runs as a child process, so a location change there is not passed on to the calls behind that place.
+#     A script block keeps no place of its own: a location change in its body moves the folder of the calls behind it
+#     also when the block is only assigned and never run (a known limit). Set-Location and Push-Location skip the
+#     parameters that take a value (_ps_without_value_parameters: written in full, as an alias or as the one prefix
+#     that fits it), read an ambiguous abbreviation as a location that is not known, and read a drive that is no single
+#     letter (`HKLM:`, `1:`) as a folder that is not known. The write-target scan above (_follow_cd) does not use any
+#     of this.
+#   - an alias a statement defines (`Set-Alias`/`sal`/`New-Alias`/`nal`) counts for the statements after it, in this
+#     scan only: not in a nested scan, not before the definition. One rule for every name: a statement whose command
+#     word has been given an alias is read as written and once with each value the name has had so far (_apply_ps_aliases:
+#     no value is replaced, an alias of an alias is followed for each of them), because the text does not show whether
+#     a definition takes effect (`-WhatIf`, a read-only or existing name, a definer another alias took over). Every
+#     consumer takes every reading: the write targets, a script piped into a shell, the inline interpreter code, the
+#     alias definitions, the directory moves (the tracked directories are the union of what the readings lead to)
+#     and the literal output that goes down a pipe. So a statement is never read for less than the committed reader
+#     read it for, and an alias that shadows a writer stays blocked. Each reading charges the budget.
 #   - the written-out form of a command (_ps_written_out: a read-only assignment as the call alone, `& $v ...`
 #     with `$v` set once to a literal as that call) is another text, not a reading of this scanner: check 1 alone
 #     asks for it, for every PowerShell command whose targets this scanner found (not for one it could not read),
@@ -115,8 +144,10 @@
 # Statement separators: `;`, `|`, a bare newline, `&&`/`||` (PS 7) — see _ps_tokens.
 # Quoting: '...' verbatim except '' -> a literal '; "..." with a backtick as the escape character
 # and "" -> a literal " (both PowerShell rules); a backtick followed by a newline is a line
-# continuation (dropped, not a separator); an unquoted "#" starts a comment to the end of the
-# line (PowerShell has no Bash-style "start of word" restriction on it); @'...'@ / @"..."@
+# continuation (dropped, not a separator); a "#" at the start of a word starts a comment to the end of the
+# line (a "#" inside a word, `a#b`, is part of it), `<# ... #>` at the start of a word is a block comment (never
+# closed: the command is not evaluable, None); a carriage return alone is a line break like a line feed; the
+# typographic quotes (_PS_SINGLE_QUOTES, _PS_DOUBLE_QUOTES) open and close a string like ' and "; @'...'@ / @"..."@
 # here-strings become a single opaque word each — their content is never scanned as commands or
 # redirections and never enters a `broad` candidate either (see _is_here_string_word), which is
 # also why `> .act/x` written *inside* a here-string body is not read as a redirection or a write.
@@ -146,6 +177,7 @@
 from __future__ import annotations
 
 import functools
+import itertools
 import os
 import re
 import sys
@@ -157,6 +189,9 @@ from typing import Callable, Iterable, Optional
 from . import inline_code as _inline_code
 from .common import MAX_NESTING, _is_unplaced_target, _unplaced_reason, _unplaced_target  # noqa: F401 - re-exported
 from . import shell_targets as _shell_targets  # the module itself, for the rsync flag it holds while scanning
+from .command_words import (  # command_words imports no PowerShell reader
+    _command_word_lists, _strip_command_prefix, _wsl_git_invocations,
+)
 from .shell_targets import (
     _GIT_WRITES_WORKER_SCOPE,
     _bash_write_targets,
@@ -189,9 +224,11 @@ __all__ = [
     "_ps_split_arguments", "_ps_unquote",
     "_IO_STREAMWRITER_RE", "_PS_IGNORABLE_RE", "_PS_RAW_REDIRECT_RE", "_PS_MAX_SCAN_DEPTH", "_Token",
     "_match_ps_operator", "_consume_here_string", "_ps_tokens", "_uses_invoke_expression",
-    "_ps_command_name", "_ps_split_args", "_target_from_flags", "_target_destination",
+    "_ps_command_name", "_ps_split_args", "_target_from_flags", "_ps_dir", "_ps_location_target", "_PsLocation",
+    "_target_destination",
     "_target_new_item", "_targets_remove", "_cmdlet_targets", "_extract_dash_c",
     "_extract_ps_command_flag", "_ps_word_lists", "_extract_cmd_c", "_ps_is_ignorable", "_is_here_string_word",
+    "_ps_calls", "_ps_git_invocations", "_ScopedWords", "_copy_words",
     "_broad_guard_candidates", "_resolve_ps_target", "_resolve_ps_targets", "_resolve_cd_target",
     "_join_directory", "_directory_exists", "_place_key", "_TrackedDirs", "_follow_cd", "_flush_ps_statement",
     "_scan_ps_tokens", "_ps_raw_redirect_targets", "_powershell_write_targets",
@@ -212,6 +249,12 @@ _PS_OPERATORS_LEN2 = (">>", "&&", "||")      # ungated
 _PS_OPERATORS_LEN2_GATED = ("*>", "2>")      # gated
 _PS_OPERATORS_LEN1 = (">", "|", ";")         # ungated
 _PS_REDIRECT_OPS = frozenset({">", ">>", "*>", "*>>", "2>", "2>>"})
+# The quote characters PowerShell reads as a single or a double quote: the ASCII one and the typographic ones
+# (U+2018 to U+201B and U+201C to U+201E). A string opens and closes with any of its class; inside a string of one
+# class the other class is plain text.
+_PS_SINGLE_QUOTES = "'‘’‚‛"
+_PS_DOUBLE_QUOTES = '"“”„'
+_PS_LINE_END_RE = re.compile(r"[\r\n]")  # a line comment ends at the first of these
 
 # Flags whose next word (space or ":" form) is a value, never a switch — see _ps_split_args.
 # 2026-09-23 review (BLOCK): a flag missing here shifts every later positional by one, which can
@@ -265,6 +308,7 @@ _CD_ALIASES_FOLLOWED = frozenset({"cd", "set-location", "sl", "push-location"})
 # Windows PowerShell 5.1 aliases of Invoke-WebRequest (`curl.exe` and `wget.exe` are the programs).
 _WEB_ALIASES = frozenset({"curl", "wget"})
 _POP_ALIASES = frozenset({"pop-location", "popd"})
+_PUSH_ALIASES = frozenset({"push-location", "pushd"})
 # The most directories tracked at once (_follow_cd). Every target of a statement is resolved against each of
 # them, so the cap bounds the cost of a long chain of directory changes; past it the followed directory,
 # "unknown" (None), the directories confirmed to exist and the shortest paths stay, the rest is dropped — and
@@ -328,8 +372,11 @@ _FLAG_ONLY_KEYS = {
 # check 1 only (`broad`): a call to one of these is opaque — its own write behaviour cannot be
 # read from its arguments — so every argument word is added as a raw literal-text candidate
 # instead of a resolved target (2026-09-23 review: Start-Process/Invoke-Command each carry a
-# string/script-block argument that is itself effectively a second command line).
-_GUARD_OPAQUE_ALL_ARGS = frozenset({"start-process", "invoke-command"})
+# string/script-block argument that is itself effectively a second command line). The aliases `saps`, `start` and
+# `icm` act like their cmdlets. The program text behind a code flag of Perl and Ruby (`-e`, _inline_code_values)
+# gives the pieces that read as a path (_inline_code_paths); their file operands have their own reading
+# (_perl_inplace_targets).
+_GUARD_OPAQUE_ALL_ARGS = frozenset({"start-process", "saps", "start", "invoke-command", "icm"})
 # check 1 only (`broad`): narrower than the above — only the value of an actual `-c` flag is
 # opaque-scanned, not every argument, so `python some_script.py` (the script's own writes are
 # invisible here regardless, same as any external program — see the module docstring's known
@@ -595,6 +642,20 @@ def _ps_tokens(command: str) -> Optional[list[_Token]]:
     """Tokenize a PowerShell command into (text, is_operator) pairs. None if a quote or a
     here-string is never closed — the command is then not safely evaluable (see the module
     docstring's None contract). The text of a word is a _RawWord: a str that also carries the word as written."""
+    return _ps_tokens_as(command, True)
+
+
+def _ps_tokens_plain(command: str) -> Optional[list[_Token]]:
+    """The reading _ps_tokens had before it read typographic quotes, `<# #>` and a lone carriage return as
+    PowerShell does: those are plain text here, any `#` starts a comment. Only _ps_word_lists asks for it, so that a
+    text that is not PowerShell (the text behind `bash -c`, `cmd /c`) keeps every word it ever gave."""
+    return _ps_tokens_as(command, False)
+
+
+def _ps_tokens_as(command: str, powershell: bool) -> Optional[list[_Token]]:
+    """_ps_tokens (`powershell` True) or _ps_tokens_plain (False)."""
+    singles = _PS_SINGLE_QUOTES if powershell else "'"
+    doubles = _PS_DOUBLE_QUOTES if powershell else '"'
     tokens: list[_Token] = []
     word: list[str] = []
     i = 0
@@ -622,13 +683,13 @@ def _ps_tokens(command: str) -> Optional[list[_Token]]:
             word.append(command[i + 1])
             i += 2
             continue
-        if ch == "'":
+        if ch in singles:
             j = i + 1
             buf: list[str] = []
             closed = False
             while j < n:
-                if command[j] == "'":
-                    if j + 1 < n and command[j + 1] == "'":
+                if command[j] in singles:
+                    if j + 1 < n and command[j + 1] in singles:
                         buf.append("'")
                         j += 2
                         continue
@@ -642,7 +703,7 @@ def _ps_tokens(command: str) -> Optional[list[_Token]]:
             word.append("".join(buf))
             i = j
             continue
-        if ch == '"':
+        if ch in doubles:
             j = i + 1
             buf = []
             closed = False
@@ -652,8 +713,8 @@ def _ps_tokens(command: str) -> Optional[list[_Token]]:
                     buf.append(command[j + 1])
                     j += 2
                     continue
-                if c == '"':
-                    if j + 1 < n and command[j + 1] == '"':
+                if c in doubles:
+                    if j + 1 < n and command[j + 1] in doubles:
                         buf.append('"')
                         j += 2
                         continue
@@ -678,16 +739,36 @@ def _ps_tokens(command: str) -> Optional[list[_Token]]:
                 # looked like an opener but never closed -> unsafe, see _consume_here_string
                 return None
             # else: no newline anywhere left -> not actually an opener, ordinary "@" character
-        if ch == "#":
+        if powershell and ch == "<" and not word and command.startswith("<#", i):
+            # A block comment (`<# ... #>`) starts at the start of a word and may sit in front of a command. One that
+            # is never closed is read like an unterminated quote: the command cannot be told apart safely.
+            closer = command.find("#>", i + 2)
+            if closer == -1:
+                return None
+            i = closer + 2
+            continue
+        if ch == "#" and (not word or not powershell):
+            # A `#` starts a line comment only at the start of a word (`a#b` is one word); the line ends at a line
+            # feed or at a carriage return alone, which PowerShell reads as a line break too. The plain reading
+            # ends a comment at a line feed only and starts one inside a word as well.
             flush()
-            newline = command.find("\n", i)
-            i = newline if newline != -1 else n
+            if powershell:
+                line_end = _PS_LINE_END_RE.search(command, i)
+                i = line_end.start() if line_end else n
+            else:
+                feed = command.find("\n", i)
+                i = feed if feed != -1 else n
             continue
         if ch in " \t":
             flush()
             i += 1
             continue
         if ch == "\r":
+            if not powershell or (i + 1 < n and command[i + 1] == "\n"):
+                i += 1  # CR LF: the line feed ends the line (the plain reading drops every carriage return)
+                continue
+            flush()  # a carriage return alone is a line break to PowerShell
+            tokens.append(("\n", True))
             i += 1
             continue
         if ch == "\n":
@@ -773,6 +854,174 @@ def _target_from_flags(
         if vals:
             return vals[0]
     return positionals[0] if allow_positional_fallback and positionals else None
+
+
+# A literal folder PowerShell's `cd`-like commands take: word characters, `.`, `/`, `:`, a backslash, a blank and the
+# brackets of a name like `Program Files (x86)`; no `$`, backtick, `{`, `*`, `?`, `[` or leading `~`.
+_PS_DIR_RE = re.compile(r"^[\w./:\\ ()+@,-]+$")
+_PS_DRIVE_ONLY_RE = re.compile(r"^[A-Za-z]:$")  # `Set-Location D:` goes to that drive's own current folder
+# A drive that is not a single letter (`HKLM:`, `Env:`, `Cert:`, a PSDrive of a script, `1:`) is no folder of the file system,
+# and a provider-qualified path (`Microsoft.PowerShell.Core\FileSystem::C:\x`) names its provider with `::`: the place
+# such a target leads to is not known here.
+_PS_NAMED_DRIVE_RE = re.compile(r"^(?:[^A-Za-z\\/:]|[^\\/:]{2,}):")
+# The parameters Set-Location and Push-Location take besides -Path and -LiteralPath. The ones that take a value are
+# skipped together with it (_ps_without_value_parameters). A parameter is named in full, by its alias, or by a prefix
+# that fits exactly one parameter: PowerShell refuses a prefix that fits several (even when all of them take a value)
+# and moves nowhere, so such a word leaves the folder unknown (_ps_location_parameter).
+_PS_LOCATION_VALUE_PARAMETERS = (
+    "erroraction", "errorvariable", "warningaction", "warningvariable", "informationaction", "informationvariable",
+    "outvariable", "outbuffer", "pipelinevariable", "progressaction", "stackname",
+)
+_PS_LOCATION_OTHER_PARAMETERS = ("path", "literalpath", "passthru", "usetransaction", "verbose", "debug", "pspath")
+_PS_LOCATION_VALUE_ALIASES = frozenset({"ea", "wa", "infa", "ev", "wv", "iv", "ov", "ob", "pv", "proga"})
+
+
+def _ps_location_parameter(name: str) -> str:
+    """What `name` (a parameter written without its dash) stands for on Set-Location/Push-Location: "value" for a
+    parameter that takes a value other than a folder (_PS_LOCATION_VALUE_PARAMETERS) written in full, as an alias or
+    as the one prefix that fits it, "ambiguous" for a prefix that fits several parameters, "other" for the rest."""
+    lowered = name.lower()
+    names = (*_PS_LOCATION_VALUE_PARAMETERS, *_PS_LOCATION_OTHER_PARAMETERS)
+    if lowered in _PS_LOCATION_VALUE_ALIASES or lowered in _PS_LOCATION_VALUE_PARAMETERS:
+        return "value"
+    if lowered in names:
+        return "other"
+    candidates = [parameter for parameter in names if parameter.startswith(lowered)]
+    if len(candidates) > 1:
+        return "ambiguous"
+    return "value" if candidates and candidates[0] in _PS_LOCATION_VALUE_PARAMETERS else "other"
+
+
+def _ps_without_value_parameters(args: list[str]) -> Optional[list[str]]:
+    """`args` of a location command without the parameters that take a value and their value (`-ErrorAction Stop`,
+    `-StackName s`, a unique abbreviation of one); None when a parameter is an ambiguous abbreviation, which
+    PowerShell refuses. The `-Name:Value` form is one word and stays for _ps_split_args, which drops a parameter it
+    does not know (an ambiguous name before the colon gives None too)."""
+    kept: list[str] = []
+    index = 0
+    while index < len(args):
+        arg = args[index]
+        if arg.startswith("-") and len(arg) > 1:
+            kind = _ps_location_parameter(arg[1:].partition(":")[0])
+            if kind == "ambiguous":
+                return None
+            if kind == "value" and ":" not in arg:
+                index += 2
+                continue
+        kept.append(arg)
+        index += 1
+    return kept
+
+
+def _ps_dir(raw: str) -> str:
+    """A folder as a PowerShell call wrote it, in the form this platform's path code reads. A backslash separates
+    folders in PowerShell whatever the platform; off Windows it is a name character to the path code, so it is
+    read as `/` there. Unchanged on Windows."""
+    return raw if sys.platform == "win32" else raw.replace("\\", "/")
+
+
+def _ps_location_target(words: list[str]) -> tuple[bool, Optional[str]]:
+    """(whether `words` is a PowerShell command that changes the location, the literal folder it moves to or None).
+    `cd`, `chdir`, `Set-Location`, `sl`, `Push-Location` and `pushd` (any case, `-Path`/`-LiteralPath` or the
+    operand) give their folder; `Pop-Location`/`popd`, `-`/`+`, a bare drive and a folder that is not a plain
+    literal (a variable, a wildcard, `~`, a substitution), a drive that is not a single letter (`HKLM:`, `1:`), a
+    provider-qualified path and an ambiguous parameter abbreviation (`-e`) give None: the folder is not known. The
+    parameters that take a value (`-ErrorAction Stop`, `-StackName s`, also abbreviated to a unique prefix:
+    _ps_without_value_parameters) are skipped with their value, so the value is no folder. The words are those of Parse.commands() (backslash kept)."""
+    if not words:
+        return False, None
+    name = _ps_command_name(str(words[0]))
+    if name in _POP_ALIASES:
+        return True, None
+    if name not in _CD_ALIASES:
+        return False, None
+    kept = _ps_without_value_parameters([str(word) for word in words[1:]])
+    if kept is None:
+        return True, None  # an ambiguous abbreviation: PowerShell refuses it, the folder is not known
+    positionals, values = _ps_split_args(kept)
+    target = _target_from_flags(positionals, values, ("path", "literalpath"))
+    if (
+        not target or target in ("-", "+") or target.startswith("-")
+        or not _PS_DIR_RE.match(target) or _PS_DRIVE_ONLY_RE.match(target)
+        or _PS_NAMED_DRIVE_RE.match(target) or "::" in target
+    ):
+        return True, None
+    return True, target
+
+
+class _ScopedWords(list):
+    """The words of one call that stands in a place a location change does not leave (_PsLocation.sync_scope), with
+    what the readers of `Parse.commands()` and `Parse.ps_calls()` need to tell. `scope` names the places the call
+    stands in, the outermost first, one number each: the text a call hands to another shell (`bash -c`, `cmd /c`,
+    `pwsh -Command`), which runs as a child process whose location is gone when it ends."""
+
+    scope: tuple = ()
+
+
+_SCOPE_IDS = itertools.count(1)
+
+
+def _scoped(words: list[str], scope: tuple) -> list[str]:
+    """`words` as a call in `scope` (itself when it stands in none)."""
+    if not scope:
+        return words
+    marked = _ScopedWords(words)
+    marked.scope = scope
+    return marked
+
+
+def _copy_words(words: list[str]) -> list[str]:
+    """A copy of `words` that keeps its scope mark; a plain list copy for a list without one."""
+    return _scoped(list(words), getattr(words, "scope", ()))
+
+
+@dataclass
+class _PsLocation:
+    """The location of a PowerShell session as the calls of one command line move it: the current folder (None: not
+    known) and the location stack. `Push-Location`/`pushd` push the folder they leave and then move like
+    `Set-Location`; `Pop-Location`/`popd` return to the folder on top of the stack. The location and the stack
+    belong to the session, not to the block a command stands in, so a move inside `{ }`, `( )` or `$( )` holds
+    after it: no scoping, also when the block is only assigned and never run (a known limit). One place is the
+    exception: the text a call hands to another shell (`bash -c`, `cmd /c`, `pwsh -Command`) runs as a child
+    process; its calls come as _ScopedWords and sync_scope puts the location and the stack back when the calls
+    behind it have left that place. A named stack (`-StackName`) is not told apart from the default one."""
+
+    cwd: Optional[str]
+    stack: list[Optional[str]] = field(default_factory=list)
+    entered: list[tuple[int, Optional[str], list[Optional[str]]]] = field(default_factory=list)
+
+    def sync_scope(self, words: list[str]) -> None:
+        """Brings the places the next call `words` stands in to its `scope` (_ScopedWords.scope): a place the call is
+        no longer in gives back the folder and the stack it was entered with, a new place keeps the ones it is entered
+        with."""
+        scope = getattr(words, "scope", ())
+        while self.entered and (len(self.entered) > len(scope) or self.entered[-1][0] != scope[len(self.entered) - 1]):
+            _, self.cwd, self.stack = self.entered.pop()
+        for number in scope[len(self.entered):]:
+            self.entered.append((number, self.cwd, list(self.stack)))
+
+    def follow(
+        self, words: list[str], resolve: Callable[[str, str], Optional[str]], keep_unknown: bool,
+    ) -> bool:
+        """Applies `words` when they change the location and returns whether they did. `resolve(folder, cwd)` gives
+        the folder a literal target leads to (a native path) or None when it cannot be placed. A folder that is not
+        known (a target that is not literal, one `resolve` cannot place, a `Pop-Location` with an empty stack) leaves
+        `cwd` where it is when `keep_unknown` is set, else makes it None."""
+        is_location, target = _ps_location_target(words)
+        if not is_location:
+            return False
+        if _ps_command_name(str(words[0])) in _POP_ALIASES:
+            if self.stack:
+                self.cwd = self.stack.pop()
+            elif not keep_unknown:
+                self.cwd = None
+            return True
+        if _ps_command_name(str(words[0])) in _PUSH_ALIASES:
+            self.stack.append(self.cwd)
+        moved = resolve(_ps_dir(target), self.cwd) if target is not None and self.cwd is not None else None
+        if moved is not None or not keep_unknown:
+            self.cwd = moved
+        return True
 
 
 def _target_destination(positionals: list[str], values: dict[str, list[str]]) -> Optional[str]:
@@ -898,6 +1147,47 @@ def _extract_dash_c(args: list[str]) -> Optional[str]:
     return None
 
 
+_PS_CODE_FLAG_RE = re.compile(r"^-[A-Za-z0-9]*[eE]$")
+
+
+# A perl code flag with its code glued to it as one quoted text (`-e'...'`, `-le"..."`): the flag is letters only and
+# ends in `e` or `E`, the text behind it is one single-quoted or one double-quoted string written as the word is.
+_PS_GLUED_CODE_RE = re.compile(
+    r"""^(-[A-Za-z]*[eE])(?:'(?:[^']|'')*'|"(?:[^"`]|`.|"")*")$""", re.DOTALL
+)
+
+
+def _inline_code_values(args: list[str], glued: bool = False) -> list[str]:
+    """The words behind the code flags of a perl/ruby call (`-e`, `-E`, `-ne`, `-pe` ...: a flag that ends in `e`),
+    the program text the call runs; the only words of such a call that are no file operands. With `glued` (a perl
+    call) the code written as one quoted text right behind the flag (`-e'...'`, `-le"..."`) is one too: the word
+    as the tokenizer read it, without the flag (`_PS_GLUED_CODE_RE`, matched on the word as it was written)."""
+    values = [args[index + 1] for index, arg in enumerate(args[:-1]) if _PS_CODE_FLAG_RE.match(arg)]
+    if glued:
+        for arg in args:
+            match = _PS_GLUED_CODE_RE.match(str(getattr(arg, "raw", arg)))
+            if match and str(arg).startswith(match.group(1)):
+                values.append(str(arg)[len(match.group(1)):])
+    return values
+
+
+# Where the text of a perl/ruby program is cut into pieces: blanks, quotes, brackets and the characters that join
+# or end a statement or an argument, so that `open(F,">.act/x")` leaves `.act/x`. `$`, a backtick, `{`, `}` and `~`
+# stay in a piece: such a piece is a dynamic target, judged by its text.
+_PS_CODE_CUT_RE = re.compile(r"""[\s'"()<>|;,=&\[\]]+""")
+
+
+def _inline_code_paths(code: str) -> list[str]:
+    """The pieces of the program text `code` of a perl/ruby call that read as a path (_PS_CODE_CUT_RE cuts it; a
+    piece with a slash or a backslash in it, or one that starts with a dot) - the text is judged for what it names,
+    as neither language is read for what its calls do: `File.write('.act/x','y')` names `.act/x`, `puts 1` names
+    nothing."""
+    return [
+        piece for piece in _PS_CODE_CUT_RE.split(code)
+        if piece and ("/" in piece or "\\" in piece or piece.startswith("."))
+    ]
+
+
 def _extract_ps_command_flag(args: list[str]) -> Optional[str]:
     """pwsh/powershell(.exe) `-c`/`-Command <script>` — the script string, or None."""
     for index, arg in enumerate(args):
@@ -906,12 +1196,163 @@ def _extract_ps_command_flag(args: list[str]) -> Optional[str]:
     return None
 
 
+_PS_START_NAMES = frozenset({"start-process", "saps", "start"})
+_PS_CHILD_SHELLS = frozenset({"pwsh", "powershell"})
+# The parameters of Start-Process that take the next word as their value (the program and the argument list are
+# looked for among the words that are no parameter and no such value).
+_PS_START_VALUE_FLAGS = frozenset({
+    "filepath", "argumentlist", "args", "workingdirectory", "verb", "windowstyle", "credential",
+    "redirectstandarderror", "redirectstandardinput", "redirectstandardoutput",
+})
+_PS_CODE_ELEMENT_RE = re.compile(r"^-(?:c|command)\s+(.+)$", re.IGNORECASE | re.DOTALL)
+
+
+def _ps_paren_depth(text: str) -> int:
+    """How many parentheses `text` leaves open outside quotes (a quote ends at its own quote, `''`/`""` inside it
+    is a quote character, a backtick escapes outside single quotes)."""
+    depth = 0
+    quote = ""
+    index = 0
+    while index < len(text):
+        char = text[index]
+        index += 1
+        if char == "`" and quote != "'":
+            index += 1
+        elif quote:
+            if char == quote:
+                if index < len(text) and text[index] == quote:
+                    index += 1
+                else:
+                    quote = ""
+        elif char in "'\"":
+            quote = char
+        elif char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+    return depth
+
+
+def _ps_argument_list(args: list[str], index: int) -> tuple[str, int]:
+    """The argument list that starts at the word `args[index]`, as written, and the index behind it. The
+    tokenizer cuts a list at its blanks: the following words belong to it while the text so far ends with a comma
+    or the next word starts with one (`'-c', 'x'`, `'-c' , 'x'`), and in `@( ... )` until the parenthesis closes."""
+    text = str(getattr(args[index], "raw", args[index]))
+    index += 1
+    while index < len(args):
+        following = str(getattr(args[index], "raw", args[index]))
+        if text.lstrip().startswith("@(") and _ps_paren_depth(text) > 0:
+            pass
+        elif not (text.endswith(",") or following.startswith(",")):
+            break
+        text += " " + following
+        index += 1
+    return text, index
+
+
+def _start_process_pwsh_code(words: list[str]) -> Optional[str]:
+    """The code a `Start-Process` (`saps`, `start`) of `pwsh` or `powershell` hands to the child shell with `-c` or
+    `-Command`. The program is the value of `-FilePath` or the first positional word (also `.exe`, also with a
+    folder in front: its last part counts). The argument list is the value of `-ArgumentList` or `-Args`, or the
+    next positional word after the program; read as written (`_ps_argument_list`: a comma list with or without a
+    blank at the comma, also in `@( ... )`, or one string). The code is the element behind an element `-c`/`-Command`
+    (any case), or the rest of an element that starts with `-c ` or `-Command `. None for any other call, program or
+    argument list: those keep the reading they always had."""
+    if not words or str(words[0]).lower() not in _PS_START_NAMES:
+        return None
+    program: Optional[str] = None
+    listed: Optional[str] = None
+    args = words[1:]
+    index = 0
+    while index < len(args):
+        raw = str(getattr(args[index], "raw", args[index]))
+        if raw.startswith("-") and len(raw) > 1:
+            key = raw[1:].lower()
+            if ":" in key:  # `-Name:value`: the value is attached, the next word is another one
+                index += 1
+            elif key in ("argumentlist", "args") and index + 1 < len(args):
+                listed, index = _ps_argument_list(args, index + 1)
+            elif key == "filepath" and index + 1 < len(args):
+                program = str(args[index + 1])
+                index += 2
+            elif key in _PS_START_VALUE_FLAGS:
+                index += 2
+            else:
+                index += 1
+            continue
+        if program is None:
+            program = str(args[index])
+            index += 1
+        elif listed is None:
+            listed, index = _ps_argument_list(args, index)
+        else:
+            index += 1
+    if program is None or listed is None:
+        return None
+    name = program.lower().replace("\\", "/").rsplit("/", 1)[-1]
+    if name.endswith(".exe"):
+        name = name[:-4]
+    if name not in _PS_CHILD_SHELLS:
+        return None
+    text = listed.strip()
+    if text.startswith("@(") and text.endswith(")"):
+        text = text[2:-1]
+    elements = [_ps_unquote(part) for part in _ps_split_arguments(text)]
+    for position, element in enumerate(elements):
+        if element.lower() in ("-c", "-command"):
+            return elements[position + 1] if position + 1 < len(elements) else None
+        match = _PS_CODE_ELEMENT_RE.match(element)
+        if match:
+            return match.group(1)
+    return None
+
+
 def _ps_word_lists(command: str, depth: int = 0) -> list[list[str]]:
     """The simple commands of a PowerShell command line as word lists, read with PowerShell's own
     tokenizer (a backslash is a path separator there, not an escape), including the text behind a
     nested `pwsh -Command`; empty when the line cannot be tokenized (an unterminated quote). A crash of
-    the tokenizer is not caught here: check_secret_read refuses the call for it."""
-    tokens = _ps_tokens(command)
+    the tokenizer is not caught here: check_secret_read refuses the call for it. The lists of the text behind a nested
+    `-Command` come as _ScopedWords, a place of their own (a child process). Eight checks read the text behind
+    `bash -c` or `cmd /c` with this reader too, text that is no PowerShell: a command that holds a character
+    the two readings treat differently (_PS_READS_DIFFERENTLY_RE: a typographic quote, `#`, a carriage return) is
+    read both ways (_ps_tokens, then _ps_tokens_plain) and the lists of the second reading that the first one did
+    not give are added, so that no caller gets fewer words than the plain reading alone gave."""
+    lists = _ps_word_lists_of(_ps_tokens(command), depth)
+    if _PS_READS_DIFFERENTLY_RE.search(command):
+        known = {tuple(words) for words in lists}
+        for words in _ps_word_lists_of(_ps_tokens_plain(command), depth):
+            if tuple(words) not in known:
+                known.add(tuple(words))
+                lists.append(words)
+    return lists
+
+
+# What the two readings of a command (_ps_tokens and _ps_tokens_plain) treat differently: a typographic quote, a `#`
+# (a comment start inside a word, `<#`) and a carriage return.
+_PS_READS_DIFFERENTLY_RE = re.compile("[‘’‚‛“”„#\r]")
+
+
+def _ps_is_git_directory_option(words: list[str]) -> bool:
+    """True when the `-c`/`-Command` word that _extract_ps_command_flag would take from `words[1:]` is git's own `-C`
+    (capital, case-sensitive) in the arguments of a git call (the program name read with path, `.exe` and case ignored,
+    what stands before it - an assignment, `&`, `.`, a wrapper - skipped). The word behind git's `-C` is a directory,
+    not a command text, so reading it as a nested command line refused `git -C "<text>" status` for that text. Git's
+    lowercase `-c` (a config value) and a `-C` before the program word stay read as they were."""
+    head = _strip_command_prefix(_ps_trim_head(list(words)))
+    if not head or _ps_command_name(head[0]) != "git":
+        return False
+    args = words[1:]
+    for index, arg in enumerate(args):
+        if arg.lower() in ("-c", "-command") and index + 1 < len(args):
+            # head is the tail of words: its arguments start behind position len(words) - len(head)
+            return arg == "-C" and index + 1 > len(words) - len(head)
+    return False
+
+
+def _ps_word_lists_of(tokens: Optional[list[_Token]], depth: int) -> list[list[str]]:
+    """The word lists of tokens (_ps_word_lists): one per simple command, the text behind a nested `-Command`
+    read on its own (not behind git's `-C`, a directory: _ps_is_git_directory_option), its lists marked as a place of
+    their own (_ScopedWords: it runs as a child process, whose location change is gone when it ends); empty for None."""
     if tokens is None:
         return []
     lists: list[list[str]] = []
@@ -922,10 +1363,12 @@ def _ps_word_lists(command: str, depth: int = 0) -> list[list[str]]:
             continue
         if words:
             lists.append(words)
-            if depth < 2:
+            if depth < 2 and not _ps_is_git_directory_option(words):
                 inner = _extract_ps_command_flag(words[1:])
                 if inner:
-                    lists.extend(_ps_word_lists(inner, depth + 1))
+                    place = next(_SCOPE_IDS)
+                    for inner_words in _ps_word_lists(inner, depth + 1):
+                        lists.append(_scoped(inner_words, (place, *getattr(inner_words, "scope", ()))))
         words = []
     return lists
 
@@ -953,12 +1396,17 @@ def _strip_literal_call(words: list[str]) -> list[str]:
     removed by the tokenizer). A dynamic program (`& $var`, `& (expr)`, `& { ... }`, `& @splat`, any
     word containing `$`) is left alone, so the caller still treats it
     as an opaque call; the statement's arguments are then checked like those of a direct call."""
-    if len(words) < 2 or words[0] != "&":
-        return words
-    program = words[1]
-    if not program or program[0] in "({@$&-" or "$" in program or "(" in program or program in ("{", "}"):
+    if len(words) < 2 or words[0] != "&" or not _is_literal_program(words[1]):
         return words
     return words[1:]
+
+
+def _is_literal_program(program: str) -> bool:
+    """The word behind a call operator names a program or a path (_strip_literal_call), not a variable, an
+    expression, a script block or a splat."""
+    return not (
+        not program or program[0] in "({@$&-" or "$" in program or "(" in program or program in ("{", "}")
+    )
 
 
 # `$name = <program> args...` with one of these programs is read as the call `<program> args...` alone by the
@@ -981,33 +1429,115 @@ _PS_GIT_READ_SUBCOMMANDS = frozenset({
     "log", "diff", "show", "status", "blame", "ls-files", "rev-parse", "grep",
     "diff-tree", "diff-index", "diff-files", "whatchanged",
 })
+# git's global options that may stand in front of the subcommand of a read-only call without making it a write
+# target of its own: `-C <folder>` and these, none of which takes a value. Any other option in front of the
+# subcommand (`-c k=v`, `--git-dir`, `--work-tree`, `--exec-path`, `--namespace`, `--config-env`, an unknown one)
+# leaves the call as strict as it was.
+_PS_GIT_PLAIN_GLOBAL_OPTIONS = frozenset({
+    "--no-pager", "-P", "--no-optional-locks", "--literal-pathspecs", "--glob-pathspecs", "--noglob-pathspecs",
+    "--icase-pathspecs", "--no-replace-objects", "--bare", "-p", "--paginate",
+})
+# What stands in front of the command of an assignment (`$r = git ...`): the target and the operator, in one word or
+# several. The operators are `=`, `+=`, `-=`, `*=`, `/=`, `%=` and `??=`; the target is a variable (also typed, with a
+# scope or drive prefix, a property or an index) or a comma-separated list of them (`$a, $b`). The words are not
+# read further than this many.
+_PS_ASSIGN_OPERATOR_RE = re.compile(r"^(.*?)(\?\?=|[-+*/%]?=)(?!=)(.*)$", re.DOTALL)
+# A variable name is `$name`, `$scope:name` or `${any text}` (the braced name also stands as `${...}` once a statement has
+# been cut into calls); a member is `.name` or `.$name`.
+_PS_ASSIGN_VARIABLE = r"\$(?:\{[^{}]*\}|(?:\w+:)?\w+)"
+_PS_ASSIGN_TARGET_ELEMENT = (
+    rf"(?:\[[\w.,\[\] ]+\])*{_PS_ASSIGN_VARIABLE}(?:\.\w+|\.{_PS_ASSIGN_VARIABLE}|\[[^\[\]]*\])*"
+)
+_PS_ASSIGN_TARGET_RE = re.compile(rf"^{_PS_ASSIGN_TARGET_ELEMENT}(?:,{_PS_ASSIGN_TARGET_ELEMENT})*$")
+_PS_ASSIGN_HEAD_WORDS = 64  # a head of more words (a word per target and one for the operator: 63 targets, a blank after each comma) is no assignment here
+_PS_QUOTING_CHARS = "`'\"" + _PS_SINGLE_QUOTES + _PS_DOUBLE_QUOTES
+
+
+def _ps_assignment_head(words: list[str]) -> Optional[tuple[int, str]]:
+    """When `words` start with a variable assignment, (how many leading words hold its target and operator, the text
+    of the last of them that stands behind the operator: the command word of `$r=git`, else an empty string); None
+    when they do not. The target and the operator are one word (`$r=git`) or several (`$a, $b = git`, `$r =git`,
+    `[string]$r= git`, `$x ??= git`); a target or operator that is quoted or escaped is none."""
+    target = ""
+    for index, word in enumerate(words[:_PS_ASSIGN_HEAD_WORDS]):
+        text = str(word)
+        if index == 0 and text[:1] not in ("$", "["):
+            return None
+        raw = str(getattr(word, "raw", text))
+        match = _PS_ASSIGN_OPERATOR_RE.match(text)
+        own = text if match is None else match.group(1)  # what the word adds to the target
+        if own and target and not (target.endswith(",") or own.startswith(",") or (target.endswith("]") and own.startswith("$"))):
+            return None  # two words that no assignment target is made of
+        if match is None:
+            if any(char in _PS_QUOTING_CHARS for char in raw):
+                return None
+            target += text
+            continue
+        if any(char in _PS_QUOTING_CHARS for char in raw.partition("=")[0]):
+            return None
+        if _PS_ASSIGN_TARGET_RE.match(target + own) is None:
+            return None
+        return index + 1, match.group(3)
+    return None
+
+
+def _ps_after_assignment(words: list[str]) -> Optional[list[str]]:
+    """`words` without the target and operator of a variable assignment in front (_ps_assignment_head); None when
+    they start with none or nothing stands behind it."""
+    head = _ps_assignment_head(words)
+    if head is None:
+        return None
+    count, rest = head
+    after = ([rest] if rest else []) + list(words[count:])
+    return after or None
 
 
 def _strip_program_assignment(words: list[str]) -> tuple[list[str], list[str]]:
     """`$name = <program> args...` split into (the call `<program> args...` alone, the words right of the `=`
-    that stay over-inclusive candidates for check 1). The call alone is what the statement handlers read
-    (its redirections, `git mv`, ...), for a program of _PS_ASSIGNED_PROGRAMS with plain arguments
+    that stay over-inclusive candidates for check 1). The assignment is read in every form _ps_assignment_head
+    knows: the operators `=`, `+=`, `-=`, `*=`, `/=`, `%=` and `??=`, also glued to the target or to the program
+    (`$r=git`), a typed target, a property or an index, a list of targets. The call alone is what the statement
+    handlers read (its redirections, `git mv`, ...), for a program of _PS_ASSIGNED_PROGRAMS with plain arguments
     (_PS_PLAIN_ARG_RE). The candidates are every word right of the `=` except those _assigned_read_words
     names - the script of a python call, the path and revision words of a read-only git call. Anything
     else - a cmdlet, a string, an expression, a call operator, a sub-expression or array among the
     arguments - is returned as it is, with no extra candidates (the whole statement is read as before)."""
-    if len(words) < 3 or words[1] != "=" or not _PS_ASSIGN_VAR_RE.match(words[0]):
+    after = _ps_after_assignment(words)
+    if after is None:
         return words, []
-    program = words[2]
+    program = after[0]
     if not _PS_PROGRAM_WORD_RE.match(program) or _ps_command_name(program) not in _PS_ASSIGNED_PROGRAMS:
         return words, []
-    if not all(_PS_PLAIN_ARG_RE.match(word) for word in words[3:]):
+    if not all(_PS_PLAIN_ARG_RE.match(word) for word in after[1:]):
         return words, []
-    dropped = _assigned_read_words(words[2:])
-    return words[2:], [word for index, word in enumerate(words[2:]) if index not in dropped]
+    dropped = _assigned_read_words(after)
+    return after, [word for index, word in enumerate(after) if index not in dropped]
+
+
+def _ps_git_subcommand_index(call: list[str]) -> int:
+    """The index in `call` (`git` first) of the word behind git's global options, as many as the allow-list
+    reads: `-C <folder>` and the options of _PS_GIT_PLAIN_GLOBAL_OPTIONS. Any other option stops at itself, so the
+    word it returns starts with `-`, and an end of the call returns len(call)."""
+    index = 1
+    while index < len(call):
+        if call[index] == "-C" and index + 1 < len(call):
+            index += 2
+        elif call[index] in _PS_GIT_PLAIN_GLOBAL_OPTIONS:
+            index += 1
+        else:
+            break
+    return index
 
 
 def _assigned_read_words(call: list[str]) -> frozenset[int]:
     """Indexes in `call` (program word first) of the words that are no write target: the script word of
     `py|python|python3 [plain interpreter options] <script> ...` (never with `-m`, `-c` or an option with a
-    value), and the non-option words (paths, revisions) of `git <log|diff|show|status|blame|ls-files|
-    rev-parse|grep|diff-tree|diff-index|diff-files|whatchanged|stash show> ...` without `-o` or an option that
-    starts with `--ou` (`--output`, or an abbreviation of it that takes a file). Empty for every other call."""
+    value), and the non-option words (paths, revisions) of `git [-C <folder>] [--no-pager ...] <log|diff|show|
+    status|blame|ls-files|rev-parse|grep|diff-tree|diff-index|diff-files|whatchanged|stash show> ...` without `-o`
+    or an option that starts with `--ou` (`--output`, or an abbreviation of it that takes a file). The global options
+    in front of the subcommand are `-C <folder>` and the ones without a value in _PS_GIT_PLAIN_GLOBAL_OPTIONS;
+    behind any other (`-c k=v`, `--git-dir`, an unknown one) the call is read as strictly as without the
+    allow-list. Empty for every other call."""
     name = _ps_command_name(call[0])
     if name in _PS_PYTHON_PROGRAMS:
         for index in range(1, len(call)):
@@ -1017,8 +1547,12 @@ def _assigned_read_words(call: list[str]) -> frozenset[int]:
             return frozenset() if word.startswith("-") else frozenset({index})
         return frozenset()
     if name == "git" and len(call) > 1:
-        first = 3 if call[1] == "stash" and call[2:3] == ["show"] else 2  # where the options of the read call start
-        if call[1] not in _PS_GIT_READ_SUBCOMMANDS and first == 2:
+        at = _ps_git_subcommand_index(call)
+        if at >= len(call) or call[at].startswith("-"):
+            return frozenset()
+        stash_show = call[at] == "stash" and call[at + 1:at + 2] == ["show"]
+        first = at + 2 if stash_show else at + 1  # where the options of the read call start
+        if call[at] not in _PS_GIT_READ_SUBCOMMANDS and not stash_show:
             return frozenset()
         if any(
             word.startswith("--ou") or word == "-o" or (word.startswith("-") and not word.startswith("--") and "o" in word[1:])
@@ -1063,6 +1597,253 @@ def _assigned_git_invocations(word_lists: list[list[str]]) -> list[tuple[list[st
     return found
 
 
+# The calls of a PowerShell command, as the readers of a git call need them (_ps_calls, _ps_git_invocations). A word
+# list of _ps_word_lists is one statement; a call starts where a command name can stand: the first word, a word behind
+# `&` or the dot operator, behind a variable assignment, and the first word inside `( )`, `$( )`, `@( )` and `{ }`.
+_PS_GROUP_HOLDERS = {"{": "{...}"}  # the word a closed group leaves in the call around it; any other opener: `$(...)`
+_PS_CMD_FLAGS = frozenset({"/c", "/k", "/r", "-c", "-k"})
+_PS_POSIX_SHELLS = frozenset({"sh", "bash", "zsh", "dash", "ksh"})
+_PS_SHELL_COMMAND_FLAG_RE = re.compile(r"^-[A-Za-z]*c[A-Za-z]*$")
+_PS_FIND_EXEC_FLAGS = frozenset({"-exec", "-execdir", "-ok", "-okdir"})
+_PS_CALL_DEPTH = 4  # nested command lines (`cmd /c "..."`, `$(...)` in a string, `-exec`) read before giving up
+
+
+def _ps_dequote(piece: str) -> str:
+    """`piece` of a word as written, read the way the tokenizer reads a word (quotes and escapes removed)."""
+    if not any(char in piece for char in "`'\"‘’‚‛“”„"):
+        return piece
+    tokens = _ps_tokens(piece)
+    if tokens and len(tokens) == 1 and not tokens[0][1]:
+        return str(tokens[0][0])
+    return piece
+
+
+def _ps_word_pieces(word: str) -> tuple[list[tuple[str, str]], list[str]]:
+    """(the pieces of `word`, the texts of the `$( )` sub-expressions inside its double-quoted spans). A piece is
+    ("word"|"open"|"close", text): the word is cut at every bracket that is written unquoted and not escaped by a
+    backtick (`$(`, `@(`, `(`, `{` open, `)` and `}` close); a bracket in quotes stays in its word. The pieces after
+    the first one follow the one before with no space. A word read from a text without its raw form
+    (`_RawWord.raw`) is cut by its own text, which can only read more brackets."""
+    raw = getattr(word, "raw", None)
+    if raw is None:
+        raw = str(word)
+    if not any(char in raw for char in "(){}"):
+        return [("word", str(word))], []
+    pieces: list[tuple[str, str]] = []
+    subs: list[str] = []
+    buf: list[str] = []
+
+    def flush() -> None:
+        if buf:
+            pieces.append(("word", _ps_dequote("".join(buf))))
+            buf.clear()
+
+    i, n = 0, len(raw)
+    while i < n:
+        char = raw[i]
+        if char == "`" and i + 1 < n:
+            buf.append(raw[i:i + 2])
+            i += 2
+        elif char in _PS_SINGLE_QUOTES:
+            j = i + 1
+            while j < n and raw[j] not in _PS_SINGLE_QUOTES:
+                j += 1
+            buf.append(raw[i:j + 1])
+            i = j + 1
+        elif char in _PS_DOUBLE_QUOTES:
+            j = i + 1
+            while j < n and raw[j] not in _PS_DOUBLE_QUOTES:
+                if raw[j] == "`":
+                    j += 1
+                elif raw.startswith("$(", j):
+                    depth, end = 1, j + 2
+                    while end < n and depth:
+                        depth += (raw[end] == "(") - (raw[end] == ")")
+                        end += 1
+                    subs.append(raw[j + 2:end - 1 if depth == 0 else end])
+                    j = end - 1
+                j += 1
+            buf.append(raw[i:j + 1])
+            i = j + 1
+        elif raw.startswith(("$(", "@("), i):
+            flush()
+            pieces.append(("open", raw[i:i + 2]))
+            i += 2
+        elif char in "({":
+            flush()
+            pieces.append(("open", char))
+            i += 1
+        elif char in ")}":
+            flush()
+            pieces.append(("close", char))
+            i += 1
+        else:
+            buf.append(char)
+            i += 1
+    flush()
+    return pieces, subs
+
+
+def _ps_statement_calls(words: list[str]) -> tuple[list[list[str]], list[str]]:
+    """(the calls inside one statement `words`, in the order they start; the texts of the sub-expressions inside its
+    double-quoted spans). Each group (`( )`, `$( )`, `@( )`, `{ }`) is a call of its own; it leaves one dynamic word
+    (`$(...)`, `{...}`) in the call around it, glued to the word it touches, so `-C $(Get-Location).Path` stays one
+    value. A closer with no opener is ignored, a group that does not close ends with the statement."""
+    root: list[str] = []
+    calls = [root]
+    stack: list[tuple[list[str], str, bool]] = [(root, "", False)]
+    texts: list[str] = []
+    for word in words:
+        pieces, subs = _ps_word_pieces(word)
+        texts.extend(subs)
+        for position, (kind, text) in enumerate(pieces):
+            frame = stack[-1][0]
+            if kind == "word":
+                if position and frame:
+                    frame[-1] += text
+                else:
+                    frame.append(text)
+            elif kind == "open":
+                child: list[str] = []
+                calls.append(child)
+                stack.append((child, text, position > 0))
+            elif len(stack) > 1:
+                _, opener, glued = stack.pop()
+                parent = stack[-1][0]
+                if parent:
+                    holder = _PS_GROUP_HOLDERS.get(opener, "$(...)")
+                    if glued:
+                        parent[-1] += holder
+                    else:
+                        parent.append(holder)
+    return [call for call in calls if call], texts
+
+
+def _ps_trim_head(call: list[str]) -> list[str]:
+    """`call` without what stands before the command word: a variable assignment (`$name = `, `$name+=`, `$r=git`,
+    `$a, $b =`, `[string]$r =`, `$x.y =`, `$x[0] =`, `$x ??=`; every form _ps_assignment_head reads), the call operator
+    `&` and the dot operator `.` (alone or glued to the word, `&git`)."""
+    while call:
+        after = _ps_after_assignment(call)
+        if after is not None:
+            call = after
+        elif call[0] in ("&", "."):
+            call = call[1:]
+        elif len(call[0]) > 1 and call[0][0] == "&" and not call[0][1:].isdigit():
+            call = [call[0][1:], *call[1:]]
+        else:
+            break
+    return call
+
+
+def _ps_collect_call(
+    call: list[str], depth: int, found: list[tuple[list[str], list[str]]], lead: list[str], scope: tuple = (),
+) -> None:
+    """Adds (prefix words, the call from its command word on) for `call` to `found`, and for the commands it hands a
+    command line to: `cmd /c`, `/k`, `/r` (the words behind the flag, or the one text read as PowerShell, a backslash
+    kept), `sh`/`bash`/`zsh`/`dash`/`ksh -c <text>` (read as Bash text, which it is) and the tail of a `find -exec`
+    (`-execdir`, `-ok`, `-okdir`). The calls of the text handed to `cmd /c` or to a POSIX shell run as a child process:
+    they come as _ScopedWords in a place of their own inside `scope`, the places `call` stands in, so a location
+    change in that text is gone when it ends. The text of `iex` runs in this session and the tail of `find -exec` is
+    no place of its own: both stay in `scope`."""
+    prefix = list(lead)
+    while call:
+        trimmed = _ps_trim_head(call)
+        stripped = _strip_command_prefix(trimmed)
+        prefix += trimmed[:len(trimmed) - len(stripped)]
+        progress = len(stripped) != len(call)
+        call = stripped
+        if not progress:
+            break
+    if not call or depth > _PS_CALL_DEPTH:
+        return
+    found.append((prefix, _scoped(call, scope)))
+    name = _ps_command_name(call[0])
+    if name == "cmd":
+        index = next((at for at, word in enumerate(call) if at and word.lower() in _PS_CMD_FLAGS), None)
+        if index is not None and index + 1 < len(call):
+            rest = call[index + 1:]
+            place = (*scope, next(_SCOPE_IDS))
+            if len(rest) == 1:
+                for words in _ps_word_lists(rest[0], 1):
+                    for inner in _ps_statement_calls(words)[0]:
+                        _ps_collect_call(
+                            inner, depth + 1, found, prefix + call[:index + 1],
+                            (*place, *getattr(words, "scope", ())))
+            else:
+                _ps_collect_call(rest, depth + 1, found, prefix + call[:index + 1], place)
+    elif name in _IEX_WORDS:
+        for word in call[1:]:
+            if not word.startswith("-"):
+                for words in _ps_word_lists(word, 1):
+                    for inner in _ps_statement_calls(words)[0]:
+                        _ps_collect_call(inner, depth + 1, found, [], (*scope, *getattr(words, "scope", ())))
+    elif name in _PS_POSIX_SHELLS:
+        for at, word in enumerate(call[1:-1], 1):
+            if _PS_SHELL_COMMAND_FLAG_RE.match(word):
+                place = (*scope, next(_SCOPE_IDS))
+                for words, _separator in _command_word_lists(call[at + 1]):
+                    inner = _strip_command_prefix(words)
+                    if inner:
+                        found.append((words[:len(words) - len(inner)], _scoped(inner, place)))
+                break
+    for at, word in enumerate(call):
+        if word in _PS_FIND_EXEC_FLAGS:
+            tail: list[str] = []
+            for after in call[at + 1:]:
+                if after in (";", "\\;", "+"):
+                    break
+                tail.append(after)
+            _ps_collect_call(tail, depth + 1, found, [], scope)
+
+
+def _ps_calls(
+    word_lists: list[list[str]], depth: int = 0, scope: tuple = (),
+) -> list[tuple[list[str], list[str]]]:
+    """Every call of a PowerShell command as (prefix words, the call from its command word on), in the order they
+    start, read from its word lists (_ps_word_lists): the statements and the calls inside their groups and script
+    blocks, a variable assignment, `&` and `.` taken off, the prefix words (`env`, `xargs`, ...) split off
+    (command_words._strip_command_prefix) and the command lines handed on (_ps_collect_call, a `$( )` inside a
+    double-quoted string). The PowerShell reader keeps a backslash and reads a backtick as the escape it is. A call
+    in the text of `bash -c`, `cmd /c` or `pwsh -Command` is a _ScopedWords with the places it stands in (`scope`,
+    the places the word lists stand in too): a location change there does not reach the calls behind that place
+    (_PsLocation.sync_scope)."""
+    found: list[tuple[list[str], list[str]]] = []
+    for words in word_lists:
+        here = (*scope, *getattr(words, "scope", ()))
+        calls, texts = _ps_statement_calls(words)
+        for call in calls:
+            _ps_collect_call(call, depth, found, [], here)
+        if depth < _PS_CALL_DEPTH:
+            for text in texts:
+                found.extend(_ps_calls(_ps_word_lists(text, 1), depth + 1, here))
+    return found
+
+
+def _ps_git_invocations(calls: list[tuple[list[str], list[str]]]) -> list[tuple[list[str], list[str]]]:
+    """The git calls among `calls` (_ps_calls) as (prefix, git's argv) like Parse.git_invocations_with_prefix: git's
+    own name dropped, and the stop-parsing word `--%` too (PowerShell does not hand it to the program). A git call
+    behind `wsl`/`wsl.exe` is one too (command_words._wsl_git_invocations): the words of the wsl call are in its
+    prefix, the line behind wsl is read as the distribution's shell reads it (Bash rules, a backslash an escape) or,
+    after `--exec`, as the words stand. The calls `_ps_calls` hands to other readers stay as they are."""
+    found: list[tuple[list[str], list[str]]] = []
+    for prefix, call in calls:
+        name = _ps_command_name(call[0])
+        if name not in ("git", "wsl"):
+            continue
+        argv = list(call[1:])
+        for index, word in enumerate(argv):
+            if getattr(word, "raw", word) == "--%":
+                del argv[index]
+                break
+        if name == "wsl":
+            # a git call behind wsl: the line is read in Bash rules by command_words (the wsl words go to the prefix)
+            found.extend(_wsl_git_invocations([*prefix, call[0]], argv))
+        else:
+            found.append((list(prefix), argv))
+    return found
+
+
 def _broad_guard_candidates(words: list[str]) -> list[str]:
     """Extra, deliberately over-inclusive raw-text candidates for check 1 (write_guard) only — see
     the module docstring's `broad` paragraph and the _GUARD_OPAQUE_CMDLETS/_BROAD_EXCLUDE_VALUE_
@@ -1090,6 +1871,9 @@ def _broad_guard_candidates(words: list[str]) -> list[str]:
             value = _extract_dash_c(effective[1:])
             if value is not None:
                 candidates.append(value)
+        elif kind == "perl_inplace":
+            for code in _inline_code_values(effective[1:], glued=name == "perl"):
+                candidates.extend(_inline_code_paths(code))
         elif kind is not None and kind not in _BROAD_SKIP_KINDS:
             positionals, values = _ps_split_args(effective[1:])
             excluded = _BROAD_EXCLUDE_VALUE_FLAGS.get(name, frozenset())
@@ -1448,6 +2232,44 @@ def _follow_cd(statement: list[str], tracked: _TrackedDirs) -> Optional[_Tracked
     return tracked.moved_to(followed, possible, confirmed)
 
 
+# `${C:\dir\file} = value`: a variable named like a path on a one-letter drive. An assignment to a name with a
+# provider drive writes to the provider (the file here), as `$env:X = 1` sets an environment variable; the drive part
+# is read as a path. Only one-letter drives count: `${env:X}` and `${function:f}` name other providers, and a drive
+# made by New-PSDrive is not seen. The type literal in front (`[string]`) is allowed, and the operator may be glued to
+# the name (`${C:\f}='x'`, `${C:\f}+='x'`).
+_PS_BRACED_DRIVE_RE = re.compile(
+    r"^(?:\[[\w.]+\])?\$\{([A-Za-z]):([^}]+)\}((?:[-+*/%]?=(?!=)).*)?$", re.DOTALL
+)
+_PS_ASSIGN_OPERATORS = frozenset({"=", "+=", "-=", "*=", "/=", "%="})
+
+
+def _braced_drive_assignment_target(words: list[str]) -> Optional[str]:
+    """The path a statement `${X:path} = value` (also `+=` and the other assignment operators, a glued operator, a
+    type literal in front, any `$name =` in front of it) assigns to, as `X:path`; None for anything else. The name
+    is one word unless it holds a space, then the words up to the one that closes the brace are joined (blanks
+    collapse to one). A name that is only read (`Write-Output ${C:\\f}`) is no assignment."""
+    index = 0
+    while len(words) - index >= 3 and words[index + 1] == "=" and _PS_ASSIGN_VAR_RE.match(words[index]):
+        index += 2
+    if index >= len(words):
+        return None
+    head = words[index]
+    end = index + 1
+    if "${" in head and "}" not in head:
+        # The end is looked for first and the name joined once: joining word by word copies the text again with every
+        # word (a name that is never closed, followed by many words, would cost time quadratic in its length).
+        while end < len(words) and "}" not in words[end]:
+            end += 1
+        end = min(end + 1, len(words))
+        head = " ".join(words[index:end])
+    match = _PS_BRACED_DRIVE_RE.match(head)
+    if match is None:
+        return None
+    if match.group(3) is None and not (end < len(words) and words[end] in _PS_ASSIGN_OPERATORS):
+        return None
+    return f"{match.group(1)}:{match.group(2)}"
+
+
 def _flush_ps_statement(
     words: list[str], redirect_targets: list[str], tracked: _TrackedDirs, base_cwd: str,
     git_writes: frozenset, result: set[str], broad: bool, depth: int, creation_certain: bool = False,
@@ -1461,8 +2283,29 @@ def _flush_ps_statement(
     is noted for a later move there (_TrackedDirs.note_created).
     See the module docstring for which cmdlets/constructs are recognized, and for what `broad`/`depth` do."""
     cwds = tracked.possible
+
+    def _read_nested_ps(inner: Optional[str]) -> None:
+        """The text a nested `pwsh -c` (or `cmd /c`, or the code of a `Start-Process pwsh`) runs, scanned once with
+        this same scanner from the whole tracked set."""
+        if inner is not None and depth >= _PS_MAX_SCAN_DEPTH:
+            result.add(_unplaced_target(_TOO_DEEP))
+        elif inner is not None:
+            inner_targets = _powershell_write_targets(inner, base_cwd, git_writes, broad, depth + 1, tracked)
+            if inner_targets is None:
+                # Not evaluable (Invoke-Expression, an open quote): where it writes is unknown. It stays one
+                # dynamic target holding the inner text, which the checks refuse by that text (the guard of
+                # the template's own files) or by definition (the worker write scope), never a silent pass.
+                result.add(f"$(nested command: {inner})")
+            else:
+                result.update(inner_targets)
+
     for raw in redirect_targets:
         resolved_targets = _resolve_ps_targets(raw, tracked)
+        result.update(resolved_targets)
+        tracked.note_filed(resolved_targets)
+    braced = _braced_drive_assignment_target(words)
+    if braced is not None:
+        resolved_targets = _resolve_ps_targets(braced, tracked)
         result.update(resolved_targets)
         tracked.note_filed(resolved_targets)
     words, assigned_candidates = _strip_program_assignment(_strip_literal_call(words))
@@ -1485,18 +2328,7 @@ def _flush_ps_statement(
             # module's own tokenizer than to Bash's (which reads "\x" as an escaped "x", silently
             # corrupting a Windows path; 2026-09-23 review fix). Recursed with this same scanner
             # for both, not shell_targets' Bash one — once, from the whole tracked set.
-            inner = _extract_cmd_c(args) if name in _CMD_NAMES else _extract_ps_command_flag(args)
-            if inner is not None and depth >= _PS_MAX_SCAN_DEPTH:
-                result.add(_unplaced_target(_TOO_DEEP))
-            elif inner is not None:
-                inner_targets = _powershell_write_targets(inner, base_cwd, git_writes, broad, depth + 1, tracked)
-                if inner_targets is None:
-                    # Not evaluable (Invoke-Expression, an open quote): where it writes is unknown. It stays one
-                    # dynamic target holding the inner text, which the checks refuse by that text (the guard of
-                    # the template's own files) or by definition (the worker write scope), never a silent pass.
-                    result.add(f"$(nested command: {inner})")
-                else:
-                    result.update(inner_targets)
+            _read_nested_ps(_extract_cmd_c(args) if name in _CMD_NAMES else _extract_ps_command_flag(args))
         elif name == "wsl":
             # `wsl [options] [--] <command line>`: the line runs inside WSL and is read by the Bash
             # scanner (shell_targets._wsl_targets), where `/mnt/<x>/...` is drive <X>:; the words are
@@ -1526,6 +2358,8 @@ def _flush_ps_statement(
                     tracked.note_filed(resolved_targets, removal=kind == "all_operands" or (kind == "move" and raw != destination))
             if creation is not None and creation_certain:
                 tracked.note_created(creation[0], creation[1])
+            # The code a `Start-Process pwsh -ArgumentList '-c', '<code>'` hands to the child shell: read like `pwsh -c`.
+            _read_nested_ps(_start_process_pwsh_code(words))
         if broad:
             for raw in _broad_guard_candidates(words) + assigned_candidates:
                 candidate = raw.strip()
@@ -1539,6 +2373,107 @@ def _flush_ps_statement(
         result.update(_resolve_ps_targets(raw, tracked))
 
 
+# The commands that define an alias (`Set-Alias cat Set-Content`).
+_PS_ALIAS_DEFINERS = frozenset({"set-alias", "sal", "new-alias", "nal"})
+# The parameters of those commands that take a value; every other `-Flag` is a switch.
+_PS_ALIAS_PARAMETERS = ("name", "value", "scope", "option", "description")
+
+def _ps_head_index(words: list[str], budget: _ScanBudget) -> int:
+    """The index of the word that names the command of a statement: the first word, or the one behind a call
+    operator in front of a literal program (_is_literal_program) and behind any `$name =` assignments, each of
+    those steps charged to `budget`. Past the end of `words` when there is none."""
+    index = 0
+    count = len(words)
+    while True:
+        if index + 1 < count and words[index] == "&" and _is_literal_program(words[index + 1]):
+            return index + 1
+        if count - index >= 3 and words[index + 1] == "=" and _PS_ASSIGN_VAR_RE.match(words[index]):
+            budget.charge()
+            index += 2
+            continue
+        return index
+
+
+def _ps_alias_definition(words: list[str], budget: _ScanBudget) -> Optional[tuple[str, str]]:
+    """(alias name, value) of a statement `Set-Alias|sal|New-Alias|nal [-Name] <name> [-Value] <value> [switches]`,
+    in lower case for the name; None for any other statement, and for a name or value that holds no literal command
+    word (a variable, an expression, a path)."""
+    index = _ps_head_index(words, budget)
+    if index >= len(words) or _ps_command_name(words[index]) not in _PS_ALIAS_DEFINERS:
+        return None
+    named: dict[str, str] = {}
+    positionals: list[str] = []
+    args = words[index + 1:]
+    position = 0
+    while position < len(args):
+        arg = args[position]
+        position += 1
+        if not (arg.startswith("-") and len(arg) > 1):
+            positionals.append(arg)
+            continue
+        key, colon, value = arg[1:].partition(":")
+        parameter = next((p for p in _PS_ALIAS_PARAMETERS if key and p.startswith(key.lower())), None)
+        if parameter is None:
+            continue  # a switch (-Force, -PassThru, -WhatIf ...)
+        if not colon and position < len(args):
+            value = args[position]
+            position += 1
+        named.setdefault(parameter, value)
+    positionals.reverse()
+    name = named.get("name") or (positionals.pop() if positionals else "")
+    value = named.get("value") or (positionals.pop() if positionals else "")
+    if not name or not value:
+        return None
+    if any(char in name for char in "/\\$(){}*?[]") or any(char in value for char in "$(){}*?[]"):
+        return None
+    return name.lower(), str(value)
+
+
+def _apply_ps_aliases(
+    words: list[str], aliases: dict[str, dict[str, str]], budget: _ScanBudget
+) -> list[list[str]]:
+    """Every reading of a statement: `words` as written, first, and once with each value an alias defined earlier
+    in the same command has stood for at the command word (`Set-Alias cat Set-Content`, then `cat .act/x y` is
+    also read as `Set-Content .act/x y`), also behind a call operator and `$name =`. `aliases` holds every value a
+    name was given, none replaced: a definition may not take effect (`-WhatIf`, a name that exists and is
+    read-only, a later `New-Alias` of a name that is taken), and the text does not show which. An alias of an alias
+    is followed, for each of its values; a loop adds nothing. Each value charges `budget`. `[words]` when no alias
+    applies. Every consumer of the statement takes every reading, so what the name as written does is never hidden
+    by an alias."""
+    if not aliases or not words:
+        return [words]
+    index = _ps_head_index(words, budget)
+    if index >= len(words) or "/" in words[index] or "\\" in words[index]:
+        return [words]
+    readings = [words]
+    seen = {words[index].lower()}
+    pending = [words[index].lower()]
+    while pending:
+        for key, value in aliases.get(pending.pop(), {}).items():
+            budget.charge(1 + len(words) // 50)  # a reading copies the words
+            if key not in seen:
+                seen.add(key)
+                pending.append(key)
+                readings.append([*words[:index], value, *words[index + 1:]])
+    return readings
+
+
+def _merge_moves(stays: _TrackedDirs, moves: list[_TrackedDirs], readings: int) -> _TrackedDirs:
+    """The directories the shell may be in after a statement that has several readings (_apply_ps_aliases), where
+    `moves` are the states the readings that move it lead to (_follow_cd) and `stays` the state before it: the
+    union of them, and the state before it as well when a reading does not move at all. The followed directory is
+    that of the first reading that moves."""
+    states = [*moves, stays] if len(moves) < readings else moves
+    if len(states) == 1:
+        return states[0]
+    base = next((state for state in states if state.capped), states[0])
+    return base.moved_to(
+        moves[0].followed,
+        frozenset().union(*(state.possible for state in states)),
+        frozenset().union(*(state.confirmed for state in states)),
+    )
+
+
 def _scan_ps_tokens(
     tokens: list[_Token], base_cwd: str, git_writes: frozenset, broad: bool, depth: int,
     start: Optional[_TrackedDirs] = None, inline: Optional[_InlineSink] = None,
@@ -1546,12 +2481,16 @@ def _scan_ps_tokens(
     """The write targets of a tokenized command, every statement read once against the directories the shell
     may be in (_follow_cd, from `start` or `base_cwd` alone) — see _flush_ps_statement. With `inline`, the
     same walk also collects the path literals of inline interpreter code (_collect_ps_inline), so both
-    readings follow the directory changes the same way. Raises _ScanLimit once the scan's budget is used up."""
+    readings follow the directory changes the same way. An alias a statement defines (`Set-Alias cat
+    Set-Content`) counts for the statements after it in this scan only (_apply_ps_aliases): not for a nested
+    scan, and not for one before it. Raises _ScanLimit once the scan's budget is used up."""
     result: set[str] = set()
     tracked = start if start is not None else _TrackedDirs.start(base_cwd)
+    # lower-cased alias name -> every value it has been given in this scan, by lower-cased value
+    aliases: dict[str, dict[str, str]] = {}
     words: list[str] = []
     redirect_targets: list[str] = []
-    piped: Optional[str] = None  # the literal text the previous stage of a pipeline sends down
+    piped: list[str] = []  # the literal texts the previous stage of a pipeline sends down, one per reading
     # A directory-creating statement is certain to run (and so to have made its directory) when it starts the
     # command or follows `;` or a line break, at the top level, in a command without a script block or a
     # construct whose body may not run.
@@ -1575,27 +2514,46 @@ def _scan_ps_tokens(
             else:
                 index += 1
             continue
-        produced: Optional[str] = None
+        produced: list[str] = []
         if words or redirect_targets:
             tracked.budget.charge()
-            statement = _strip_literal_call(words)
-            if piped is not None:
-                result.update(_piped_script_targets(piped, statement, tracked, base_cwd, git_writes, broad, depth))
-            _flush_ps_statement(
-                words, redirect_targets, tracked, base_cwd, git_writes, result, broad, depth,
-                creation_stream_ok and previous_op in (None, ";", "\n"),
-            )
-            if inline is not None and statement:
-                _collect_ps_inline(statement, piped, tracked, inline)
-            moved = _follow_cd(_strip_program_assignment(statement)[0], tracked)
-            if moved is not None:
-                tracked = moved
-            produced = _ps_literal_output(statement)
+            # One rule for an alias: the statement is read as written and once with every value its command word has
+            # had as an alias (_apply_ps_aliases), and every consumer takes every reading, so no definition that
+            # fails or does not apply, and no later one, hides what the name as written does.
+            readings = _apply_ps_aliases(words, aliases, tracked.budget)
+            certain = creation_stream_ok and previous_op in (None, ";", "\n") and len(readings) == 1
+            moves: list[_TrackedDirs] = []
+            defined: list[tuple[str, str]] = []
+            for number, reading in enumerate(readings):
+                if number:
+                    tracked.budget.charge()
+                statement = _strip_literal_call(reading)
+                for text_piped in piped:
+                    result.update(_piped_script_targets(
+                        text_piped, statement, tracked, base_cwd, git_writes, broad, depth))
+                _flush_ps_statement(
+                    reading, redirect_targets, tracked, base_cwd, git_writes, result, broad, depth, certain,
+                )
+                if inline is not None and statement:
+                    _collect_ps_inline(statement, piped, tracked, inline)
+                moved = _follow_cd(_strip_program_assignment(statement)[0], tracked)
+                if moved is not None:
+                    moves.append(moved)
+                definition = _ps_alias_definition(reading, tracked.budget)
+                if definition is not None:
+                    defined.append(definition)
+                literal = _ps_literal_output(statement)
+                if literal is not None and literal not in produced:
+                    produced.append(literal)
+            if moves:
+                tracked = _merge_moves(tracked, moves, len(readings))
+            for alias_name, alias_value in defined:
+                aliases.setdefault(alias_name, {}).setdefault(alias_value.lower(), alias_value)
             words = []
             redirect_targets = []
         if at_end:
             return result
-        piped = produced if text == "|" else None
+        piped = produced if text == "|" else []
         previous_op = text
         index += 1
 
@@ -1637,10 +2595,11 @@ def _ps_raw_redirect_targets(command: str) -> set[str]:
 
 
 def _collect_ps_inline(
-    statement: list[str], piped: Optional[str], tracked: _TrackedDirs, sink: _InlineSink
+    statement: list[str], piped: list[str], tracked: _TrackedDirs, sink: _InlineSink
 ) -> None:
     """The path literals of one statement's inline interpreter code (`python -c '<code>'`, `node -e "..."`, a
-    literal piped into `python -` / `python` / `node`), each once per directory the statement may run in
+    literal piped into `python -` / `python` / `node`, `piped` holding the literal each reading of the statement
+    before the pipe sends), each once per directory the statement may run in
     (`tracked.possible`), appended to `sink.found`; a relative one also as the target no check may place once
     a tracked directory was dropped at the cap. A failure of the reader is noted in `sink.failed` when the
     sink swallows (the walk goes on, the caller reports one dynamic target), else it propagates. A call can
@@ -1651,29 +2610,29 @@ def _collect_ps_inline(
         if language is None:
             continue
         kind, code = _inline_code.code_source(language, statement[start + 1:])
+        codes: list[str] = []
         if kind == _inline_code.SOURCE_STDIN:
-            code = piped if start == 0 else None
+            codes = list(piped) if start == 0 else []  # one text per reading of the statement before the pipe
         elif kind == _inline_code.SOURCE_CODE and code is not None:
-            code = _unwrap_here_string(code)
-        if kind == _inline_code.SOURCE_NONE or code is None:
-            continue
-        reader = _inline_code.write_targets
-        try:
-            if kind == _inline_code.SOURCE_CODE and (start > 0 or program != statement[0]):
-                paths = _read_with_glued_closers(reader, language, code)
-            else:
-                paths = list(reader(language, code))
-        except Exception:  # noqa: BLE001 - the fail-closed path: a crash of the reader ends as one dynamic target, never as an allow
-            if not sink.swallow:
-                raise
-            sink.failed = True
-            return
-        cwds = sorted(tracked.possible, key=lambda cwd: (cwd is None, cwd or ""))
-        for path in paths:
-            tracked.budget.charge()
-            sink.found.extend((path, cwd, language) for cwd in cwds)
-            if tracked.capped and not _is_dynamic_target(path) and not _is_absolute_target(path):
-                sink.found.append((_unplaced_target(_LOST_DIRECTORY), None, language))
+            codes = [_unwrap_here_string(code)]
+        for code in codes:
+            reader = _inline_code.write_targets
+            try:
+                if kind == _inline_code.SOURCE_CODE and (start > 0 or program != statement[0]):
+                    paths = _read_with_glued_closers(reader, language, code)
+                else:
+                    paths = list(reader(language, code))
+            except Exception:  # noqa: BLE001 - the fail-closed path: a crash of the reader ends as one dynamic target, never as an allow
+                if not sink.swallow:
+                    raise
+                sink.failed = True
+                return
+            cwds = sorted(tracked.possible, key=lambda cwd: (cwd is None, cwd or ""))
+            for path in paths:
+                tracked.budget.charge()
+                sink.found.extend((path, cwd, language) for cwd in cwds)
+                if tracked.capped and not _is_dynamic_target(path) and not _is_absolute_target(path):
+                    sink.found.append((_unplaced_target(_LOST_DIRECTORY), None, language))
 
 
 def _read_with_glued_closers(reader: Callable[[str, str], Iterable[str]], language: str, code: str) -> list[str]:
@@ -1879,7 +2838,8 @@ _PS_WRITTEN_OUT_OFF_RE = re.compile(
     r"|variable|executioncontext|sessionstate|scriptblock|\.value|\.ps1|env:path",
     re.IGNORECASE,
 )
-# Quote characters PowerShell accepts next to `'` and `"` (U+2018 to U+201E); the tokenizer knows the two only.
+# Quote characters PowerShell accepts next to `'` and `"` (U+2018 to U+201E). The tokenizer reads them as quotes too
+# (_PS_SINGLE_QUOTES, _PS_DOUBLE_QUOTES); a command that holds one still gets no written-out form below.
 _PS_TYPOGRAPHIC_QUOTES = "‘’‚‛“”„"
 _PS_LONE_CR_RE = re.compile(r"\r(?!\n)")
 _PS_STATEMENT_SEPARATORS = frozenset({";", "\n", "|", "&&", "||"})
