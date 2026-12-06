@@ -3,14 +3,17 @@ title: Von der Idee zum Commit
 description: Ein echter Durchlauf vom ersten Satz bis zum Commit - Idee, Frage in der Inbox, Antwort, Aufgabe, builder und reviewer, Commit - mit dem Board dazwischen.
 sidebar:
   order: 0
-sourceHash: a71c390f0cdeb165665c5edd70ef85f8466b389965fb24b20954e26a0d1a5245
+sourceHash: 1dc4a5a5beb9ec09e56d630d32c0e14033911dc073adc366eed754e862113991
 ---
 
+import Chat from '../../../../components/Chat.astro';
 import Diagram from '../../../../components/Diagram.astro';
 
 Diese Seite begleitet eine kleine Änderung Schritt für Schritt durch das Template, so wie sie in einem Demo-Projekt
 lief: eine Umfrage-App für einen Saal voller Leute, in der eine Abstimmungsrunde ein Zeitlimit haben kann. Namen,
-Kennungen, Daten und Zahlen sind erfunden; die Dateien, Befehle und Regeln sind die echten. Nichts davon brauchst du,
+Kennungen, Daten und Zahlen sind erfunden; die Dateien, Befehle und Regeln sind die echten.
+
+Nichts davon brauchst du,
 um das Template zu benutzen. Es zeigt nur, wie die Teile zusammenpassen.
 
 Der Satz hinter jedem Schritt: **Nichts wird gebaut, bevor du entschieden hast, und nichts gilt als fertig, bevor es belegt ist.**
@@ -24,36 +27,30 @@ Welche Schritte eine Änderung überhaupt braucht und welche sie auslassen darf,
 
 Du tippst eine Zeile in den Chat, ohne Einrichtung, ohne Zeremonie:
 
-```text
-idea: Zeige die Restzeit einer Abstimmungsrunde auf dem Handy und auf dem Dashboard an.
-```
+<Chat>idea: Zeige die Restzeit einer Abstimmungsrunde auf dem Handy und auf dem Dashboard an.</Chat>
 
-Eine Nachricht, die mit `idea:`, `todo:` oder `note:` beginnt, legt ein Hook ohne Modell-Durchlauf ab; sie kostet
-keine Tokens und unterbricht nichts, was gerade läuft. Aus `idea:` wird ein neuer Abschnitt am Ende deines eigenen
-Whiteboards `docs/ai/whiteboard-alex.md`, wortgetreu. Der nächste Sitzungsstart bemerkt ihn und lässt ihn
-bearbeiten. Einzelheiten: [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/concepts/work-entries/#whiteboard).
+Eine Nachricht, die mit `idea:`, `todo:` oder `note:` beginnt, wird sofort abgelegt, ohne Modell-Durchlauf: Sie kostet
+keine Tokens und unterbricht nichts, was gerade läuft. Aus `idea:` wird ein Abschnitt auf deinem eigenen Whiteboard,
+wortgetreu.
+
+Der nächste Sitzungsstart bemerkt ihn und lässt ihn bearbeiten. Einzelheiten:
+[Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/concepts/work-entries/#whiteboard).
 
 ## 2. Das Konzept mit Optionen
 
-Der Assistent fängt nicht an zu programmieren. `R-work-idea-first` sagt: Eine Idee bekommt zuerst ein kurzes Konzept
-mit Optionen und eine Entscheidung, erst dann wird sie gebaut. Also läuft der Skill `act-idea`: Ein `explorer`
-prüft, was es schon gibt (Runden haben schon ein Zeitlimit, nur zeigt es nichts an), das Konzept landet in
-`docs/project/concepts/round-countdown.md` mit Optionen, Empfehlung, möglichen Fehlerbildern und dem Weg zurück.
-Abgelegt und gebaut ist noch nichts: Der nächste Schritt legt dir die Entscheidung vor.
+Der Assistent fängt nicht an zu programmieren. Eine Idee bekommt zuerst ein kurzes Konzept mit Optionen und eine
+Entscheidung, erst dann wird sie gebaut (`R-work-idea-first`). Also läuft der Skill `act-idea`: Er prüft, was es schon
+gibt (Runden haben schon ein Zeitlimit, nur zeigt es nichts an), und schreibt eine Konzeptseite mit Optionen,
+Empfehlung, möglichen Fehlerbildern und dem Weg zurück.
+
+Abgelegt und gebaut ist noch nichts: Der nächste Schritt legt
+dir die Entscheidung vor.
 
 ## 3. Die Frage in der Inbox
 
-Die Entscheidung kommt als eine Datei je Frage in die Inbox, `docs/ai/inbox/Q9-...md`:
+Die Entscheidung kommt als eine Datei je Frage in die Inbox. Das liest du darin:
 
 ```markdown
----
-id: Q9
-kind: question
-for: all
-status: open
-created: 2026-03-12T09:41:07
----
-
 # Wie soll die Restzeit einer Runde angezeigt werden?
 
 Das Zeitlimit der Runde gibt es serverseitig schon; es fehlt nur die Anzeige. Konzeptseite mit den Gründen: `docs/project/concepts/round-countdown.md`.
@@ -68,33 +65,34 @@ Das Zeitlimit der Runde gibt es serverseitig schon; es fehlt nur die Anzeige. Ko
 **Antwort:**
 ```
 
-Das Board führt sie jetzt unter „Waiting for you“, und die Statuszeile zeigt `act · new: 1 question`. Das ist die ganze
-Schnittstelle zu dir: Alles, was auf einen Menschen wartet, liegt in der Inbox, und Fragen kommen mit Empfehlung,
-Aufwand und einem Ausweg.
+Das Board führt sie jetzt unter „Waiting for you“, und die Statuszeile zeigt `act · new: 1 question`:
 
 ```text
 ## Waiting for you
 - Q9 — Wie soll die Restzeit einer Runde angezeigt werden?
 ```
 
+Das ist die ganze Schnittstelle zu dir: Alles, was auf einen Menschen wartet, liegt in der Inbox, und Fragen kommen mit
+Empfehlung, Aufwand und einem Ausweg.
+
 ## 4. Deine Antwort
 
-Du schreibst unter das Label `**Antwort:**`, in der Datei oder per Chat, so kurz du willst:
+Du antwortest in der Fragendatei unter `**Antwort:**` oder per Chat, so kurz du willst:
 
-```markdown
-**Antwort:** a, und es muss weiterzählen, auch wenn das Handy geschlafen hat.
-```
+<Chat>a, und es muss weiterzählen, auch wenn das Handy geschlafen hat.</Chat>
 
-Der Assistent liest die Datei vor dem Verbuchen noch einmal, hält die Entscheidung in den Entscheidungen des Projekts
-fest (`docs/project/decisions.md`), setzt die Frage auf `answered`, dann auf `done` und nimmt deine Zusatzbedingung in
-die Aufgabe mit. Eine unbeantwortete Frage bleibt offen; eine Aufgabe, die von ihr abhängt, startet nicht auf Verdacht.
+Der Assistent hält die Entscheidung in den Entscheidungen des Projekts fest, schließt die Frage und nimmt deine
+Zusatzbedingung in die Aufgabe mit. Eine unbeantwortete Frage bleibt offen; eine Aufgabe, die von ihr abhängt, startet
+nicht auf Verdacht.
 
 ## 5. Die Aufgabe
 
-Mit der Entscheidung legt der Assistent es ab (`entries.py new ...`): Deine Idee wandert wortgetreu in einen
-Backlog-Eintrag, sagen wir `B21`, verknüpft mit der Konzeptseite, und für das, was jetzt beginnt, entsteht eine
-Aufgabe, `T14`, mit Ziel, Prüfkriterien und einer Größe als Dauer und Tokens, nie Personentage. Beruht die Entscheidung
-auf einer Annahme, die man später prüfen sollte, kommt ein ADR in den Entscheidungen des Projekts dazu.
+Mit der Entscheidung legt der Assistent es ab: Deine Idee wandert wortgetreu in einen Backlog-Eintrag, sagen wir
+`B21`, verknüpft mit der Konzeptseite, und für das, was jetzt beginnt, entsteht eine Aufgabe, `T14`, mit Ziel,
+Prüfkriterien und einer Größe als Dauer und Tokens, nie Personentage.
+
+Beruht die Entscheidung auf einer Annahme, die
+man später prüfen sollte, kommt ein ADR in den Entscheidungen des Projekts dazu.
 
 ```markdown
 # B21: Restzeit einer Runde auf Handy und Dashboard (Q9 a)
@@ -105,8 +103,8 @@ Tests bleiben grün.
 Größe: ~20 min · ~300k tkn fresh · ~6M tkn cache (1 builder, 1 reviewer, 1 Testlauf).
 ```
 
-Wann immer er arbeitet, hält er seinen Stand in einer Zeile fest (`entries.py state T14 ...`), damit eine frische
-Sitzung, oder du nach einem Kaffee, dort weitermachen kann. Das Board zeigt die Aufgabe als laufend:
+Wann immer der Assistent arbeitet, hält er seinen Stand in einer Zeile fest, damit eine frische Sitzung, oder du nach
+einem Kaffee, dort weitermachen kann. Das Board zeigt die Aufgabe als laufend:
 
 ```text
 ## Open tasks
@@ -116,19 +114,14 @@ Sitzung, oder du nach einem Kaffee, dort weitermachen kann. Das Board zeigt die 
 ## 6. builder und reviewer
 
 Die Änderung baut der Assistent nicht selbst. Er gibt einem `builder` einen begrenzten Auftrag, einem Worker mit
-eigener Modellstufe, einer Obergrenze an Werkzeugaufrufen, einem Write Scope und, weil er Tests ausführt, dem Verzeichnis, in dem sie laufen (`R-cost-delegate`,
-[Rollen und Worker](/agentic-coding-template-docs/de/concepts/roles/)). Hat er den Worker gestartet, endet sein Zug mit einer Zeile, wie viele Worker laufen, und du kannst währenddessen weiter mit ihm reden. Der Auftrag sieht so aus:
+eigenem Tier, einem Cap und einer begrenzten Menge an Dateien, die er schreiben darf
+(`R-cost-delegate`, [Rollen und Worker](/agentic-coding-template-docs/de/concepts/roles/)).
 
-```text
-Task T14, entry B21: show the remaining time of a round on phone and dashboard.
-Tier: standard · Estimate: ~20 min · ~300k tkn fresh · ~6M tkn cache · Cap: 40
-Write scope: app/static/**, app/rounds.py, tests/test_rounds.py
-Tests: tests/test_rounds.py
-```
+Hat der Assistent den Worker
+gestartet, endet sein Zug mit einer Zeile, wie viele Worker laufen, und du kannst währenddessen weiter mit ihm reden.
 
-Auftrag und Ergebnis stehen hier im englischen Original, so wie die Werkzeuge sie schreiben. Ein Worker committet nie
-und schreibt nie nach `docs/ai/`. Er liefert ein Ergebnis mit Beleg, höchstens 40 Zeilen,
-jede Annahme markiert:
+Ein Worker committet nie und schreibt nie nach `docs/ai/`. Er liefert ein kurzes Ergebnis mit Beleg, jede Annahme
+markiert (hier im englischen Original, so wie die Werkzeuge es schreiben):
 
 ```text
 Changed: app/rounds.py:41-58 (remaining_seconds), app/static/round.js:12-34, tests/test_rounds.py:+3 tests
@@ -136,23 +129,31 @@ Evidence: pytest -q tests/test_rounds.py -> 9 passed in 0.4 s (3 new)
 Assumption: the server clock is the reference, not the phone's.
 ```
 
-`R-work-evidence` ist der Grund für den letzten Block: „Fertig“ gilt nur mit einem Testlauf, einem Log, einem
+Der Beleg ist der Grund für diesen Block (`R-work-evidence`): „Fertig“ gilt nur mit einem Testlauf, einem Log, einem
 Screenshot, einem Commit-Hash oder einem Aufruf nach außen. Ein Ergebnis ohne Beleg ist „nicht verifiziert“, nicht
-„fertig“. Dann sieht der `reviewer` (höhere Stufe, kritisch) einmal je Aufgabe den Diff an, nennt seine Befunde nach Schwere und schließt mit einem
-Urteil: `ALLOW`, `CONDITIONAL` oder `BLOCK`. Er blockiert nur bei einem Fehler auf einem Pfad, den die normale Arbeit erreicht, bei einem fehlenden Teil des Auftrags oder bei einer Sicherheitslücke; ein Fall, der nur gebaut wurde, um die Änderung zu brechen, geht mit seiner Eingabe ins Backlog. Hier lautet es `CONDITIONAL`: Der Countdown stimmt in den Tests, aber nur
-ein Mensch kann ihn auf einem echten Handy nach gesperrtem Bildschirm prüfen. Der Assistent legt deshalb ein Todo `U4`
-für dich an und nennt es im Commit.
+„fertig“.
+
+Dann sieht der `reviewer` (höhere Stufe, kritisch) einmal je Aufgabe den Diff an, nennt seine Befunde nach Schwere und
+schließt mit einem Urteil: `ALLOW`, `CONDITIONAL` oder `BLOCK`.
+
+Er blockiert nur bei einem Fehler auf einem Pfad, den
+die normale Arbeit erreicht, bei einem fehlenden Teil des Auftrags oder bei einer Sicherheitslücke; ein Fall, der nur
+gebaut wurde, um die Änderung zu brechen, geht mit seiner Eingabe ins Backlog.
+
+Hier lautet es `CONDITIONAL`: Der Countdown stimmt in den Tests, aber nur ein Mensch kann ihn auf einem echten Handy
+nach gesperrtem Bildschirm prüfen. Der Assistent legt deshalb ein Todo `U4` für dich an und nennt es im Commit.
 
 ## 7. Der Commit
 
 Nur der Orchestrator committet (`R-code-commit`), und ohne dass du es verlangst. Der Skill `act-commit` prüft, dass
-der Beleg vorliegt, lässt Lint, Typecheck und den Testbefehl einmal auf dem abgenommenen Stand laufen (Builder und Reviewer haben nur die Tests ihrer
-`Tests:`-Zeile ausgeführt; eine volle oder End-to-End-Suite, ein optionaler vierter `commands`-Eintrag, wartet auf den Push), schließt die fertige Aufgabe und die Frage
-(sie wandern ins Archiv unter `docs/ai/work/archive/`, nichts verlässt `docs/`, bevor es in seiner Monatsdatei steht, und ihre IDs bleiben reserviert), nimmt die Dateien per
-Pfadangabe auf (nie `git add -A`) und schreibt den Journal-Eintrag. Die Nachricht folgt dem Commit-Format des
-Projekts (`commit-format` unter [Formats](/agentic-coding-template-docs/de/reference/configuration/#formats); der
-Standard `auto` übernimmt den Stil des Repos), und mit der Standardeinstellung für das Changelog kommt eine Zeile
-unter `[Unreleased]` in `CHANGELOG.md` dazu (und die Kopfzeile des Abschnitts samt Highlights bleibt aktuell), da dieser Commit eine sichtbare Wirkung hat:
+der Beleg vorliegt, lässt Lint, Typecheck und den Testbefehl des Projekts einmal auf dem abgenommenen Stand laufen,
+schließt die fertige Aufgabe und die Frage (sie wandern ins Archiv) und schreibt den Journal-Eintrag.
+
+Die Nachricht
+folgt dem Commit-Format des Projekts (`commit-format` unter
+[Formats](/agentic-coding-template-docs/de/reference/configuration/#formats); der Standard `auto` übernimmt den Stil
+des Repos). Mit der Standardeinstellung für das Changelog kommt außerdem eine Zeile unter `[Unreleased]` in
+`CHANGELOG.md` dazu, da dieser Commit eine sichtbare Wirkung hat:
 
 ```text
 T14: Restzeit einer Runde auf Handy und Dashboard (B21, Q9 a), U4 prüft sie auf einem echten Handy
@@ -179,5 +180,10 @@ liegt der Stand in Dateien.
   lebte nur im Chat.
 - Hinter jedem Schritt steht eine Regel, die du abschalten oder ändern kannst: [Schichten und Overrides](/agentic-coding-template-docs/de/concepts/layers/).
 
-Weiter: [Konzept, Test, Review: was braucht was](/agentic-coding-template-docs/de/guides/what-needs-what/) oder
-[Neues Projekt](/agentic-coding-template-docs/de/getting-started/new-project/).
+## Siehe auch
+
+- [Konzept, Test, Review: was braucht was](/agentic-coding-template-docs/de/guides/what-needs-what/): welche Schritte eine Änderung überhaupt braucht.
+- [Neues Projekt](/agentic-coding-template-docs/de/getting-started/new-project/).
+- [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/concepts/work-entries/): wo Fragen, Aufgaben und Einträge liegen.
+- [Rollen und Worker](/agentic-coding-template-docs/de/concepts/roles/): wer was macht.
+- Technik: [Von der Idee zum Commit im Detail](/agentic-coding-template-docs/de/technical/how-it-works/walkthrough/), mit den Dateiköpfen, dem Auftrag, den Script-Aufrufen und den Commit-Schritten.

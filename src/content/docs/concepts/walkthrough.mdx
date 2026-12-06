@@ -5,11 +5,14 @@ sidebar:
   order: 0
 ---
 
+import Chat from '../../../components/Chat.astro';
 import Diagram from '../../../components/Diagram.astro';
 
 This page follows one small change through the template, step by step, the way it ran in a demo project: a
 survey app for a room full of people, where a voting round can have a time limit. Names, ids, dates and numbers
-are invented; the files, commands and rules are the real ones. Nothing here is needed to use the template. It
+are invented; the files, commands and rules are the real ones.
+
+Nothing here is needed to use the template. It
 only shows how the parts fit together.
 
 The sentence behind every step: **nothing is built before you decide, and nothing counts as done before it is proven.**
@@ -22,36 +25,28 @@ Which steps a change needs at all, and which it may skip, is in [Concept, test, 
 
 You type one line into the chat, no setup, no ceremony:
 
-```text
-idea: Show the remaining time of a voting round on the phone and on the dashboard.
-```
+<Chat>idea: Show the remaining time of a voting round on the phone and on the dashboard.</Chat>
 
-A message that begins with `idea:`, `todo:` or `note:` is filed by a hook without a model turn, so it costs no
-tokens and does not interrupt anything that is running. An `idea:` becomes a new section at the end of your own
-whiteboard, `docs/ai/whiteboard-alex.md`, word for word. The next session start notices it and has it processed. Details:
+A message that begins with `idea:`, `todo:` or `note:` is filed at once, without a model turn: it costs no
+tokens and does not interrupt anything that is running. An `idea:` lands word for word on your own whiteboard.
+
+The next session start notices it and has it processed. Details:
 [Work entries](/agentic-coding-template-docs/concepts/work-entries/#whiteboard).
 
 ## 2. The concept with options
 
-The assistant does not start coding. `R-work-idea-first` says an idea first gets a short concept with options and
-a decision, and only then gets built. So it runs the `act-idea` skill: an `explorer` checks what exists (rounds
-already have a time limit, nothing shows it), the concept goes into `docs/project/concepts/round-countdown.md`
-with options, a recommendation, how it could fail and the way back. Nothing is filed and nothing is built yet: the
-next step puts the decision to you.
+The assistant does not start coding. An idea first gets a short concept with options and a decision, and only
+then gets built (`R-work-idea-first`). So it runs the `act-idea` skill: it checks what exists (rounds already
+have a time limit, nothing shows it) and writes a concept page with options, a recommendation, how it could fail
+and the way back.
+
+Nothing is filed and nothing is built yet: the next step puts the decision to you.
 
 ## 3. The question in the inbox
 
-The decision lands in the inbox as one file per question, `docs/ai/inbox/Q9-...md`:
+The decision lands in the inbox as one file per question. This is what you read in it:
 
 ```markdown
----
-id: Q9
-kind: question
-for: all
-status: open
-created: 2026-03-12T09:41:07
----
-
 # How should the remaining time of a round be shown?
 
 The round's time limit already exists on the server; only the display is missing. The concept page with the reasons: `docs/project/concepts/round-countdown.md`.
@@ -66,33 +61,33 @@ The round's time limit already exists on the server; only the display is missing
 **Answer:**
 ```
 
-The board now lists it under "Waiting for you", and the status line shows `act · new: 1 question`. That is the whole interface
-to you: everything that waits on a person is in the inbox, and questions come with a recommendation, an effort and
-a way out.
+The board now lists it under "Waiting for you", and the status line shows `act · new: 1 question`:
 
 ```text
 ## Waiting for you
 - Q9 — How should the remaining time of a round be shown?
 ```
 
+That is the whole interface to you: everything that waits on a person is in the inbox, and questions come with a
+recommendation, an effort and a way out.
+
 ## 4. Your answer
 
-You write below the `**Answer:**` label, in the file or by telling the chat, as short as you like:
+You answer in the question file below `**Answer:**`, or by telling the chat, as short as you like:
 
-```markdown
-**Answer:** a, and it must keep counting after the phone was asleep.
-```
+<Chat>a, and it must keep counting after the phone was asleep.</Chat>
 
-The assistant reads the file again before booking, records the decision in the project's decisions
-(`docs/project/decisions.md`), marks the question `answered`, then `done`, and takes your extra condition along
-into the task. A question that is not answered stays open; a task that depends on it does not start on a guess.
+The assistant records the decision in the project's decisions, closes the question and takes your extra condition
+along into the task. A question that is not answered stays open; a task that depends on it does not start on a guess.
 
 ## 5. The task
 
-With the decision in hand, the assistant files it (`entries.py new ...`): your idea moves, word for word, into a
-backlog item, say `B21`, linked to the concept page, and a task, `T14`, for what starts now, with a goal, check
-criteria and a size as duration and tokens, never person-days. If the decision rests on an assumption worth checking
-later, an ADR in the project's decisions comes with it.
+With the decision in hand, the assistant files it: your idea moves, word for word, into a backlog item, say
+`B21`, linked to the concept page, and a task, `T14`, for what starts now, with a goal, check criteria and a size
+as duration and tokens, never person-days.
+
+If the decision rests on an assumption worth checking later, an ADR
+in the project's decisions comes with it.
 
 ```markdown
 # B21: remaining time of a round on phone and dashboard (Q9 a)
@@ -103,8 +98,8 @@ tests stay green.
 Size: ~20 min · ~300k tkn fresh · ~6M tkn cache (1 builder, 1 reviewer, 1 test run).
 ```
 
-Whenever it works, it records its state in one line (`entries.py state T14 ...`) so a fresh session, or you after
-a coffee, can pick up from there. The board shows the task as running:
+Whenever the assistant works, it records its state in one line, so a fresh session, or you after a coffee, can
+pick up from there. The board shows the task as running:
 
 ```text
 ## Open tasks
@@ -113,18 +108,15 @@ a coffee, can pick up from there. The board shows the task as running:
 
 ## 6. builder and reviewer
 
-The assistant does not build the change itself. It hands a bounded assignment to a `builder`, a worker with
-its own model tier, a cap on tool calls, a write scope and, because it runs tests, the tree they run in (`R-cost-delegate`, [Roles](/agentic-coding-template-docs/concepts/roles/)). Once it has started the worker, the assistant's turn ends with one line saying how many workers run, and you can keep talking to it meanwhile. The assignment looks like this:
+The assistant does not build the change itself. It hands a bounded assignment to a `builder`, a worker with its
+own model tier, a limit on tool calls and a limited set of files it may write (`R-cost-delegate`,
+[Roles](/agentic-coding-template-docs/concepts/roles/)).
 
-```text
-Task T14, entry B21: show the remaining time of a round on phone and dashboard.
-Tier: standard · Estimate: ~20 min · ~300k tkn fresh · ~6M tkn cache · Cap: 40
-Write scope: app/static/**, app/rounds.py, tests/test_rounds.py
-Tests: tests/test_rounds.py
-```
+Once it has started the worker, the assistant's turn ends with one
+line saying how many workers run, and you can keep talking to it meanwhile.
 
-A worker never commits and never writes to `docs/ai/`. It returns a result with evidence, at most 40 lines,
-every assumption marked:
+A worker never commits and never writes to `docs/ai/`. It returns a short result with evidence, every assumption
+marked:
 
 ```text
 Changed: app/rounds.py:41-58 (remaining_seconds), app/static/round.js:12-34, tests/test_rounds.py:+3 tests
@@ -132,21 +124,29 @@ Evidence: pytest -q tests/test_rounds.py -> 9 passed in 0.4 s (3 new)
 Assumption: the server clock is the reference, not the phone's.
 ```
 
-`R-work-evidence` is the reason for that last block: "done" holds only with a test run, a log, a screenshot, a
-commit hash or an outside call. An unbacked result is "not verified", not "done". Then the `reviewer` (higher tier,
-adversarial) looks once per task at the diff, lists its findings by severity and ends with a verdict: `ALLOW`, `CONDITIONAL` or `BLOCK`. It blocks only for an error on a path ordinary work reaches, a missing part of the assignment or a security hole; a case built only to break the change goes to the backlog with its input.
+The evidence is the reason for that block (`R-work-evidence`): "done" holds only with a test run, a log, a
+screenshot, a commit hash or an outside call. An unbacked result is "not verified", not "done".
+
+Then the `reviewer` (higher tier, adversarial) looks once per task at the diff, lists its findings by severity and
+ends with a verdict: `ALLOW`, `CONDITIONAL` or `BLOCK`.
+
+It blocks only for an error on a path ordinary work
+reaches, a missing part of the assignment or a security hole; a case built only to break the change goes to the
+backlog with its input.
+
 Here it says `CONDITIONAL`: the countdown reads right in the tests, but only a person can check it on a real phone
 after the screen was locked. The assistant therefore files a todo `U4` for you, and names it in the commit.
 
 ## 7. The commit
 
 Only the orchestrator commits (`R-code-commit`), and without being asked. The `act-commit` skill checks that the
-evidence is in, runs the project's lint, typecheck and test command once on the accepted state (builder and reviewer ran only
-the tests their `Tests:` line named; a full or end-to-end suite, an optional fourth `commands` entry, waits for the push), closes the finished task and question (they move into the archive under
-`docs/ai/work/archive/`, nothing leaves `docs/` before it stands in its monthly file, and their ids stay reserved), stages by pathspec (never `git add -A`) and writes the journal entry. The message follows the project's
+evidence is in, runs the project's lint, typecheck and test command once on the accepted state, closes the finished
+task and question (they move into the archive) and writes the journal entry.
+
+The message follows the project's
 commit format (`commit-format` in [Formats](/agentic-coding-template-docs/reference/configuration/#formats); the
-default `auto` keeps the repo's own style), and with the default changelog setting it also adds a line under
-`[Unreleased]` in `CHANGELOG.md` (and keeps the section's head line and its highlights current), since this commit has a visible effect:
+default `auto` keeps the repo's own style). With the default changelog setting it also adds a line under
+`[Unreleased]` in `CHANGELOG.md`, since this commit has a visible effect:
 
 ```text
 T14: remaining time of a round on phone and dashboard (B21, Q9 a), U4 checks it on a real phone
@@ -173,5 +173,10 @@ there. That is the point of keeping state in files.
   the chat.
 - Each step has a rule behind it, so you can switch it off or change it: [Layers and overrides](/agentic-coding-template-docs/concepts/layers/).
 
-Next: [what a change needs at all](/agentic-coding-template-docs/guides/what-needs-what/), or
-[start a new project](/agentic-coding-template-docs/getting-started/new-project/).
+## Related
+
+- [Concept, test, review: what needs what](/agentic-coding-template-docs/guides/what-needs-what/): which steps a change needs at all.
+- [Start a new project](/agentic-coding-template-docs/getting-started/new-project/).
+- [Work entries](/agentic-coding-template-docs/concepts/work-entries/): where questions, tasks and entries live.
+- [Roles](/agentic-coding-template-docs/concepts/roles/): who does what.
+- Technical details: [From idea to commit in detail](/agentic-coding-template-docs/technical/how-it-works/walkthrough/), with the file headers, the assignment, the script calls and the commit steps.
