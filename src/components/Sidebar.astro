@@ -1,0 +1,169 @@
+---
+import MobileMenuFooter from 'virtual:starlight/components/MobileMenuFooter';
+import SidebarPersister from '@astrojs/starlight/components/SidebarPersister.astro';
+import SidebarSublist from '@astrojs/starlight/components/SidebarSublist.astro';
+import { Icon } from '@astrojs/starlight/components';
+
+import type { StarlightRouteData } from '@astrojs/starlight/route-data';
+
+type Entry = StarlightRouteData['sidebar'][number];
+type Group = Extract<Entry, { type: 'group' }>;
+
+const { sidebar } = Astro.locals.starlightRoute;
+// Order follows the two areas in astro.config.mjs.
+const areaDefs = [
+	{ key: 'guide', icon: 'open-book' },
+	{ key: 'technical', icon: 'setting' },
+] as const;
+
+if (sidebar.length !== areaDefs.length) {
+	throw new Error(`Sidebar: expected exactly ${areaDefs.length} top-level areas, found ${sidebar.length}.`);
+}
+const notGroup = sidebar.find((entry) => entry.type !== 'group');
+if (notGroup) {
+	throw new Error(`Sidebar: top-level entry "${notGroup.label}" is not a group.`);
+}
+const groups = sidebar.filter((entry): entry is Group => entry.type === 'group');
+
+const hasCurrent = (entry: Entry): boolean =>
+	entry.type === 'link' ? entry.isCurrent : entry.entries.some(hasCurrent);
+
+const found = groups.findIndex(hasCurrent);
+const active = found === -1 ? 0 : found;
+
+const areas = groups.map((area, i) => {
+	const def = areaDefs[i];
+	if (!def) {
+		throw new Error(`Sidebar: no area definition for top-level group "${area.label}" at position ${i}.`);
+	}
+	return {
+		key: def.key,
+		icon: def.icon,
+		label: area.label,
+		entries: area.entries,
+		tabId: `sl-area-tab-${def.key}`,
+		panelId: `sl-area-panel-${def.key}`,
+		isActive: i === active,
+	};
+});
+---
+
+<SidebarPersister>
+	<div class="area-switcher">
+		<div class="area-tabs" role="tablist" aria-orientation="horizontal">
+			{
+				areas.map((area) => (
+					<button
+						type="button"
+						role="tab"
+						data-area={area.key}
+						aria-selected={area.isActive ? 'true' : 'false'}
+						aria-controls={area.panelId}
+						id={area.tabId}
+						tabindex={area.isActive ? undefined : '-1'}
+					>
+						<Icon name={area.icon} size="1.1em" />
+						<span>{area.label}</span>
+					</button>
+				))
+			}
+		</div>
+		{
+			areas.map((area) => (
+				<div
+					role="tabpanel"
+					data-area={area.key}
+					id={area.panelId}
+					aria-labelledby={area.tabId}
+					hidden={!area.isActive}
+				>
+					<SidebarSublist sublist={area.entries} />
+				</div>
+			))
+		}
+	</div>
+</SidebarPersister>
+
+<div class="md:sl-hidden"><MobileMenuFooter /></div>
+
+<script>
+	document.querySelectorAll<HTMLElement>('.area-switcher').forEach((root) => {
+		const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+		const panels = Array.from(root.querySelectorAll<HTMLElement>('[role="tabpanel"]'));
+		const select = (tab: HTMLButtonElement, focus: boolean) => {
+			tabs.forEach((t) => {
+				const on = t === tab;
+				t.setAttribute('aria-selected', on ? 'true' : 'false');
+				t.tabIndex = on ? 0 : -1;
+			});
+			panels.forEach((p) => {
+				p.hidden = p.dataset.area !== tab.dataset.area;
+			});
+			if (focus) tab.focus();
+		};
+		tabs.forEach((tab, i) => {
+			tab.addEventListener('click', () => select(tab, false));
+			tab.addEventListener('keydown', (event) => {
+				if (event.altKey || event.ctrlKey || event.metaKey) return;
+				let next = -1;
+				if (event.key === 'ArrowRight') next = (i + 1) % tabs.length;
+				else if (event.key === 'ArrowLeft') next = (i - 1 + tabs.length) % tabs.length;
+				else if (event.key === 'Home') next = 0;
+				else if (event.key === 'End') next = tabs.length - 1;
+				if (next === -1) return;
+				event.preventDefault();
+				const target = tabs[next];
+				if (!target) return;
+				select(target, true);
+			});
+		});
+	});
+</script>
+
+<style>
+	.area-tabs {
+		display: flex;
+		gap: 0.25rem;
+		padding: 0.25rem;
+		margin-bottom: 1rem;
+		border: 1px solid var(--sl-color-hairline);
+		border-radius: 0.5rem;
+		background-color: var(--sl-color-bg-nav);
+	}
+	button {
+		flex: 1 1 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4em;
+		padding: 0.4em 0.5em;
+		border: 1px solid transparent;
+		border-radius: 0.35rem;
+		background: transparent;
+		color: var(--sl-color-gray-2);
+		font: inherit;
+		font-size: var(--sl-text-sm);
+		font-weight: 600;
+		line-height: 1.3;
+		cursor: pointer;
+	}
+	button:hover {
+		color: var(--sl-color-white);
+		background-color: var(--sl-color-gray-6);
+	}
+	button[aria-selected='true'] {
+		color: var(--sl-color-text-invert);
+		background-color: var(--sl-color-text-accent);
+	}
+	button[aria-selected='true']:hover {
+		color: var(--sl-color-text-invert);
+		background-color: var(--sl-color-text-accent);
+	}
+	button:focus-visible {
+		outline: 2px solid var(--sl-color-text-accent);
+		outline-offset: 2px;
+	}
+	[role='tabpanel'][hidden] {
+		display: none;
+	}
+</style>

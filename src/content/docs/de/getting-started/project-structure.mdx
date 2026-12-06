@@ -1,0 +1,119 @@
+---
+title: Projektstruktur
+description: Die Ordner und Dateien, die ein Projekt nach der Einrichtung hat, und welche davon du bearbeitest, liest oder in Ruhe lässt.
+sidebar:
+  order: 3
+sourceHash: 62ac653d400bb0471fb603c687d59c9d22ccf380e9f1cf564ad9d6fea5ca4ffe
+---
+
+import { FileTree } from '@astrojs/starlight/components';
+
+Nach der Einrichtung enthält dein Projekt neben deinem eigenen Code ein paar Ordner, die das Template hinzufügt. In
+`docs/` arbeiten du und der Assistent zusammen; `.act/` gehört dem Template und wird bei jedem Update ersetzt.
+
+<FileTree>
+
+- CLAUDE.md für Claude Code, importiert `docs/ai/local/rules.md`
+- GEMINI.md für Gemini CLI, nur mit `gemini` in `tools`
+- AGENTS.md für Tools, die sie per Konvention lesen, etwa GitHub Copilot; wird immer angelegt
+- README.md die Readme deines Projekts, ein Starttext, wenn das Projekt noch keine hatte
+- .gitignore das Template hängt seine Zeilen an
+- .gitattributes das Template hängt seine Zeilen an
+- .act-lock.json was das Template installiert hat, mit Versionen und Hashes
+- .act/ das Template: Regeln, Skills, Rollen, Hooks, Scripts; nie bearbeiten
+  - MANIFEST.json
+  - VERSION
+  - rules/
+  - skills/
+  - scripts/
+  - ...
+- .act-local/ nur für diesen Rechner, nie committet
+  - identity.json wer du in diesem Projekt bist
+  - import/ wo `act-load-settings` nach Einstellungen zum Laden sucht
+  - tmp/ Wegwerfmaterial des Assistenten, bei Bedarf angelegt
+- .claude/ Dateien für Claude Code, die das Template schreibt
+  - settings.json Hooks und Statuszeile des Templates, dazu deine eigenen Einträge
+  - skills/ Kopien der Skills
+  - agents/ die Worker-Rollen
+- .agents/skills/ Kopien der Skills für die anderen Tools
+- .github/agents/ die Worker-Rollen für GitHub Copilot
+- .github/hooks/act.json die Hooks des Templates für Copilot, nur mit `copilot` und ohne `claude-code`
+- docs/
+  - README.md Verzeichnis von allem unter `docs/`
+  - ai/ Arbeitsbereich von dir und dem Assistenten
+    - config.md Projektkonfiguration
+    - board.md Überblick über das Offene, generiert, standardmäßig nicht committet
+    - README.md Regeln für die Whiteboards
+    - whiteboard-dein-name.md deine eigenen Ideen, Bugs, Notizen und Erinnerungen
+    - inbox/ alles, was auf eine Person wartet
+    - work/
+      - tasks/ offene Aufgaben
+      - backlog/ Ideen und Änderungswünsche, noch nicht gebaut
+      - ledger/ das Journal, eine Datei pro Schritt
+      - archive/ erledigte Einträge
+    - local/ deine Regeln und Overrides
+      - rules.md welche Regeln gelten, dazu deine eigenen
+      - resources.md deine eigene Leseliste
+  - project/ die Dokumentation deines Projekts
+    - README.md eine Zeile pro Datei
+    - coding_rules.md welche Coding-Regelsätze eingeschaltet sind
+    - glossary.md die eigenen Begriffe deines Projekts
+- src/ dein Code
+
+</FileTree>
+
+Die meisten Tool-Dateien gibt es nur für die Tools, die du gewählt hast; `AGENTS.md` ist immer da. `.claude/` und
+`CLAUDE.md` entstehen mit `claude-code` in `tools`, die Copilot-Rollen mit `copilot`, und so weiter; die Einstellung steht in der
+[Konfiguration](/agentic-coding-template-docs/de/reference/configuration/#project). Der Assistent legt
+`.act-lock.json` und die generierten Dateien bei der Einrichtung und bei Updates an.
+
+## Bearbeiten, lesen oder in Ruhe lassen
+
+| Ort | Du |
+| :--- | :--- |
+| `src/` und der übrige Code, `README.md`, `docs/README.md` | bearbeiten |
+| `docs/project/` | bearbeiten und vom Assistenten aktuell halten lassen |
+| `docs/ai/config.md` | bearbeiten, oder mit `/act-config` ändern |
+| `docs/ai/local/` | bearbeiten; hier landen deine Änderungen am Template |
+| `docs/ai/whiteboard-<name>.md` | bearbeiten; nur du schreibst darin |
+| `docs/ai/inbox/` | lesen, beantworten, was auf dich wartet, und eigene Einträge anlegen |
+| `docs/ai/work/`, `docs/ai/board.md` | lesen; der Assistent schreibt sie |
+| `.act/`, `.act-lock.json` | in Ruhe lassen; ein Update ersetzt sie |
+| `.claude/settings.json` | deine eigenen Einträge bearbeiten (etwa Berechtigungen); das Template erneuert nur seine eigenen Hooks und Einstellungen |
+| `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, die Skill- und Rollenkopien in `.claude/`, `.agents/` und `.github/` | in Ruhe lassen; aus dem Template generiert. Eigene Fassungen kommen nach `docs/ai/local/skills/` und `docs/ai/local/agents/` |
+| `.act-local/` | in Ruhe lassen; lokaler Zustand dieses Rechners |
+
+## docs/ai/
+
+Das gemeinsame Arbeitsgedächtnis von dir und dem Assistenten: Konfiguration, Inbox, Aufgaben, Backlog, Journal und dein
+Whiteboard. Alles darin sind einfache Dateien, eine Datei pro Eintrag. Worker schreiben hier nie; nur der
+Hauptassistent tut das. Die Ordner und der Lebenslauf eines Eintrags stehen unter
+[Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/concepts/work-entries/).
+
+## docs/project/
+
+Die Dokumentation deines Projekts, wie sie jetzt ist: welche Coding-Regelsätze gelten, dein eigenes Glossar und alles
+andere, was du und der Assistent dokumentieren. Jeder Ordner mit fünf oder mehr Einträgen führt eine `README.md` mit
+einer Zeile pro Eintrag. Die Wahl der Regelsätze steht unter
+[Coding-Regelsätze](/agentic-coding-template-docs/de/concepts/layers/#coding-regelsätze).
+
+## .act/
+
+Das Template selbst: Regeln, Coding-Regelsätze, Skills, Rollen, Hooks und Scripts. Ein Update ersetzt es als Ganzes,
+also überlebt nichts, was du dort änderst. Eine projektspezifische Fassung einer Datei (ein Override: eigene Fassung,
+die die des Templates ersetzt) kommt unter dem gleichen relativen Pfad nach `docs/ai/local/` und gewinnt. Siehe
+[Schichten und Overrides](/agentic-coding-template-docs/de/concepts/layers/#das-projekt-gewinnt).
+
+## .act-local/
+
+Lokaler Zustand eines Rechners: deine Identität im Projekt, der Ordner für zu importierende Einstellungen und
+Wegwerfmaterial, das der Assistent dort bei Bedarf anlegt. `.gitignore` schließt ihn aus, er gelangt also nie ins
+Repository. Alles Private, das nicht committet werden soll, gehört hierhin.
+
+## Siehe auch
+
+- [Neues Projekt](/agentic-coding-template-docs/de/getting-started/new-project/): richtet die Struktur oben ein.
+- [Schichten und Overrides](/agentic-coding-template-docs/de/concepts/layers/): warum `.act/` und `docs/` getrennt sind.
+- [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/concepts/work-entries/): was die Dateien unter `docs/ai/` sind.
+- `/act-config`: zeigt die Einstellungen des Projekts.
+- [Konfiguration](/agentic-coding-template-docs/de/reference/configuration/): die Schlüssel von `docs/ai/config.md`.
