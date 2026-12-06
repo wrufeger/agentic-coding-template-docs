@@ -139,7 +139,6 @@ const FALLBACK_MARK = '_(noch nicht übersetzt)_';
 const DE_LABELS = {
   Source: 'Quelle',
   Summary: 'Kurzfassung',
-  Overview: 'Überblick',
   Script: 'Script',
   Purpose: 'Zweck',
   Call: 'Aufruf',
@@ -345,7 +344,7 @@ function buildScripts() {
       description: 'Every script under .act/scripts with its purpose and command-line help.',
       order: 3,
       intro,
-      body: `## ${L('Overview')}\n\n${table}\n\n${parts.join('\n')}`,
+      body: `${table}\n\n${parts.join('\n')}`,
     }),
   };
 }

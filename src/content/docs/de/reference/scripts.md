@@ -13,8 +13,6 @@ Erzeugt aus dem Template-Stand [`622c100`](https://github.com/wrufeger/agentic-c
 
 Eine Zeile je Script unter `.act/scripts/`; die Abschnitte je Script weiter unten sind jeweils die eigene `--help`-Ausgabe des Scripts, nicht von Hand abgetippt. Neu erzeugen mit `python .act/scripts/script_docs.py`, nachdem die Argumente eines Scripts geändert wurden — `--check` erkennt Abweichungen, und `doctor.py` meldet sie als Befund.
 
-## Überblick
-
 | Script | Zweck | Aufruf |
 | :--- | :--- | :--- |
 | [`act_local_tidy.py`](#act_local_tidypy) | Hält `.act-local/` klein. Wegwerfmaterial (Proben, Wegwerfprojekte, alte Backups, Reste früherer Versionen) sammelt sich dort ohne… | direct (session start runs it daily in the background; `--task` is a step of skill `act-commit`) |

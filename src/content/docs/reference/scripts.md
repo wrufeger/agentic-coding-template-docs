@@ -13,8 +13,6 @@ Generated from the template at commit [`622c100`](https://github.com/wrufeger/ag
 
 One row per script under `.act/scripts/`; the per-script sections below are each script's own `--help` output, not retyped by hand. Regenerate with `python .act/scripts/script_docs.py` after changing a script's arguments — `--check` catches drift, and `doctor.py` reports it as a finding.
 
-## Overview
-
 | Script | Purpose | Call |
 | :--- | :--- | :--- |
 | [`act_local_tidy.py`](#act_local_tidypy) | Keeps `.act-local/` small. Throwaway material (probes, scratch projects, old backups, leftovers of earlier versions) piles up there without… | direct (session start runs it daily in the background; `--task` is a step of skill `act-commit`) |
