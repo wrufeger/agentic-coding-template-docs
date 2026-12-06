@@ -57,7 +57,8 @@ The checks work inside the session, in Claude Code. GitHub Copilot runs the same
 
 - **Secrets, places, git config:** they refuse a read of a secret file, a read or write outside the project and its allowed places, and a write to git hooks and repository config.
 - **Workers:** a worker's write outside its assignment is refused (`.act-local/tmp/` is open to every worker). `worker-git-write` also refuses a worker's git commands that change the tree, history, refs or configuration, and everything that works with a remote.
-- **After the fact:** `protected-watch` compares the protected files with a snapshot from session start after every tool call. A worker's change is put back, the orchestrator's is only reported. `worker-run-watch` (`warn` by default, `off` skips it) reports when a worker's script or inline code committed, moved a ref or wrote outside every running worker's `Write scope:`. Neither prevents anything, since they report after the call.
+- **After the fact:** `protected-watch` compares the protected files with a snapshot from session start after every tool call. A worker's change is put back, the orchestrator's is only reported.
+- **Scripts of workers:** `worker-run-watch` (`warn` by default, `off` skips it) reports when a worker's script or inline code committed, moved a ref or wrote outside every running worker's `Write scope:`. Neither check prevents anything, since both report after the call.
 
 The complete list of refused git commands is in [Checks](/agentic-coding-template-docs/reference/configuration/#checks). The checks are guard rails against mistakes; none of them replaces a level's isolation. Their limits are in [The checks in detail](/agentic-coding-template-docs/technical/safety-and-isolation/checks/#ignore-files-and-what-the-checks-are-not) and the rules they belong to.
 

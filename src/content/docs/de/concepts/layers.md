@@ -3,7 +3,7 @@ title: Schichten und Overrides
 description: Wie Template-Schicht und Projekt-Schicht zusammenpassen und wie du eine Regel änderst, ohne sie beim Update zu verlieren.
 sidebar:
   order: 1
-sourceHash: e66f8690c34777c022b10bfa1bd35f1e509378f8de7a8add50a33f47911293e0
+sourceHash: 608cef20a5e727a0eb813634c6a42e0e0dc0bf3aeede091b77082850d93a39de
 ---
 
 Das Template hält seine eigenen Dateien getrennt von deinen. Diese Seite zeigt die zwei Schichten, wie du eine Regel änderst, ohne sie beim Update zu verlieren, und wie du Regeln an- und ausschaltest.
@@ -27,7 +27,9 @@ Ein Override ist eine eigene Fassung, die die des Templates ersetzt. Eine projek
 - Arbeitsmethoden gehen denselben Weg (`docs/ai/local/methods/<name>.md`).
 - Die Formate für Commit-Nachricht, Changelog, Release Notes und README sind die eine Ausnahme: Eine Datei `docs/project/formats/<name>.md` ersetzt die gleichnamige Datei des Templates vollständig (`act-export-settings --with-formats` trägt sie in ein anderes Projekt, `act-load-settings` schreibt sie zurück). Siehe [Konfiguration im Detail](/agentic-coding-template-docs/de/technical/how-it-works/configuration/#formats).
 
-Ein Override, dessen Gegenstück unter `.act/` das Template umbenannt oder entfernt hat, wirkt stillschweigend nicht mehr. `act-doctor` meldet eine solche Datei (nicht bei Regel-Overrides, Rollen und eigenen Skills). Ein lokaler Skill mit dem Namen eines Template-Skills ist ebenfalls ein Befund, bis du ihn behältst. Wie die Meldungen und der Weg zum Behalten des Skills funktionieren: [Technik](/agentic-coding-template-docs/de/technical/how-it-works/layers/#overrides-die-nicht-mehr-passen).
+Ein Override, dessen Gegenstück unter `.act/` das Template umbenannt oder entfernt hat, wirkt stillschweigend nicht mehr. `act-doctor` meldet eine solche Datei (nicht bei Regel-Overrides, Rollen und eigenen Skills).
+
+Ein lokaler Skill mit dem Namen eines Template-Skills ist ebenfalls ein Befund, bis du ihn behältst. Wie die Meldungen und der Weg zum Behalten des Skills funktionieren: [Technik](/agentic-coding-template-docs/de/technical/how-it-works/layers/#overrides-die-nicht-mehr-passen).
 
 ## Packages
 

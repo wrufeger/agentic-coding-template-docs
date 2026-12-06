@@ -2,8 +2,8 @@
 title: Von der Idee zum Commit im Detail
 description: Die Dateien, Script-Aufrufe, der Auftrag und die Commit-Schritte hinter jedem Schritt des Durchlaufs.
 sidebar:
-  order: 4
-sourceHash: 38bf1807708f7a63695cd144b6798346b9f2757cfc83bbb045e5f4a6ae1e87a2
+  order: 0
+sourceHash: 8b479db1b6387df5d5482ad57ae387c2703f02c561656a5c768127d060838a53
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Von der Idee zum Commit](/agentic-coding-template-docs/de/concepts/walkthrough/): was jeder Schritt mit den Dateien macht, welche Scripts laufen und was der Auftrag und der Commit enthalten. Namen, Kennungen und Daten sind dieselben erfundenen wie dort.

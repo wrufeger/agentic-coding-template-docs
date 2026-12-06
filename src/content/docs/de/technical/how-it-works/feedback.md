@@ -2,8 +2,8 @@
 title: Feedback
 description: Die Mechanik des Feedbacks - Modi, der Modus local, Takt und Scope, die Aufrufe von feedback.py, die lokale Kopie und das lokale Incident-Log.
 sidebar:
-  order: 5
-sourceHash: 3f63b748d38ae27c30204f3c8ee04309d9780206e7dfe67a5372d5546d7615f1
+  order: 6
+sourceHash: d2fefb3e266fdaf680a45afa28a189a3e226e4fa7bfe56bf283cb47159d3a764
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Feedback](/agentic-coding-template-docs/de/guides/feedback/): was jeder Modus tut, was Takt und Scope sammeln, welche Aufrufe senden und was auf deinem Rechner bleibt.

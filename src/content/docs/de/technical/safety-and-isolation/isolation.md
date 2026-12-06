@@ -3,7 +3,7 @@ title: Isolation im Detail
 description: Wo die Prüfungen des Templates laufen, was jede davon rund um die Isolation sperrt oder meldet und wo sie enden.
 sidebar:
   order: 3
-sourceHash: e8be2d985826679670d9f7c8a0009185b00f8d9fa2108b31c7300fc2a75d6f84
+sourceHash: 5290fa5e94a0ad1d6ddc0ae05ce42fc58e7b428516577b002b33ad1e42c054e7
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Isolation](/agentic-coding-template-docs/de/guides/isolation/): wo die Prüfungen laufen und was `secret-read`, `outside-root`, `git-metadata-guard`, der Write Scope des Workers, `template-write-guard`, `protected-watch`, `worker-git-write` und `worker-run-watch` sperren oder melden.

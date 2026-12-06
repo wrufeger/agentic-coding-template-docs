@@ -2,7 +2,7 @@
 title: Sending feedback
 description: The mechanics of feedback - modes, the local mode, cadence and scope, the calls of feedback.py, the local copy and the local incident log.
 sidebar:
-  order: 5
+  order: 6
 ---
 
 This page adds the mechanics behind [Sending feedback](/agentic-coding-template-docs/guides/feedback/): what each mode does, what the cadence and the scope collect, which calls send, and what stays on your machine.

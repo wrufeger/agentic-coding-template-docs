@@ -2,7 +2,7 @@
 title: Configuration in detail
 description: How docs/ai/config.md is read and edited, environment overrides, and the mechanics behind the groups.
 sidebar:
-  order: 3
+  order: 4
 ---
 
 This page adds the mechanics behind [How configuration works](/agentic-coding-template-docs/concepts/configuration/): how the file is read and edited, and what lies behind the groups. Every key with its allowed values is in the [configuration reference](/agentic-coding-template-docs/reference/configuration/). The checks have [a page of their own](/agentic-coding-template-docs/technical/safety-and-isolation/checks/).

@@ -26,7 +26,9 @@ An override is your own version that replaces the template's. A project-specific
 - Working methods follow the same path (`docs/ai/local/methods/<name>.md`).
 - The formats for commit message, changelog, release notes and README are the one exception: a file `docs/project/formats/<name>.md` replaces the template's file of that name completely (`act-export-settings --with-formats` carries it to another project, `act-load-settings` writes it back). See [Configuration in detail](/agentic-coding-template-docs/technical/how-it-works/configuration/#formats).
 
-An override whose counterpart under `.act/` has been renamed or removed by the template silently has no effect any more. `act-doctor` reports such a file (not for rule overrides, roles and your own skills). A local skill with the name of a template skill is a finding too, until you keep it. How the reports and the way to keep the skill work: [Technical details](/agentic-coding-template-docs/technical/how-it-works/layers/#overrides-that-no-longer-match).
+An override whose counterpart under `.act/` has been renamed or removed by the template silently has no effect any more. `act-doctor` reports such a file (not for rule overrides, roles and your own skills).
+
+A local skill with the name of a template skill is a finding too, until you keep it. How the reports and the way to keep the skill work: [Technical details](/agentic-coding-template-docs/technical/how-it-works/layers/#overrides-that-no-longer-match).
 
 ## Packages
 

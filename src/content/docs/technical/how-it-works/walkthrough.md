@@ -2,7 +2,7 @@
 title: From idea to commit in detail
 description: The files, script calls, assignment and commit steps behind each step of the walkthrough.
 sidebar:
-  order: 4
+  order: 0
 ---
 
 This page adds the mechanics behind [From idea to commit](/agentic-coding-template-docs/concepts/walkthrough/): what each step does to the files, which scripts run and what the assignment and the commit hold. Names, ids and dates are the same invented ones as there.

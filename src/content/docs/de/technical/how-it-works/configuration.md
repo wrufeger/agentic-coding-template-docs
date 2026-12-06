@@ -2,8 +2,8 @@
 title: Konfiguration im Detail
 description: Wie docs/ai/config.md gelesen und bearbeitet wird, Umgebungs-Overrides und die Mechanik hinter den Gruppen.
 sidebar:
-  order: 3
-sourceHash: cb1942b5f0bfc65fa48f1cb72cf82ca24b61b341763aa550533ad6ae21811170
+  order: 4
+sourceHash: 73cf1f5fd123d00d132c3b9b7ac2d8c6aa323d08b78a228c9623660c08bfc040
 ---
 
 Diese Seite ergänzt die Mechanik hinter [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/): wie die Datei gelesen und bearbeitet wird und was hinter den Gruppen liegt. Jeder Schlüssel mit seinen erlaubten Werten steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/). Die Prüfungen haben [eine eigene Seite](/agentic-coding-template-docs/de/technical/safety-and-isolation/checks/).

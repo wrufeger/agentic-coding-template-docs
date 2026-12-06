@@ -3,7 +3,7 @@ title: Tiers und Reasoning
 description: Wie Rollen eine Modellkapazität (Tier) und eine Reasoning-Stufe bekommen, die -high-Varianten, Overrides und Caps.
 sidebar:
   order: 5
-sourceHash: 232d8c87a43cc40ef5064a9b0cadc5c884ab622069fe7c581e077a0c4205dd97
+sourceHash: ff723a081a1dcf2bd65a6d166cd0208e68330e98c83886a8b1e03d072043236a
 ---
 
 Jede Worker-Rolle hat einen **Tier** (wie viel Modellkapazität) und eine **Reasoning**-Stufe (wie viel sie vor der Antwort nachdenkt). Beides steht in einer werkzeugneutralen Skala in der Definition der Rolle. Ein echter Modellname erscheint nur in `.act/tiers.json` und wird angewendet, wenn die Datei der Rolle für dein Werkzeug erzeugt wird.
@@ -67,7 +67,7 @@ Die erzeugten Dateien werden beim Sitzungsstart und bei jedem Update aufgefrisch
 
 ## Reasoning pro Skill
 
-Ein Skill kann im Frontmatter `reasoning: <level>` tragen (ein Wert der obigen Skala), um diese Denkstufe für die Dauer seines Laufs anzufordern. Ein Skill ohne den Schlüssel erbt die Sitzung. Um sie für ein Projekt zu ändern, trägst du in der Tabelle Roles eine Zeile ein, die den Skill in der Spalte `Role` nennt (zum Beispiel `act-prepare`); dort zählt nur `Reasoning`.
+Ein Skill kann im Frontmatter `reasoning: <level>` tragen (ein Wert der obigen Skala), um diese Denkstufe für seinen Lauf anzufordern. Ein Skill ohne den Schlüssel erbt die Sitzung. Um sie für ein Projekt zu ändern, trägst du in der Tabelle Roles eine Zeile ein, die den Skill in der Spalte `Role` nennt (zum Beispiel `act-prepare`); dort zählt nur `Reasoning`.
 
 ## Caps
 
