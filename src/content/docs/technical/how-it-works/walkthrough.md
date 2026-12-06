@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-This page adds the mechanics behind [From idea to commit](/agentic-coding-template-docs/concepts/walkthrough/): what each step does to the files, which scripts run and what the assignment and the commit hold. Names, ids and dates are the same invented ones as there.
+This page adds the mechanics behind [From idea to commit](/agentic-coding-template-docs/concepts/walkthrough/): what each step does to the files, which scripts run and what the assignment and the commit hold. Names, ids and dates are the same invented ones as there. Which hook and check fires at each stage is on [From a chat message to code](/agentic-coding-template-docs/technical/how-it-works/lifecycle/).
 
 ## 1. The idea: the whiteboard
 

@@ -1,0 +1,108 @@
+---
+title: Von der Chat-Eingabe zum Code
+description: Was von einer Chat-Nachricht bis zur committeten Änderung der Reihe nach auslöst, mit den Hooks, Prüfungen und Dateien jeder Stufe.
+sidebar:
+  order: 1.5
+sourceHash: 0fefbb272934700a8e5aa15e0351909224f9d72e8210013056d0f475ab0bbcf9
+---
+
+import Chat from '../../../../../components/Chat.astro';
+import Diagram from '../../../../../components/Diagram.astro';
+
+Diese Seite verfolgt eine erfundene Nachricht durch die Mechanik des Templates: welches Hook-Event auslöst, welche Prüfung läuft, welche Datei gelesen oder geschrieben wird. Dieselbe Nachricht steht in einfachen Worten in [Von der Idee zum Commit](/agentic-coding-template-docs/de/concepts/walkthrough/); die Dateiinhalte stehen in [Von der Idee zum Commit im Detail](/agentic-coding-template-docs/de/technical/how-it-works/walkthrough/).
+
+<Chat>Füge der Bestellliste einen CSV-Export hinzu</Chat>
+
+<Diagram name="lifecycle.de" caption="Eine Chat-Nachricht von dir bis zum Commit und zurück. Die Hooks greifen bei jedem Schritt; ein Worker meldet nie dem Reviewer, immer dem Orchestrator." />
+
+1. Du schickst die Nachricht; der Hook `UserPromptSubmit` sieht sie zuerst.
+2. Der Orchestrator gibt einem oder mehreren Workern einen Auftrag; `PreToolUse` prüft den Start.
+3. Jeder Worker gibt sein Ergebnis an den Orchestrator zurück.
+4. Der Orchestrator gibt die Änderung an den Reviewer.
+5. Der Reviewer gibt ein Urteil an den Orchestrator zurück.
+6. Der Orchestrator committet per Pathspec.
+7. Du bekommst die Antwort im Chat; Fragen und Todos warten in der Inbox.
+
+## 1. Vor der ersten Nachricht
+
+Der Sitzungsstart bereitet die Dateien vor, mit denen der Assistent arbeitet.
+
+- `SessionStart` startet `dispatch.py`; es zählt offene und beantwortete Inbox-Einträge, baut das Board (`docs/ai/board.md`) und die Rollen-Dateien neu und meldet eine neuere Template-Version.
+- Es nimmt den Schnappschuss, mit dem `protected-watch` später vergleicht.
+- Die Regeln lädt kein Hook: Claude Code liest `CLAUDE.md`, das `docs/ai/local/rules.md` importiert, und das wieder die Dateien unter `.act/rules/`.
+
+## 2. Die Nachricht kommt an
+
+Der Hook `UserPromptSubmit` läuft, bevor das Modell die Nachricht sieht.
+
+- Eine Nachricht mit `todo:`, `note:` oder `idea:` am Anfang legt die Schnellerfassung ohne Modell-Durchlauf ab; `/act` zeigt die Skill-Liste. Beides beantwortet der Hook, die Nachricht geht nicht weiter.
+- Sonst notieren die Observer sie: das Event-Log (bei `logging` an), eine fällige Erinnerung, den Hinweis auf `/clear` bei großem Kontext.
+- Unsere Nachricht ist nichts davon, sie erreicht den Orchestrator. Ihre Beschreibung passt zum Skill `act-idea` („can we add X“), den der Orchestrator ausführt.
+
+## 3. Von der Idee zur Aufgabe
+
+Vor dem Bauen legt der Orchestrator die Idee ab, wegen `R-work-idea-first`.
+
+- Ein `explorer` prüft, was es gibt; das Konzept landet in `docs/project/concepts/`.
+- Die Entscheidung ist eine Frage in `docs/ai/inbox/`; deine Antwort wird in `docs/project/decisions.md` verbucht.
+- `entries.py new` legt den Backlog-Eintrag und die Aufgabe an.
+
+Dateien und Script-Aufrufe: [Von der Idee zum Commit im Detail](/agentic-coding-template-docs/de/technical/how-it-works/walkthrough/).
+
+## 4. Worker starten
+
+Der Orchestrator startet Worker mit einem Auftrag: ein Kopf (`Write scope:`, `Cap:`, `Tests:`) und das Ziel. Unabhängige Teile laufen parallel, zum Beispiel der Export-Code und seine Tests.
+
+- `PreToolUse` auf dem `Agent`-Aufruf führt `worker-scope-overlap` aus (ein Start, dessen `Write scope:` sich mit dem eines laufenden Workers überschneidet, wird abgelehnt) und merkt sich `Cap:` und `Write scope:` für die späteren Aufrufe des Workers.
+- `SubagentStart` gibt dem Worker seine Regeln in Teilen (`--worker-rules 1` bis `12`), weil die Rollen-Dateien `omitClaudeMd: true` tragen und `CLAUDE.md` daher überspringen.
+- Die Rollen-Datei `.claude/agents/<role>.md` wird aus `.act/agents/<role>.md` erzeugt. Ihr Tier bestimmt das Modell.
+
+Details: [Rollen und Worker](/agentic-coding-template-docs/de/technical/how-it-works/roles/).
+
+## 5. Die Tool-Aufrufe eines Workers
+
+Jeder Aufruf eines Workers durchläuft `PreToolUse` davor und `PostToolUse` danach.
+
+| Gruppe | Prüfungen | Wirkung |
+| :--- | :--- | :--- |
+| Eigene Dateien | `template-write-guard`, `git-metadata-guard` | ablehnen |
+| Grenzen des Workers | `worker-write-scope`, `worker-docs-ai`, `worker-git-write`, `worker-nesting-guard`, `worker-cap` | ablehnen (`worker-cap` weist zuerst am Cap hin) |
+| Orte und Secrets | `outside-root`, `secret-read` | ablehnen |
+| Gefährliche Befehle | `recursive-delete`, `git-discard`, `commit-pathspec`, `cd-git` | ablehnen |
+| Nach dem Aufruf | `protected-watch` | eine geänderte geschützte Datei zurücksetzen |
+| Nach dem Aufruf | `worker-run-watch` | Hinweis an Worker und Orchestrator |
+
+Die erste Ablehnung gilt; ihr Grund geht an den Worker zurück, der meldet, was er nicht tun konnte. Alle Prüfungen: [Die Prüfungen im Detail](/agentic-coding-template-docs/de/technical/safety-and-isolation/checks/) und [`R-cost-delegate`](/agentic-coding-template-docs/de/reference/rules/#r-cost-delegate).
+
+## 6. Das Ergebnis kommt zurück
+
+Ein Worker endet mit einem Ergebnis von höchstens 40 Zeilen und seinem Beleg, zum Beispiel dem Testlauf.
+
+- `SubagentStop` hält Dauer und Tokens des Laufs fest, gibt den Write Scope des Workers frei und stellt, falls der Worker das Modell gewechselt hat, den Hinweis `model-switch` in die Warteschlange.
+- Der Orchestrator liest das Ergebnis und startet den `reviewer`, der mit `ALLOW`, `CONDITIONAL` oder `BLOCK` endet (`R-code-commit`).
+- Er hält das Ergebnis mit `usage.py --outcome <role> <tier> accepted|reworked|escalated` fest (`R-role-outcome`).
+
+## 7. Commit und der Weg zurück zu dir
+
+Der Orchestrator führt [`act-commit`](/agentic-coding-template-docs/de/reference/skills/#act-commit) aus: Beleg, Archiv, Journal, Commit.
+
+- `PreToolUse` auf dem `git commit` führt `secret-scan` und die Prüfungen von `security-check` auf dem gestagten Diff aus; das Stagen läuft durch `commit-pathspec`. `commit-hashes` weist danach auf einen Hash hin, den kein Repository kennt.
+- Du bekommst eine Chat-Antwort, wenn das Ergebnis feststeht (`R-human-chat`): Ergebnis, Beleg, offene Kennungen.
+- Eine Frage oder ein Todo wartet in `docs/ai/inbox/`; das Board zeigt sie, neu erzeugt beim Sitzungsstart und nach einem Merge oder Pull.
+- `Stop` und `SessionEnd` zeigen dir nichts; sie schreiben höchstens das Log (`logging: on`), und `Stop` stellt den Hinweis `model-switch` in die Warteschlange.
+
+## Sonderfälle
+
+- **Nur Copilot:** Mit nur `copilot` in `tools` kommen die Hooks als `.github/hooks/act.json`; Änderungen über sein Tool `apply_patch` werden nicht geprüft.
+- **Ein Tool ohne Hooks:** Gemini CLI liest die Regeln und Skills als Anweisungen; keine Prüfung läuft, also lehnt nichts ab.
+- **Eine abgeschaltete Prüfung:** Eine Zeile auf `off` in `docs/ai/config.md` § Checks überspringt die Prüfung; `warn` lässt den Aufruf mit einem Hinweis durch.
+
+Siehe [Wo die Prüfungen laufen](/agentic-coding-template-docs/de/technical/safety-and-isolation/isolation/#wo-die-prüfungen-laufen).
+
+## Siehe auch
+
+- [Von der Idee zum Commit](/agentic-coding-template-docs/de/concepts/walkthrough/): derselbe Weg in einfachen Worten.
+- [Von der Idee zum Commit im Detail](/agentic-coding-template-docs/de/technical/how-it-works/walkthrough/): Dateien, Script-Aufrufe, Commit-Schritte.
+- [Rollen und Worker](/agentic-coding-template-docs/de/technical/how-it-works/roles/): Caps, Write Scope, Ergebnisse.
+- [Die Prüfungen im Detail](/agentic-coding-template-docs/de/technical/safety-and-isolation/checks/).
+- [Konfiguration, Referenz, Checks](/agentic-coding-template-docs/de/reference/configuration/#checks): jede Zeile und ihr Default.

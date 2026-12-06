@@ -3,10 +3,10 @@ title: Von der Idee zum Commit im Detail
 description: Die Dateien, Script-Aufrufe, der Auftrag und die Commit-Schritte hinter jedem Schritt des Durchlaufs.
 sidebar:
   order: 1
-sourceHash: c155262051a7552f8e3a490d2e4d7c94cd53e3881eba4b12409d4a2b0db80408
+sourceHash: 2097b4d7957433c2dfc95892e24cb3173eacf3ba1b07fbabccc0ac087c793443
 ---
 
-Diese Seite ergänzt die Mechanik hinter [Von der Idee zum Commit](/agentic-coding-template-docs/de/concepts/walkthrough/): was jeder Schritt mit den Dateien macht, welche Scripts laufen und was der Auftrag und der Commit enthalten. Namen, Kennungen und Daten sind dieselben erfundenen wie dort.
+Diese Seite ergänzt die Mechanik hinter [Von der Idee zum Commit](/agentic-coding-template-docs/de/concepts/walkthrough/): was jeder Schritt mit den Dateien macht, welche Scripts laufen und was der Auftrag und der Commit enthalten. Namen, Kennungen und Daten sind dieselben erfundenen wie dort. Welcher Hook und welche Prüfung bei jeder Stufe auslöst, steht auf [Von der Chat-Eingabe zum Code](/agentic-coding-template-docs/de/technical/how-it-works/lifecycle/).
 
 ## 1. Die Idee: das Whiteboard
 

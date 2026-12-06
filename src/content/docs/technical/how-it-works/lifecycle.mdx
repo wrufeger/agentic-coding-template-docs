@@ -1,0 +1,107 @@
+---
+title: From a chat message to code
+description: What fires, in order, from one chat message to a committed change, with the hooks, checks and files of each stage.
+sidebar:
+  order: 1.5
+---
+
+import Chat from '../../../../components/Chat.astro';
+import Diagram from '../../../../components/Diagram.astro';
+
+This page follows one invented message through the template's machinery: which hook event fires, which check runs, which file is read or written. The same message appears in plain words in [From idea to commit](/agentic-coding-template-docs/concepts/walkthrough/); the file contents are in [From idea to commit in detail](/agentic-coding-template-docs/technical/how-it-works/walkthrough/).
+
+<Chat>Add a CSV export to the orders list</Chat>
+
+<Diagram name="lifecycle" caption="One chat message from you to a commit and back. The hooks fire around every step; a worker never reports to the reviewer, always to the orchestrator." />
+
+1. You send the message; the `UserPromptSubmit` hook looks at it first.
+2. The orchestrator hands an assignment to one or more workers; `PreToolUse` checks the start.
+3. Each worker returns its result to the orchestrator.
+4. The orchestrator hands the change to the reviewer.
+5. The reviewer returns a verdict to the orchestrator.
+6. The orchestrator commits by pathspec.
+7. You get the answer in chat; questions and todos wait in the inbox.
+
+## 1. Before the first message
+
+The session start prepares the files the assistant works from.
+
+- `SessionStart` runs `dispatch.py`, which counts open and answered inbox entries, rebuilds the board (`docs/ai/board.md`) and the role files, and notes a newer template version.
+- It takes the snapshot `protected-watch` compares against later.
+- The rules are not loaded by a hook: Claude Code reads `CLAUDE.md`, which imports `docs/ai/local/rules.md`, which imports the files under `.act/rules/`.
+
+## 2. The message arrives
+
+The `UserPromptSubmit` hook runs before the model sees the message.
+
+- A message starting with `todo:`, `note:` or `idea:` is filed by quick capture without a model turn; `/act` shows the skill list. Both answers are the hook's, the message goes no further.
+- Otherwise the observers note it: the event log (when `logging` is on), a reminder when one is due, the hint to `/clear` once the context is large.
+- Our message is none of these, so it reaches the orchestrator. Its description matches the skill `act-idea` ("can we add X"), which the orchestrator runs.
+
+## 3. From idea to task
+
+Before building, the orchestrator files an idea, because of `R-work-idea-first`.
+
+- An `explorer` checks what exists; the concept goes to `docs/project/concepts/`.
+- The decision is a question in `docs/ai/inbox/`; your answer is booked in `docs/project/decisions.md`.
+- `entries.py new` files the backlog item and the task.
+
+Files and script calls: [From idea to commit in detail](/agentic-coding-template-docs/technical/how-it-works/walkthrough/).
+
+## 4. Starting workers
+
+The orchestrator starts workers with an assignment: a header (`Write scope:`, `Cap:`, `Tests:`) and the goal. Independent parts run in parallel, for example the export code and its tests.
+
+- `PreToolUse` on the `Agent` call runs `worker-scope-overlap` (a start whose `Write scope:` overlaps a running worker is refused) and records the `Cap:` and the `Write scope:` for the worker's later calls.
+- `SubagentStart` hands the worker its rules in parts (`--worker-rules 1` to `12`), because the role files carry `omitClaudeMd: true` and so skip `CLAUDE.md`.
+- The role file `.claude/agents/<role>.md` is generated from `.act/agents/<role>.md`. Its tier sets the model.
+
+Details: [Roles and workers](/agentic-coding-template-docs/technical/how-it-works/roles/).
+
+## 5. A worker's tool calls
+
+Every call of a worker passes `PreToolUse` before it runs and `PostToolUse` after it.
+
+| Group | Checks | Effect |
+| :--- | :--- | :--- |
+| Own files | `template-write-guard`, `git-metadata-guard` | refuse |
+| Worker bounds | `worker-write-scope`, `worker-docs-ai`, `worker-git-write`, `worker-nesting-guard`, `worker-cap` | refuse (`worker-cap` notes at the cap first) |
+| Places and secrets | `outside-root`, `secret-read` | refuse |
+| Dangerous commands | `recursive-delete`, `git-discard`, `commit-pathspec`, `cd-git` | refuse |
+| After the call | `protected-watch` | put back a changed protected file |
+| After the call | `worker-run-watch` | note to the worker and the orchestrator |
+
+The first refusal wins; its reason goes back to the worker, which reports what it could not do. All checks: [The checks in detail](/agentic-coding-template-docs/technical/safety-and-isolation/checks/) and [`R-cost-delegate`](/agentic-coding-template-docs/reference/rules/#r-cost-delegate).
+
+## 6. The result comes back
+
+A worker ends with a result of at most 40 lines and its evidence, for example the test run.
+
+- `SubagentStop` records the run's duration and tokens, frees the worker's write scope and, if the worker switched model, queues the `model-switch` note.
+- The orchestrator reads the result and starts the `reviewer`, which ends with `ALLOW`, `CONDITIONAL` or `BLOCK` (`R-code-commit`).
+- It records the outcome with `usage.py --outcome <role> <tier> accepted|reworked|escalated` (`R-role-outcome`).
+
+## 7. Commit and the way back to you
+
+The orchestrator runs [`act-commit`](/agentic-coding-template-docs/reference/skills/#act-commit): evidence, archive, journal, commit.
+
+- `PreToolUse` on the `git commit` runs `secret-scan` and the checks of `security-check` on the staged diff; the add runs through `commit-pathspec`. `commit-hashes` then notes a hash no repository knows.
+- You get one chat answer when the result is final (`R-human-chat`): the result, the evidence, open ids.
+- A question or a todo waits in `docs/ai/inbox/`; the board shows it, regenerated at the session start and after a merge or pull.
+- `Stop` and `SessionEnd` show you nothing; they only log (`logging: on`), and `Stop` queues the `model-switch` note.
+
+## Special cases
+
+- **Copilot only:** with only `copilot` in `tools`, the hooks come as `.github/hooks/act.json`; edits through its `apply_patch` tool are not checked.
+- **A tool without hooks:** Gemini CLI reads the rules and skills as instructions; no check runs, so nothing refuses.
+- **A check switched off:** a row set to `off` in `docs/ai/config.md` § Checks skips that check; `warn` lets the call through with a note.
+
+See [Where the checks run](/agentic-coding-template-docs/technical/safety-and-isolation/isolation/#where-the-checks-run).
+
+## Related
+
+- [From idea to commit](/agentic-coding-template-docs/concepts/walkthrough/): the same path in plain words.
+- [From idea to commit in detail](/agentic-coding-template-docs/technical/how-it-works/walkthrough/): files, script calls, commit steps.
+- [Roles and workers](/agentic-coding-template-docs/technical/how-it-works/roles/): caps, write scope, outcomes.
+- [The checks in detail](/agentic-coding-template-docs/technical/safety-and-isolation/checks/).
+- [Configuration reference, Checks](/agentic-coding-template-docs/reference/configuration/#checks): every row and its default.

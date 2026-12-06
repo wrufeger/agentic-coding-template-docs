@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 340" role="img" aria-labelledby="lc-t lc-d">
+  <title id="lc-t">From a chat message to code</title>
+  <desc id="lc-d">You send a chat message; hooks fire around every step. The orchestrator hands an assignment to several workers in parallel and gets their results back. It hands the change to the reviewer and gets a verdict back, commits, and answers you in chat, with questions and todos in the inbox. Workers never report to the reviewer directly.</desc>
+  <style>
+    .lc text { font-family: var(--sl-font, system-ui, sans-serif); fill: var(--sl-color-gray-2, #353841); }
+    .lc .h { font-size: 16px; font-weight: 700; fill: var(--sl-color-white, #17181c); }
+    .lc .s { font-size: 12px; }
+    .lc .ln { fill: none; stroke: var(--sl-color-gray-3, #545861); stroke-width: 2; }
+    .lc .tip { fill: var(--sl-color-gray-3, #545861); }
+    .lc .you { fill: var(--sl-color-orange-low, #fbe5cc); stroke: var(--sl-color-orange, #c4600a); stroke-width: 2; }
+    .lc .asst { fill: var(--sl-color-accent-low, #d9e1ff); stroke: var(--sl-color-accent, #4d4dd6); stroke-width: 2; }
+    .lc .wrk { fill: var(--sl-color-green-low, #cdeed8); stroke: var(--sl-color-green, #1f7a42); stroke-width: 2; }
+    .lc .band { fill: var(--sl-color-gray-6, #eceef2); stroke: var(--sl-color-gray-5, #c0c2c7); stroke-width: 1.5; stroke-dasharray: 2 4; }
+  </style>
+  <defs>
+    <marker id="lc-ar" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path class="tip" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+  <g class="lc">
+    <rect class="band" x="0" y="0" width="760" height="46" rx="10"/>
+    <text class="h" x="380" y="20" text-anchor="middle">Hooks fire around every step</text>
+    <text class="s" x="380" y="37" text-anchor="middle">SessionStart · UserPromptSubmit · PreToolUse · PostToolUse · SubagentStart · SubagentStop</text>
+    <rect class="you" x="0" y="80" width="130" height="80" rx="10"/>
+    <text class="h" x="65" y="116" text-anchor="middle">You</text>
+    <text class="s" x="65" y="136" text-anchor="middle">chat message</text>
+    <rect class="asst" x="265" y="80" width="200" height="80" rx="10"/>
+    <text class="h" x="365" y="116" text-anchor="middle">Orchestrator</text>
+    <text class="s" x="365" y="136" text-anchor="middle">rules · skill · assignment</text>
+    <rect class="wrk" x="606" y="62" width="150" height="80" rx="10"/>
+    <rect class="wrk" x="598" y="71" width="150" height="80" rx="10"/>
+    <rect class="wrk" x="590" y="80" width="150" height="80" rx="10"/>
+    <text class="h" x="665" y="116" text-anchor="middle">Workers</text>
+    <text class="s" x="665" y="136" text-anchor="middle">several in parallel</text>
+    <rect class="wrk" x="590" y="230" width="150" height="80" rx="10"/>
+    <text class="h" x="665" y="266" text-anchor="middle">reviewer</text>
+    <text class="s" x="665" y="286" text-anchor="middle">ALLOW · CONDITIONAL · BLOCK</text>
+    <rect class="asst" x="265" y="230" width="130" height="80" rx="10"/>
+    <text class="h" x="330" y="266" text-anchor="middle">Commit</text>
+    <text class="s" x="330" y="286" text-anchor="middle">by pathspec</text>
+    <rect class="you" x="0" y="230" width="130" height="80" rx="10"/>
+    <text class="h" x="65" y="258" text-anchor="middle">You read</text>
+    <text class="s" x="65" y="278" text-anchor="middle">chat answer</text>
+    <text class="s" x="65" y="294" text-anchor="middle">inbox · board</text>
+    <path class="ln" d="M134 120 H261" marker-end="url(#lc-ar)"/>
+    <text class="s" x="198" y="110" text-anchor="middle">1 message</text>
+    <path class="ln" d="M469 108 H586" marker-end="url(#lc-ar)"/>
+    <text class="s" x="527" y="98" text-anchor="middle">2 assignment</text>
+    <path class="ln" d="M586 138 H469" marker-end="url(#lc-ar)"/>
+    <text class="s" x="527" y="156" text-anchor="middle">3 result</text>
+    <path class="ln" d="M420 160 V250 H586" marker-end="url(#lc-ar)"/>
+    <text class="s" x="500" y="244" text-anchor="middle">4 change</text>
+    <path class="ln" d="M586 290 H444 V164" marker-end="url(#lc-ar)"/>
+    <text class="s" x="515" y="284" text-anchor="middle">5 verdict</text>
+    <path class="ln" d="M330 164 V226" marker-end="url(#lc-ar)"/>
+    <text class="s" x="338" y="200">6</text>
+    <path class="ln" d="M261 270 H134" marker-end="url(#lc-ar)"/>
+    <text class="s" x="198" y="260" text-anchor="middle">7 answer</text>
+  </g>
+</svg>
