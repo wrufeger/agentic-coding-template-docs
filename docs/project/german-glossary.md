@@ -51,6 +51,9 @@ read, not easier. So:
 | technical details | Technik | the sidebar area and the label of the link to a technical page |
 | Guide (sidebar area) | Anleitung | |
 | Reference (sidebar area) | Referenz | |
+| Skills, roles and scripts (sidebar group) | Skills, Rollen und Scripts | |
+| Rules (sidebar group) | Regeln | |
+| Configuration and formats (sidebar group) | Konfiguration und Formate | |
 | Extensions (sidebar group) | Erweiterungen | |
 | How it works (sidebar group) | Funktionsweise | |
 | Install and update (sidebar group) | Installation und Update | |

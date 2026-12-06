@@ -8,8 +8,8 @@ written by hand, German pages are translations of the English ones.
 npm install                    # once
 npm run dev                    # local preview
 npm run build                  # production build (checks the generated reference first)
-npm run gen                    # regenerate the reference pages and their sidebar list (src/data/reference-sidebar.json)
-npm run check:sidebar          # every sidebar link with an anchor and every prev/next link lands on an existing target (dist/; runs after each build)
+npm run gen                    # regenerate the reference pages
+npm run check:sidebar          # every prev/next link of the reference pages (and any sidebar link with an anchor) lands on an existing target (dist/; runs after each build)
 npm run check:translations     # report stale German pages
 npm run check:links            # check the links on the further-reading pages (network)
 npm run sync                   # plan: what a template update would change
@@ -26,16 +26,15 @@ the owner's word.
 
 - Pages are Markdown files under `src/content/docs/` (English, root locale) and `src/content/docs/de/` (German,
   same relative path). Frontmatter: `title`, `description`, `sidebar.order`.
-- The sidebar is `sidebar` in `astro.config.mjs`, one `autogenerate` directory per group. A new page is a new
-  file in a group folder; a new group is a new folder plus an entry there with a German label
+- The sidebar is `sidebar` in `astro.config.mjs`. The Guide and Technical areas use one `autogenerate` directory per group;
+  the Reference area lists its pages by name in three groups. A new page is a new file in a group folder (for
+  Reference: also an entry in its group); a new group is a new folder plus an entry there with a German label
   (`translations.de`).
 - The landing page is `src/content/docs/index.mdx` (and `de/index.mdx`).
 - Reference pages are generated: change the template or `scripts/gen-reference.mjs`, then `npm run gen`. Each page
   names the template commit it comes from (`template.commit` in `.act-lock.json`, linked to GitHub) — `sync` takes the
   tip of the template's `main`, not the last release, so the release number is never shown. Without a commit the
-  generator stops instead of writing a placeholder. It also writes `src/data/reference-sidebar.json` (every reference
-  page with its `## ` headings and their anchor ids); `astro.config.mjs` turns it into the collapsed groups of the
-  Reference area, `Sidebar.astro` swaps in the German anchors, and `gen:check` (run by `prebuild`) fails when it is stale.
+  generator stops instead of writing a placeholder. `gen:check` (run by `prebuild`) fails when a generated page is stale.
 - German reference texts live in a catalog, `src/translations/de/reference/<page>.md`: one `## <id>` section per entry
   with `<!-- source: <hash> -->` of its English text. `npm run translations:skeleton` adds entries for new ids
   (English text, marked `<!-- todo: translate -->`, never overwriting); translate the text, remove the marker, run

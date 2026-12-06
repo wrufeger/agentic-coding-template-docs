@@ -4,32 +4,14 @@ import SidebarPersister from '@astrojs/starlight/components/SidebarPersister.ast
 import SidebarSublist from '@astrojs/starlight/components/SidebarSublist.astro';
 import { Icon } from '@astrojs/starlight/components';
 
-import referenceMenu from '../data/reference-sidebar.json';
-
 import type { StarlightRouteData } from '@astrojs/starlight/route-data';
 
 type Entry = StarlightRouteData['sidebar'][number];
 type Group = Extract<Entry, { type: 'group' }>;
 
-const { sidebar: routeSidebar, locale } = Astro.locals.starlightRoute;
+const { sidebar: routeSidebar } = Astro.locals.starlightRoute;
 
-// The sidebar config is one for all languages, so the reference links carry the English heading anchors. On a German page
-// they are swapped for the German anchors from the generated data (scripts/gen-reference.mjs), matched by position.
-const germanAnchor = new Map<string, string>();
-referenceMenu.en.forEach((page, i) => {
-	page.entries.forEach((entry, j) => {
-		const de = referenceMenu.de[i]?.entries[j];
-		if (de && de.anchor !== entry.anchor) germanAnchor.set(`/reference/${page.slug}/#${entry.anchor}`, de.anchor);
-	});
-});
-const localize = (entry: Entry): Entry => {
-	if (entry.type === 'group') return { ...entry, entries: entry.entries.map(localize) };
-	const at = entry.href.indexOf('#');
-	if (at === -1) return entry;
-	const de = germanAnchor.get(entry.href.slice(entry.href.indexOf('/reference/'), at + 1) + entry.href.slice(at + 1));
-	return de ? { ...entry, href: `${entry.href.slice(0, at + 1)}${de}` } : entry;
-};
-const sidebar = locale === 'de' ? routeSidebar.map(localize) : routeSidebar;
+const sidebar = routeSidebar;
 // Order follows the three areas in astro.config.mjs.
 const areaDefs = [
 	{ key: 'guide', icon: 'open-book' },

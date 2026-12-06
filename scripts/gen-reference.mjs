@@ -3,13 +3,11 @@
 // No dependencies (fs/path only). Deterministic: same input gives byte-identical output.
 //
 //   node scripts/gen-reference.mjs                 write the pages
-//   node scripts/gen-reference.mjs --check         exit 1 and list pages (and the sidebar data) that would change
+//   node scripts/gen-reference.mjs --check         exit 1 and list pages that would change
 //   node scripts/gen-reference.mjs --act <dir>     read another .act directory (tests)
-//   node scripts/gen-reference.mjs --out <dir>     write to another directory (tests; the sidebar data goes to <dir>/reference-sidebar.json)
+//   node scripts/gen-reference.mjs --out <dir>     write to another directory (tests)
 //   node scripts/gen-reference.mjs --translations <dir>  read the German catalogs from another directory (tests)
 //   node scripts/gen-reference.mjs --skeleton      add missing catalog entries (English text + todo marker), never overwrite
-//   Also writes src/data/reference-sidebar.json: per language the reference pages (frontmatter order, index left out)
-//   with their `## ` headings and the anchor ids Starlight generates; astro.config.mjs and Sidebar.astro read it.
 //   node scripts/gen-reference.mjs --entries       print every catalog entry id with its source hash as JSON
 
 import fs from 'node:fs';
@@ -647,85 +645,6 @@ function buildAll(l) {
 const pagesEn = buildAll('en');
 const pagesDe = buildAll('de');
 
-// ---------- sidebar data ----------
-// Anchor ids as Starlight (github-slugger) makes them: lower case, everything but letters, marks, numbers,
-// "_", "-" and spaces dropped, spaces to "-"; every heading of the page (h1 to h6) counts for the "-1" suffix of duplicates.
-function slugOf(text) {
-  return text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, '').replace(/ /g, '-');
-}
-function plainHeading(text) {
-  return text
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/`([^`]*)`/g, '$1')
-    .replace(/[\x5c]([\x5c`*_{}\[\]()#+.!<>|-])/g, '$1')
-    .replace(/(\*\*|__|\*)/g, '')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&#123;/g, '{')
-    .replace(/&#125;/g, '}')
-    .replace(/&amp;/g, '&')
-    .trim();
-}
-function pageEntries(text) {
-  const used = new Map();
-  const entries = [];
-  let fence = null;
-  for (const line of text.split('\n')) {
-    const f = /^\s*(```+|~~~+)/.exec(line);
-    if (f) {
-      if (!fence) fence = f[1][0];
-      else if (f[1][0] === fence) fence = null;
-      continue;
-    }
-    if (fence) continue;
-    const m = /^(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/.exec(line);
-    if (!m) continue;
-    const label = plainHeading(m[2]);
-    const base = slugOf(label);
-    // As github-slugger: the counter of the base slug goes up before it becomes the suffix (Foo, Foo-1, Foo-2).
-    let id = base;
-    while (used.has(id)) {
-      used.set(base, used.get(base) + 1);
-      id = `${base}-${used.get(base)}`;
-    }
-    used.set(id, 0);
-    if (m[1].length === 2) entries.push({ label, anchor: id });
-  }
-  return entries;
-}
-function sidebarData(pages) {
-  const list = [];
-  for (const [file, text] of Object.entries(pages)) {
-    if (file === 'index.md') continue;
-    list.push({
-      slug: file.replace(/\.md$/, ''),
-      title: JSON.parse(/^title: (.*)$/m.exec(text)[1]),
-      order: Number(/^ {2}order: (\d+)$/m.exec(text)[1]),
-      // A page's own "Overview" heading is the group's first link already (added by astro.config.mjs).
-      entries: pageEntries(frontmatter(text).body).filter((e) => !/^(Overview|Übersicht|Überblick)$/.test(e.label)),
-    });
-  }
-  list.sort((a, b) => a.order - b.order);
-  return list.map(({ order, ...rest }) => rest);
-}
-const sidebarEn = sidebarData(pagesEn);
-const sidebarDe = sidebarData(pagesDe);
-// The sidebar config and Sidebar.astro match English and German links by position: both lists must have the same shape.
-sidebarEn.forEach((page, i) => {
-  const de = sidebarDe[i];
-  if (!de || de.slug !== page.slug || de.entries.length !== page.entries.length) {
-    fail(
-      `sidebar data: page "${page.slug}" differs between English (${page.entries.length} headings) and German ` +
-        `(${de ? `${de.slug}, ${de.entries.length} headings` : 'missing'})`,
-    );
-  }
-});
-if (sidebarDe.length !== sidebarEn.length) fail('sidebar data: English and German have a different number of reference pages');
-const sidebarText = JSON.stringify({ en: sidebarEn, de: sidebarDe }, null, 1) + '\n';
-const sidebarFile = optValue('--out')
-  ? path.join(outDir, 'reference-sidebar.json')
-  : path.join(root, 'src', 'data', 'reference-sidebar.json');
-
 // --entries: machine-readable list of every catalog entry (used by check-translations.mjs).
 if (argv.includes('--entries')) {
   const dump = {};
@@ -764,7 +683,6 @@ for (const name of Object.keys(pagesEn).sort()) {
   targets.push({ label: name, file: path.join(outDir, name), text: pagesEn[name] });
   targets.push({ label: `de/${name}`, file: path.join(deDir, name), text: pagesDe[name] });
 }
-targets.push({ label: path.relative(root, sidebarFile).split(path.sep).join('/'), file: sidebarFile, text: sidebarText });
 const changed = [];
 for (const t of targets) {
   const cur = fs.existsSync(t.file) ? fs.readFileSync(t.file, 'utf8') : null;
@@ -776,13 +694,13 @@ for (const t of targets) {
     }
   }
 }
-const total = targets.length - 1;
+const total = targets.length;
 if (check) {
   if (changed.length) {
-    console.log(`gen-reference: ${changed.length} page(s) or data file out of date: ${changed.join(', ')}`);
+    console.log(`gen-reference: ${changed.length} page(s) out of date: ${changed.join(', ')}`);
     process.exit(1);
   }
-  console.log(`gen-reference: all ${total} pages and the sidebar data up to date (template commit ${commitShort})`);
+  console.log(`gen-reference: all ${total} pages up to date (template commit ${commitShort})`);
 } else {
-  console.log(`gen-reference: wrote ${total} pages and the sidebar data from template commit ${commitShort}${changed.length ? '' : ' - no change'}`);
+  console.log(`gen-reference: wrote ${total} pages from template commit ${commitShort}${changed.length ? '' : ' - no change'}`);
 }
