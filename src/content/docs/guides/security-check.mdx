@@ -1,0 +1,76 @@
+---
+title: The security check
+description: What the security check does before a commit - dangerous patterns, vulnerable dependencies, the deep check - how to switch its level and what to do with a finding.
+sidebar:
+  order: 2
+---
+import Chat from '../../../components/Chat.astro';
+
+The security check looks at your code and your dependencies before a commit and stops the commit when it finds something risky. You choose how much it does with one level.
+
+## Choose the level
+
+The level is the value of `security-check` in the Checks table of `docs/ai/config.md`. Unlike the other checks it does not take `block`, `warn` or `off`; it takes one of these:
+
+| Value | Runs |
+| :--- | :--- |
+| `off` | nothing |
+| `local` (default) | the dangerous-pattern scan |
+| `deps` | the pattern scan plus the dependency lookup |
+| `full` | both, plus the deep check on request and before a release |
+
+To change it, ask the assistant or edit the row yourself:
+
+<Chat>/act-config security-check deps</Chat>
+
+- `local` costs nothing and needs no tool.
+- Switch to `deps` when the project has lock files and you want known-vulnerability findings before they ship.
+- Use `full` before releases.
+
+The exact row is in the [configuration reference](/agentic-coding-template-docs/reference/configuration/#checks). [How configuration works](/agentic-coding-template-docs/concepts/configuration/) explains checks in general.
+
+## Dangerous patterns
+
+At every level but `off`, each `git commit` scans the added lines for risky constructs. Examples are `eval`/`exec`, `shell=True`, `pickle.loads`, `yaml.load` without a safe loader, `v-html`, `innerHTML =` and SQL built by string concatenation.
+
+- A hit stops the commit **once** per file and pattern, with its location.
+- Fix it, or commit again to let it through.
+- To exempt one line for good, put `act:allow-danger` on it.
+- Documentation (`.md`, `.txt`, `.rst`) and everything under `.act/` are never scanned.
+- Only the coding rule sets you switched on in `docs/project/coding_rules.md` are scanned for.
+
+In a project taken over with `act-adopt`, findings that were already in the code do not hold the first commit.
+
+Which patterns count, and how the scan reads SQL, is on the [technical page](/agentic-coding-template-docs/technical/safety-and-isolation/security-check/).
+
+## Dependency gaps
+
+At `deps` and `full`, a commit that touches a lock file triggers a live lookup of known vulnerabilities in your dependencies. The first commit may be denied once with "dependency scan running"; commit again and it reads the result.
+
+- An unaccepted finding of severity high or critical holds the commit. The message names package, version, advisory id, severity and fixed version.
+- A lower or unknown severity is only noted.
+- After `git merge`, `git pull` or `git cherry-pick` a finding lands in your inbox; the daily check at session start shows it as a note there. Neither holds anything up.
+- A missing tool, or no network, does not stop a commit. It is noted instead. A few failures do hold the commit, see the [special cases](/agentic-coding-template-docs/technical/safety-and-isolation/security-check/#special-cases).
+
+### What to do with a finding
+
+- **Update the package** to the fixed version. The skill `act-deps` does this in traceable steps; ask for it in plain words, for example "update the dependencies".
+- **Accept it deliberately:** add a line `- <advisory-id>: <reason>` to `docs/ai/local/security-accepted.md`, one per line. Use the id the scanning tool reports.
+- **Drop only this scan:** set `security-check: local`.
+
+## The deep check
+
+At `full`, `security_deep.py` runs Semgrep with open rule sets. It runs only on request and before a release (`act-release`), never on every commit. The release also gets a security pass by the `reviewer` role. The call and the verdict rules are on the [technical page](/agentic-coding-template-docs/technical/safety-and-isolation/security-check/#the-deep-check).
+
+## Secrets are a separate check
+
+`secret-scan` is a regular `block`/`warn`/`off` check. It stops a commit whose staged diff holds a key, token, private key, `.env` file or high-entropy assignment. A line carrying `act:allow-secret` is exempt. Details are in [The checks in detail](/agentic-coding-template-docs/technical/safety-and-isolation/checks/#secret-scan).
+
+## Related
+
+- [How configuration works](/agentic-coding-template-docs/concepts/configuration/): how checks and their values work in general
+- [Configuration reference](/agentic-coding-template-docs/reference/configuration/#checks): the exact `security-check` row
+- [Technical details](/agentic-coding-template-docs/technical/safety-and-isolation/security-check/): patterns, scan tools, special cases, the deep check
+- [The checks in detail](/agentic-coding-template-docs/technical/safety-and-isolation/checks/): the other checks, including `secret-scan`
+- `act-deps`: update dependencies in steps
+- `act-release`: runs the deep check before a release

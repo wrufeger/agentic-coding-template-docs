@@ -1,0 +1,77 @@
+---
+title: Sicherheitsprüfung
+description: Was die Sicherheitsprüfung vor einem Commit tut - gefährliche Muster, verwundbare Abhängigkeiten, die tiefe Prüfung - wie du ihre Stufe umschaltest und was du mit einem Befund tust.
+sidebar:
+  order: 2
+sourceHash: 7d09744b0a14fac16698464ed5248a72a32caa1952049b37745a00df05b162bf
+---
+import Chat from '../../../../components/Chat.astro';
+
+Die Sicherheitsprüfung sieht sich vor einem Commit deinen Code und deine Abhängigkeiten an und stoppt den Commit, wenn sie etwas Riskantes findet. Wie viel sie tut, legst du mit einer Stufe fest.
+
+## Die Stufe wählen
+
+Die Stufe ist der Wert von `security-check` in der Tabelle Checks von `docs/ai/config.md`. Anders als die übrigen Prüfungen nimmt sie nicht `block`, `warn` oder `off`, sondern einen dieser Werte:
+
+| Wert | Führt aus |
+| :--- | :--- |
+| `off` | nichts |
+| `local` (Standard) | den Scan nach gefährlichen Mustern |
+| `deps` | den Musterscan plus die Abhängigkeitsabfrage |
+| `full` | beides, plus die tiefe Prüfung auf Anforderung und vor einem Release |
+
+Zum Ändern bitte den Assistenten darum, oder bearbeite die Zeile selbst:
+
+<Chat>/act-config security-check deps</Chat>
+
+- `local` kostet nichts und braucht kein Werkzeug.
+- Wechsle zu `deps`, wenn das Projekt Lock-Dateien hat und du Befunde zu bekannten Schwachstellen haben willst, bevor sie ausgeliefert werden.
+- Nimm `full` vor Releases.
+
+Die genaue Zeile steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#checks). [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/) erklärt Prüfungen allgemein.
+
+## Gefährliche Muster
+
+Bei jeder Stufe außer `off` durchsucht jedes `git commit` die hinzugefügten Zeilen nach riskanten Konstrukten. Beispiele sind `eval`/`exec`, `shell=True`, `pickle.loads`, `yaml.load` ohne sicheren Loader, `v-html`, `innerHTML =` und per Zeichenkettenverkettung gebautes SQL.
+
+- Ein Treffer stoppt den Commit **einmal** pro Datei und Muster, mit Fundstelle.
+- Behebe ihn, oder committe erneut, um ihn durchzulassen.
+- Um eine Zeile dauerhaft auszunehmen, setze `act:allow-danger` auf sie.
+- Dokumentation (`.md`, `.txt`, `.rst`) und alles unter `.act/` wird nie gescannt.
+- Gesucht wird nur nach den Coding-Regelsätzen, die du in `docs/project/coding_rules.md` eingeschaltet hast.
+
+In einem mit `act-adopt` übernommenen Projekt halten Funde, die schon im Code waren, den ersten Commit nicht auf.
+
+Welche Muster zählen und wie der Scan SQL liest, steht auf der [Technik-Seite](/agentic-coding-template-docs/de/technical/safety-and-isolation/security-check/).
+
+## Abhängigkeitslücken
+
+Bei `deps` und `full` löst ein Commit, der eine Lock-Datei berührt, eine Live-Abfrage bekannter Schwachstellen in deinen Abhängigkeiten aus. Der erste Commit kann einmal mit „dependency scan running“ abgelehnt werden; committe erneut, dann liest er das Ergebnis.
+
+- Ein nicht akzeptierter Befund der Schwere high oder critical hält den Commit an. Die Meldung nennt Paket, Version, Advisory-Id, Schwere und behobene Version.
+- Eine geringere oder unbekannte Schwere wird nur vermerkt.
+- Nach `git merge`, `git pull` oder `git cherry-pick` landet ein Befund in deiner Inbox; die tägliche Prüfung beim Sitzungsstart zeigt ihn dort als Hinweis. Beides hält nichts auf.
+- Ein fehlendes Werkzeug oder fehlendes Netz stoppt keinen Commit. Es wird stattdessen vermerkt. Einige Fehler halten den Commit doch an, siehe die [Sonderfälle](/agentic-coding-template-docs/de/technical/safety-and-isolation/security-check/#sonderfälle).
+
+### Was du mit einem Befund tust
+
+- **Das Paket aktualisieren** auf die behobene Version. Der Skill `act-deps` tut das in nachvollziehbaren Schritten; bitte in eigenen Worten darum, etwa „Aktualisiere die Abhängigkeiten“.
+- **Ihn bewusst akzeptieren:** füge eine Zeile `- <advisory-id>: <reason>` in `docs/ai/local/security-accepted.md` ein, eine pro Zeile. Nimm die Id, die das Scan-Werkzeug meldet.
+- **Nur diesen Scan abschalten:** setze `security-check: local`.
+
+## Die tiefe Prüfung
+
+Bei `full` führt `security_deep.py` Semgrep mit offenen Regelsätzen aus. Sie läuft nur auf Anforderung und vor einem Release (`act-release`), nie bei jedem Commit. Das Release bekommt außerdem einen Sicherheitsdurchgang durch die Rolle `reviewer`. Aufruf und Urteilsregeln stehen auf der [Technik-Seite](/agentic-coding-template-docs/de/technical/safety-and-isolation/security-check/#die-tiefe-prüfung).
+
+## Geheimnisse sind eine eigene Prüfung
+
+`secret-scan` ist eine reguläre `block`/`warn`/`off`-Prüfung. Sie stoppt einen Commit, dessen vorgemerkter Diff einen Schlüssel, Token, privaten Schlüssel, eine `.env`-Datei oder eine Zuweisung mit hoher Entropie enthält. Eine Zeile mit `act:allow-secret` ist ausgenommen. Einzelheiten stehen in [Die Prüfungen im Detail](/agentic-coding-template-docs/de/technical/safety-and-isolation/checks/#secret-scan).
+
+## Siehe auch
+
+- [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/): wie Prüfungen und ihre Werte allgemein funktionieren
+- [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#checks): die genaue Zeile `security-check`
+- [Technik](/agentic-coding-template-docs/de/technical/safety-and-isolation/security-check/): Muster, Scan-Werkzeuge, Sonderfälle, die tiefe Prüfung
+- [Die Prüfungen im Detail](/agentic-coding-template-docs/de/technical/safety-and-isolation/checks/): die übrigen Prüfungen, einschließlich `secret-scan`
+- `act-deps`: Abhängigkeiten in Schritten aktualisieren
+- `act-release`: führt vor einem Release die tiefe Prüfung aus
