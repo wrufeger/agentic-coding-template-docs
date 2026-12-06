@@ -1,51 +1,57 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 140" role="img" aria-labelledby="ow-t ow-d">
-  <title id="ow-t">Orchestrator and worker</title>
-  <desc id="ow-d">Five steps: you name a goal or a role, the orchestrator writes a bounded assignment, a worker returns a result with evidence, the reviewer answers ALLOW, CONDITIONAL or BLOCK, the orchestrator commits. After a BLOCK the work is fixed first.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 260" role="img" aria-labelledby="ow-t ow-d">
+  <title id="ow-t">Orchestrator and workers</title>
+  <desc id="ow-d">You give the orchestrator a goal, a role and your answers and get a summary and questions back. The orchestrator hands assignments to one or more workers at the same time and gets each result with evidence back. It starts the reviewer as a worker too and gets ALLOW, CONDITIONAL or BLOCK back. The orchestrator reviews results, watches every step, records it in the journal and commits.</desc>
   <style>
     .ow text { font-family: var(--sl-font, system-ui, sans-serif); fill: var(--sl-color-gray-2, #353841); }
     .ow .h { font-size: 15px; font-weight: 700; fill: var(--sl-color-white, #17181c); }
     .ow .s { font-size: 11px; }
-    .ow .n { font-size: 11px; font-weight: 700; }
+    .ow .a { font-size: 10px; }
     .ow .ln { fill: none; stroke: var(--sl-color-gray-3, #545861); stroke-width: 2; }
-    .ow .back { fill: none; stroke: var(--sl-color-red, #b3202a); stroke-width: 1.5; stroke-dasharray: 5 4; }
     .ow .tip { fill: var(--sl-color-gray-3, #545861); }
-    .ow .tipr { fill: var(--sl-color-red, #b3202a); }
     .ow .you { fill: var(--sl-color-orange-low, #fbe5cc); stroke: var(--sl-color-orange, #c4600a); stroke-width: 2; }
     .ow .asst { fill: var(--sl-color-accent-low, #d9e1ff); stroke: var(--sl-color-accent, #4d4dd6); stroke-width: 2; }
     .ow .wrk { fill: var(--sl-color-green-low, #cdeed8); stroke: var(--sl-color-green, #1f7a42); stroke-width: 2; }
   </style>
   <defs>
     <marker id="ow-ar" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path class="tip" d="M0 0 L10 5 L0 10 z"/></marker>
-    <marker id="ow-arr" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path class="tipr" d="M0 0 L10 5 L0 10 z"/></marker>
   </defs>
   <g class="ow">
-    <rect class="you" x="0" y="10" width="120" height="70" rx="10"/>
-    <text class="n" x="10" y="27">1</text>
-    <text class="h" x="60" y="48" text-anchor="middle">You</text>
-    <text class="s" x="60" y="66" text-anchor="middle">goal or role</text>
-    <rect class="asst" x="150" y="10" width="120" height="70" rx="10"/>
-    <text class="n" x="160" y="27">2</text>
-    <text class="h" x="210" y="48" text-anchor="middle">Orchestrator</text>
-    <text class="s" x="210" y="66" text-anchor="middle">assignment</text>
-    <rect class="wrk" x="300" y="10" width="120" height="70" rx="10"/>
-    <text class="n" x="310" y="27">3</text>
-    <text class="h" x="360" y="48" text-anchor="middle">Worker</text>
-    <text class="s" x="360" y="66" text-anchor="middle">result + evidence</text>
-    <rect class="wrk" x="450" y="10" width="120" height="70" rx="10"/>
-    <text class="n" x="460" y="27">4</text>
-    <text class="h" x="510" y="36" text-anchor="middle">reviewer</text>
-    <text class="s" x="510" y="52" text-anchor="middle">ALLOW</text>
-    <text class="s" x="510" y="64" text-anchor="middle">CONDITIONAL</text>
-    <text class="s" x="510" y="76" text-anchor="middle">BLOCK</text>
-    <rect class="asst" x="600" y="10" width="120" height="70" rx="10"/>
-    <text class="n" x="610" y="27">5</text>
-    <text class="h" x="660" y="48" text-anchor="middle">Orchestrator</text>
-    <text class="s" x="660" y="66" text-anchor="middle">commits</text>
-    <path class="ln" d="M124 45 H144" marker-end="url(#ow-ar)"/>
-    <path class="ln" d="M274 45 H294" marker-end="url(#ow-ar)"/>
-    <path class="ln" d="M424 45 H444" marker-end="url(#ow-ar)"/>
-    <path class="ln" d="M574 45 H594" marker-end="url(#ow-ar)"/>
-    <path class="back" d="M510 80 V104 H360 V84" marker-end="url(#ow-arr)"/>
-    <text class="s" x="435" y="124" text-anchor="middle">BLOCK: rework</text>
+    <rect class="you" x="0" y="95" width="100" height="60" rx="10"/>
+    <text class="h" x="50" y="130" text-anchor="middle">You</text>
+    <rect class="asst" x="230" y="10" width="160" height="235" rx="10"/>
+    <text class="h" x="310" y="86" text-anchor="middle">Orchestrator</text>
+    <text class="s" x="310" y="108" text-anchor="middle">plans and hands over</text>
+    <text class="s" x="310" y="124" text-anchor="middle">reviews results</text>
+    <text class="s" x="310" y="140" text-anchor="middle">watches every step</text>
+    <text class="s" x="310" y="156" text-anchor="middle">records in the journal</text>
+    <text class="s" x="310" y="172" text-anchor="middle">commits</text>
+    <path class="ln" d="M104 112 H226" marker-end="url(#ow-ar)"/>
+    <text class="a" x="165" y="94" text-anchor="middle">goal, role,</text>
+    <text class="a" x="165" y="106" text-anchor="middle">answers</text>
+    <path class="ln" d="M226 138 H104" marker-end="url(#ow-ar)"/>
+    <text class="a" x="165" y="152" text-anchor="middle">summary,</text>
+    <text class="a" x="165" y="164" text-anchor="middle">questions</text>
+    <rect class="wrk" x="520" y="10" width="140" height="60" rx="10"/>
+    <text class="h" x="590" y="46" text-anchor="middle">Worker</text>
+    <path class="ln" d="M394 30 H516" marker-end="url(#ow-ar)"/>
+    <text class="a" x="455" y="24" text-anchor="middle">assignment</text>
+    <path class="ln" d="M516 54 H394" marker-end="url(#ow-ar)"/>
+    <text class="a" x="455" y="67" text-anchor="middle">result + evidence</text>
+    <rect class="wrk" x="520" y="85" width="140" height="60" rx="10"/>
+    <text class="h" x="590" y="121" text-anchor="middle">Worker</text>
+    <path class="ln" d="M394 105 H516" marker-end="url(#ow-ar)"/>
+    <text class="a" x="455" y="99" text-anchor="middle">assignment</text>
+    <path class="ln" d="M516 129 H394" marker-end="url(#ow-ar)"/>
+    <text class="a" x="455" y="142" text-anchor="middle">result + evidence</text>
+    <text class="s" x="590" y="160" text-anchor="middle">several at once</text>
+    <rect class="wrk" x="520" y="175" width="140" height="70" rx="10"/>
+    <text class="h" x="590" y="193" text-anchor="middle">reviewer</text>
+    <text class="s" x="590" y="208" text-anchor="middle">ALLOW</text>
+    <text class="s" x="590" y="220" text-anchor="middle">CONDITIONAL</text>
+    <text class="s" x="590" y="232" text-anchor="middle">BLOCK</text>
+    <path class="ln" d="M394 195 H516" marker-end="url(#ow-ar)"/>
+    <text class="a" x="455" y="189" text-anchor="middle">assignment</text>
+    <path class="ln" d="M516 219 H394" marker-end="url(#ow-ar)"/>
+    <text class="a" x="455" y="232" text-anchor="middle">verdict</text>
   </g>
 </svg>

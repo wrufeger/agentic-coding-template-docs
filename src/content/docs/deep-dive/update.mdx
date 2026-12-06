@@ -1,0 +1,332 @@
+---
+title: Update
+description: The scripts, steps and special cases behind act-update.
+sidebar:
+  order: 1
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+This page adds the script calls, the internal steps and the special cases behind [Update](/agentic-coding-template-docs/getting-started/update/); start there for everyday use.
+
+## The script calls
+
+`/act-update` runs `python .act/scripts/update.py`. You can run it yourself:
+
+```sh title="Console"
+# show the diff and describe the later steps, write nothing but the update note
+python .act/scripts/update.py --plan
+# the real run, asks for consent
+python .act/scripts/update.py
+```
+
+`--plan` names the fetched commit and keeps it, with no time limit.
+
+- A real run applies exactly that commit if source, channel, `--ref` and installed commit match. It says so when the
+  source has moved on since; a rewritten source is refused.
+- If they do not match, the run stops before fetching, keeps the file and asks for a new `--plan`.
+- A source that is a plain folder has no commit, so it gets no plan file.
+
+Other options:
+
+| Option | Effect |
+| :--- | :--- |
+| `--source <address>`, `--ref <tag-or-commit>` | Another source, a tag or a commit. `--ref` beats the channel. |
+| `--channel release\|latest` | Overrides `update-channel` for one run. |
+| `--on-local-changes rescue\|discard\|abort` | Answers the question about edits in `.act/` up front. |
+| `--yes`, `--no-commit` | Skips the consent prompt once you agreed; leaves the commit to you. |
+| `--versions`, `--versions --short` | Installed and available versions, long and three-line form. |
+| `--catch-up` | Finishes the later steps from the `.act/` on disk, without a fetch. |
+| `--allow-downgrade` | Allows an older state than the installed one. |
+
+## Before you start
+
+- **Clean tree.** Commit or finish open work first. Updating needs Git 2.25 or newer.
+- **Source.** The template's address lives in `.act-lock.json` (`template.source`).
+  - The source recorded there comes first. A git remote named `template` is used only if the lock names no source,
+    and the script says which one it took.
+  - If the fetch fails, the message names the source, where it came from, and the way out (`--source`, `--ref`).
+  - A source that is itself a set-up project is refused; `update.py` names `--source <template address>`, so run it
+    once with that.
+- **Too old.** A project on a template version older than v2.2.0 is no longer updated. `update.py` stops before it
+  changes anything and names [`act-adopt`](/agentic-coding-template-docs/getting-started/existing-project/), run
+  from a current template checkout or project with this folder as `<dir>`. `act-adopt` carries the project's docs and
+  own rules over.
+
+## Update channel
+
+`update-channel` in `docs/ai/config.md` § Update ([reference](/agentic-coding-template-docs/reference/configuration/#update))
+decides what `act-update` offers. `init` asks for it and writes it.
+
+| Setting | Effect |
+| :--- | :--- |
+| `release` (the default) | The newest stable tag `vX.Y.Z` of the source. A project already past it, for example one that followed `main`, hears "ahead of the newest release" and keeps its state. |
+| `latest` | The tip of the source's default branch. |
+| `--channel release\|latest` | Overrides the key for one run. |
+| `--ref <tag-or-commit>` | Beats the key and `--channel`. |
+
+- A source without release tags is followed at its tip, with a note, while `release` is the default or the value in
+  `docs/ai/config.md`. `--channel release` and an invalid value stop with a hint to use `--ref` or `latest`.
+- On `release` the session start reports "template release vX.Y.Z available", on `latest` "a template update is
+  available".
+- `.act-lock.json` records the installed tag as `template.ref` on `release` and the branch on `latest`.
+- Existing projects keep their `config.md`; without the key they get a one-time note from `act-update`.
+  `act-doctor` reports a value other than `release` or `latest`.
+
+A pending update stays visible until it is installed:
+
+- The session start names it in the line you see (`update 2.8.0 available`) and repeats it to the assistant at every
+  start.
+- The board lists it under Status.
+- Claude Code's status line names `/act-update` among what is new (`act · new: /act-update · ctx 127k/180k`).
+- If the lock has moved on since the check (an update pulled from another checkout), the old finding is dropped and
+  the next check runs at once.
+
+## Checking your version
+
+`/act-version` is answered by a hook before the model sees it, in three lines: the installed version and when it came
+in, the newest state of the source in your channel with its date, and whether an update is available.
+
+`/act-version --all` gives the long list, which is also what `update.py --versions` prints (`--versions --short` is the
+three-line form). The long list shows the installed version and channel, the source's releases (`--all` for every one,
+not the five newest), the tip of the default branch and what `act-update` would take.
+
+- The long list uses only `git ls-remote`. The three-line form may also fetch the single commit object to read its
+  date (no trees, nothing checked out). Neither clones.
+- The only thing it writes is the local update note under `.act-local/` (status line, board), judged for the
+  project's own channel and source.
+- `--plan` and an update run refresh that note too (or clear it when the project is up to date). `--channel`,
+  `--source` and `--ref` aim a single run elsewhere and leave it alone.
+- `act-update` answers a question about the installed or newest version with `update.py --versions --short`.
+
+## Advisories
+
+A matching advisory is shown like this:
+
+| Level | Where it shows |
+| :--- | :--- |
+| `critical` | At every session start: as `⚠ A<n>` in the status line, below the board title, and once as an inbox todo. |
+| `warning` | At session start only, once or at every start as the advisory sets it. |
+
+How it is fetched:
+
+- The daily background update check also looks at the `advisories` branch of the template source.
+- When it changed, only that branch is fetched into `.act-local/advisories.git` (never the project's `.git`).
+- Only validated JSON is used; a link is shown, never opened.
+- The check's `git ls-remote` allows only the `file`, `git`, `http`, `https` and `ssh` protocols. A source behind
+  another remote helper gets no update note at session start, while `act-update` itself is unchanged.
+
+An advisory ends when:
+
+- `act-update` brings a version outside its range,
+- you say "warning acknowledged" (or run `python .act/scripts/advisory.py --ack A<n>`), or
+- the files it lists no longer hold the faulty snippet.
+
+A critical advisory whose inbox todo was done and deleted (an older template version deleted finished entries) is not
+filed again on another workstation.
+
+`advisory.py` also searches the git history for a deleted todo with the same
+heading, read only and time-bounded: the newest 2000 commits that touched the inbox or the archive, at most 3 candidate
+files, about 4 seconds.
+
+`advisory-check: off` in `docs/ai/config.md` switches the check off; `advisory.py --status` shows the state and
+`--refresh` checks at once.
+
+## The ten steps
+
+<Steps>
+
+1. **Fetch** the template into a temporary checkout. Nothing from it is run.
+
+2. **Local changes.** Checks whether you edited `.act/` since the last update. `rescue` moves your edits to
+   `docs/ai/local/` first (see `--on-local-changes`).
+
+3. **Diff** from old to new, with rule and coding-rule IDs individually.
+
+4. **Consent.** Nothing is replaced before you agree. Each due migration is shown with its effect, one line each
+   (`--plan` shows the same).
+
+5. **Replace `.act/`** as a whole.
+
+6. **Refresh the copies** outside `.act/`.
+   - Unchanged skill copies and role bridges are replaced; copies you edited are kept and reported.
+   - Copies that `profile` or `exclude` ([Scope](/agentic-coding-template-docs/reference/configuration/#scope)) leave
+     out are not written. An unedited copy already there is removed, an edited one is kept, and both are reported.
+   - Own skills and roles under `docs/ai/local/` get their copies here too.
+   - New coding sets and groups are entered in `docs/project/coding_rules.md`: a new set unchecked, a new group of a
+     checked set checked (see [Own skills, roles and rules](/agentic-coding-template-docs/guides/own-skills-and-rules/)).
+     While that file has uncommitted changes, nothing is entered; `update.py` says so and names the command to run
+     after committing: `python .act/scripts/rules.py --add-new-coding`. `--plan` previews what would be entered.
+   - A changed `methods` row in `docs/ai/config.md` is applied here too (`python .act/scripts/rules.py --sync-methods`
+     does the same on its own).
+   - `docs/ai/local/rules.md`, unedited: re-derived as before. Edited:
+     - A rule that moved to another rule file takes its checkbox line along (mark and reason unchanged). If you do not
+       import the new file, the move is only reported, as is a move into a file your own copy under
+       `docs/ai/local/rules/` shadows without the rule.
+     - A rule or rule file the template added is entered: a checkbox line per new rule, a new rule file as an import
+       block at the end of its section. Your own text, unchecked boxes and imports you removed stay as they are.
+     - `.act-lock.json` records what was offered (`rules_offered`), so a removed line does not come back, and its rule
+       still counts as on (remove the cross to switch it off).
+     - What cannot be entered safely is named with `python .act/scripts/rules.py --add-missing`; the session start
+       enters new rules the same way.
+   - Only `builder` and `reviewer` keep a `-high` variant; generated variants of the other template roles are removed, each named in the preview and the summary.
+   - The template's roles, and their `-high` variants, get `omitClaudeMd: true`, so workers no longer load `CLAUDE.md`. Your own roles and an
+     explicit `omitClaudeMd: false` stay as they are; an own role without the field keeps loading `CLAUDE.md`. Claude
+     Code before 2.1.271 ignores the field, so workers there get the rules twice (costs tokens only).
+
+7. **Hooks and Git files.**
+   - Reconciles the hook entries in `.claude/settings.json` (your own hooks stay) and the template blocks in
+     `.gitattributes` and `.gitignore`.
+   - Sets `PYTHON_BASIC_REPL=1` under `env` there (on Windows an empty heredoc in a Bash call no longer hangs on
+     Python 3.13 and later; a value you set yourself is kept; the report names the env keys added) and `"enableArtifact": false` unless `artifacts: on` is
+     in `docs/ai/config.md`.
+   - Adds the hook entries for `model-switch` (`Stop`), `PermissionDenied` (start a new session so Claude Code reads
+     it) and the 12 `SubagentStart` entries that give workers their rules without the orchestrator rules; an older set
+     of six is replaced. `python .act/scripts/rules.py --worker` shows what a worker gets.
+   - Keeps `.act-local/` out of IDE indexes: an `excludeFolder` in every JetBrains `.idea/*.iml`, and
+     `files.watcherExclude` in `.vscode/settings.json` where `.vscode/` exists.
+
+8. **Migrations.** Runs any that are due. Each rewrites an affected file once and leaves it alone after.
+   - Three give an existing project a missing file once: `docs/ai/local/resources.md` (your reading list),
+     `docs/project/README.md` (the index of the project docs) and, through `007-changelog-file`, `CHANGELOG.md` in the project root. A file
+     that exists is never touched, and one you delete does not come back.
+     - `007-changelog-file` creates none for a
+       project that keeps its changelog under another name (`changelog.md`, `CHANGES.md`, `HISTORY.md`, `NEWS.md`) or has
+       `changelog: release-notes-only` or `off` under § Formats.
+   - `008-done-entries-keep` removes the retired `done-entries` row and its explanation paragraph from `docs/ai/config.md` (see
+     [Finished entries](#finished-entries)); the plan names what it would cut.
+   - `009-whiteboard` moves each ideas file `docs/ai/concept/ideas-<identity>.md` unchanged to `docs/ai/whiteboard-<identity>.md`,
+     moves concept pages to `docs/project/concepts/` and turns each file in `docs/ai/proposals/` into an inbox question.
+   - `010-rules-to-local` moves `docs/ai/rules.md` to `docs/ai/local/rules.md`, rewrites its import lines and points
+     `CLAUDE.md`, `AGENTS.md` and `.gitattributes` at the new place. With both files present it moves nothing, and the
+     session start says `docs/ai/rules.md is still at its old place` until you have merged them by hand and deleted
+     the old one.
+   - `011-packages-section` adds the section `## Packages` to a `docs/ai/config.md` that lacks it.
+
+9. **Bridges and doctor.**
+   - Unedited generated bridges (`CLAUDE.md`, `AGENTS.md`, `docs/ai/local/rules.md`) are refreshed. With
+     `session-start-refresh` at `warn` or `off` in `docs/ai/config.md` § Checks they are only reported ("would
+     refresh … not written").
+   - Then `doctor.py` checks for drift. Findings land in `docs/ai/inbox/`, never as a silent fix. Among them:
+     - an override under `docs/ai/local/` whose counterpart under `.act/` is gone (with the most similar name there);
+       rule overrides, roles and own skills are left out, and so is an own script or coding set unless one name starts
+       the other or differs only in its extension.
+     - a local skill that overrides a template skill of the same name, until you keep it with
+       `python .act/scripts/doctor.py --accept skill:<name>` or delete it (`own-rules-review`).
+   - A tier proposal is filed as an inbox question of its own, only once a role has 30 recorded outcomes at a tier and
+     at least 60 % of the last 30 were reworked or escalated.
+     - It recommends looking at the cases first; its numbers are in a separate report `report-<date>-<time>-tier-numbers-<role>-<tier>.md`.
+     - The commit takes the report and the question, and the summary names both.
+
+10. **Lock and commit.** `.act-lock.json` is rewritten and a commit is made, unless you pass `--no-commit`.
+    - A path that `.gitignore` ignores (for example with an allowlist such as `*`, `!docs/`) stays out of the commit,
+      which names it.
+    - Uncommitted changes of yours to `docs/ai/local/rules.md`, `.gitignore` and `.gitattributes` stay out of it too.
+      The update still writes its addition there and names each such file so you can commit it yourself; `--plan`
+      names the ones it would write.
+
+</Steps>
+
+## After the steps
+
+- The summary also says how much the next session start will remove from `.act-local/` (see
+  [Tidying `.act-local/`](#tidying-act-local)).
+- **Copilot project** (`copilot` in `tools`): compare the models in `.github/agents/` with `/model` and put differences
+  into the `Copilot` column of `docs/ai/config.md` § Roles. Then run `python .act/scripts/update.py --catch-up --yes`.
+- **Own rules.** Unless `own-rules-review` is `off`, `act-update` sets the new and changed rules and skills against
+  your own rules, overrides and skills. Where it finds overlaps, it asks one inbox question: drop, keep or adapt;
+  nothing is deleted.
+- **Packages.** With `packages-update: ask` (the default, [Packages](/agentic-coding-template-docs/reference/configuration/#packages))
+  `act-update` fetches each active package (`python .act/scripts/packages.py fetch <id>`).
+  - For each one whose fetched version is newer it runs `/act-packages update <id>` ([skill `act-packages`](/agentic-coding-template-docs/reference/skills/#act-packages)): its plan and diff, your yes to that plan, only then the change; one yes per package, never one for all.
+  - A source that cannot deliver is named and skipped. `packages-update: off`, or no active package, skips the step.
+  - `update.py` itself only names a package whose `requires-template` the new template no longer meets or whose newer zip is already there.
+- The assistant then adds a journal line with the base-commit change and the number of findings.
+
+If the template has no newer state, `--plan` and the real run both say "nothing to update". A bridge file whose content
+would not change is not rewritten.
+
+## Tidying `.act-local/`
+
+The session-start check `act-local-tidy` runs once a day in the background. It removes:
+
+- `tmp/` entries and unknown entries directly under `.act-local/` older than 7 days. Not removed: a name that starts
+  with an open task's id, or one that `act-local-keep` in `docs/ai/config.md` § Checks lists. Throwaway material
+  lives in `tmp/<task-id>-<slug>/`, or `tmp/<YYYYMMDD>-<slug>/` for work with no task.
+- all but the newest 5 backups of `update`.
+- compiled-module files (`.pyc`) under `.act-local/pyc/` that belong to another Python version than the running one
+  and are older than 7 days (links are not followed, files of the running version are never touched).
+
+The first run only reports what it would remove; removal starts the day after a session start has shown that report.
+`act-local-tidy: warn` only reports, `off` skips it. `python .act/scripts/act_local_tidy.py` lists what would go.
+
+## Finished entries
+
+The config key `done-entries` is retired. A finished task, backlog item or inbox entry is always moved to
+`docs/ai/work/archive/` by `entries.py archive`, which is what `done-entries: keep` did. Nothing is deleted there, and
+the same goes for a concept file that is decided or built (`entries.py archive <path>`).
+
+Nothing leaves `docs/` before it stands in its monthly file. `act-compact` later folds the single files into `Q-`,
+`T-`, `B-`, `U-<YYYY-MM>.md` (concepts into `other-<YYYY-MM>.md`) with an overview `<YYYY-MM>.md`, and Git still holds
+the full text (see [Archive](/agentic-coding-template-docs/reference/configuration/#archive)).
+
+A project that had `delete` (the default under Git) archives from now on. Migration `008-done-entries-keep` removes
+the `done-entries` row, and a row left behind is ignored. What an older version deleted stays in Git history and is
+not rebuilt.
+
+`entries.py purge` only prints a notice (`purge is retired`) and exits 0, so an old call does not fail. It ignores `--plan` and `--all`, and a leftover `purge: after-commit` is left as it is.
+
+## Your own changes
+
+`.act/` is replaced, so never edit it. Put a project version of a rule, skill, or role into
+`docs/ai/local/<same path>`.
+
+- If you override the `act-audit-docs` script at `docs/ai/local/skills/act-audit-docs/workflow.js`, rename your file to
+  `workflow.js.txt` (the template's script has that name now, and the update removes the old one).
+- An update never overwrites that folder or your own content in `docs/ai/` and `docs/project/`.
+- It refreshes only unedited generated files, such as an unedited `docs/ai/local/rules.md`. An existing
+  `docs/ai/inbox/README.md` is not replaced; the rule `R-human-ask` carries the form of a question.
+- It files findings in the inbox and runs migrations.
+
+See [Layers and overrides](/agentic-coding-template-docs/concepts/layers/).
+
+## Special cases
+
+### Downgrade guard
+
+If the fetched state is older than the installed one, or the installed commit is unknown to the source (for example a
+local checkout with unpushed commits), `--plan` warns and a real run refuses unless you pass `--allow-downgrade`. The
+usual fix is `--source <local template checkout>`.
+
+### `.act/` was replaced another way
+
+After a plain `git pull` of the template or a manual copy, a normal run notices it and resumes instead of reporting
+"nothing to update". `--catch-up` finishes the later steps from the `.act/` on disk without a fetch; it refuses if
+`.act/` no longer matches its own `MANIFEST.json`.
+
+### A question gets no input
+
+If `update.py` asks a question and no input arrives although stdin looks like a terminal (on Windows `< /dev/null`
+counts as one), it takes the safe default instead of stopping with a traceback: no consent to the update, and `abort`
+on local changes in `.act/`.
+
+### `.act-local` is a link out of the project
+
+If `.act-local` is a link out of the project, a worker start with a `Write scope:` or `Tests:` line is refused: make it
+a plain folder, or set `worker-write-scope` and `worker-scope-overlap` to `warn`.
+
+### A large update on Windows
+
+A large update no longer fails with `WinError 206`.
+
+### Upgrade notes the changelog lacks
+
+The [changelog](https://github.com/wrufeger/agentic-coding-template/blob/main/CHANGELOG.md) holds the other
+"Upgrading from …" notes. Three details of the old version pages are not there:
+
+- **From v2.4.0:** without `profile` and `exclude` every skill, role and rule file stays as before (`full`). The new
+  inbox README text is in `.act/skeleton/inbox/README.md` if you want it.
+- **From v2.2.0:** migrations `003` and `004` leave `docs/ai/work/archive/legacy/` and every `README.md` as they are;
+  hand-written entries in the old header form keep working.
+- **From v2.2.0:** `outside-root` runs as `warn` in a project without its row; a one-time note at session start says how
+  to switch it to `block`.

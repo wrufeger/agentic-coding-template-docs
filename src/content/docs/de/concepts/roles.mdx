@@ -1,257 +1,79 @@
 ---
 title: Rollen und Worker
-description: Der Orchestrator, die Worker-Rollen, Tiers, Caps, Write Scope und was ein Worker nicht darf.
+description: Wie der Assistent Arbeit an Worker abgibt, welche Rollen es gibt und wie du sie im Chat nutzt.
 sidebar:
   order: 2
-sourceHash: 3e97b9eea2041c2c767d26110ffc2a2655c3819c45dce3342a2dafabf0d0ea2d
+sourceHash: 3feff9f97c06fefcbf334a992456b728a7399d954fee0fb16c490967a145c3af
 ---
 
-import { Aside, Steps } from '@astrojs/starlight/components';
+import { Steps } from '@astrojs/starlight/components';
+import Chat from '../../../../components/Chat.astro';
 import Diagram from '../../../../components/Diagram.astro';
 
-Diese Seite erklärt, wer was tut, wenn der Assistent Arbeit abgibt: der Orchestrator, die Worker-Rollen, ihre Tiers, Caps und Write Scopes und die Grenzen, die jeder Worker einhält.
+Bei einer größeren Aufgabe erledigt der Assistent nicht alles selbst. Die Hauptsitzung, der **Orchestrator**, gibt Teile der Arbeit an **Worker** ab, und jeder Worker bekommt einen abgegrenzten Auftrag.
 
 ## Orchestrator und Worker
 
-Die Hauptsitzung ist der **Orchestrator**. Er plant, prüft, committet und ist der Einzige, der nach `docs/ai/` schreibt. Er startet Worker, also Sub-Agenten mit einem abgegrenzten Auftrag.
+- Der **Orchestrator** ist die Sitzung, mit der du sprichst. Er plant, prüft Ergebnisse, überwacht jeden Schritt, hält ihn im Journal fest und committet.
+- Ein **Worker** ist ein Sub-Agent, der einen Auftrag übernimmt, ihn erledigt und sein Ergebnis mit Beleg zurückgibt. Mehrere Worker können gleichzeitig laufen.
+- Mit einem Worker sprichst du nie. Eine Rolle im Chat zu nennen, sagt dem Orchestrator nur, dass er sie starten soll.
 
-Du sprichst nie direkt mit einem Worker. Eine Rolle im Chat zu nennen (`reviewer`, `explorer`) ist die Anweisung an den Orchestrator, sie einzusetzen.
-
-<Diagram name="orchestrator-worker.de" caption="Der Weg einer Übergabe. Orange bist du, blau der Orchestrator, grün ein Worker." />
+<Diagram name="orchestrator-worker.de" caption="Wer bei einer Übergabe mit wem spricht." />
 
 <Steps>
 
-1. Du nennst ein Ziel oder im Chat eine Rolle.
-2. Der Orchestrator schreibt einen abgegrenzten Auftrag und startet einen Worker.
-3. Der Worker liefert ein Ergebnis samt Beleg in höchstens 40 Zeilen.
-4. Der `reviewer` antwortet ALLOW, CONDITIONAL oder BLOCK; bei einem BLOCK wird die Arbeit zuerst nachgebessert.
-5. Der Orchestrator committet.
+1. Du gibst dem Orchestrator ein Ziel oder nennst eine Rolle. Er antwortet mit einer Zusammenfassung und stellt dir seine Fragen, die meisten in deiner Inbox. Deine Antworten gehen an ihn zurück.
+2. Er schreibt einen Auftrag für einen oder mehrere Worker, die gleichzeitig laufen können.
+3. Jeder Worker gibt sein Ergebnis mit Beleg an den Orchestrator zurück, nie an dich und nie an einen anderen Worker.
+4. Der Orchestrator startet den `reviewer`, der ebenfalls ein Worker ist, und bekommt ALLOW, CONDITIONAL oder BLOCK zurück.
+5. Der Orchestrator überwacht jeden Schritt und hält ihn im Journal fest. Ist die Arbeit abgenommen, committet er.
 
 </Steps>
-
-### Wann er Arbeit abgibt
-
-Der Orchestrator gibt Arbeit nur ab, wo es sich lohnt:
-
-- unabhängige Teile, die parallel laufen,
-- die Prüfung,
-- Ausgabe unbekannter oder großer Länge, die danach nicht mehr gebraucht wird,
-- langes Lesen oder Läufe, die ein günstigeres Tier ebenso gut erledigt.
-
-| Arbeit | Geht an |
-| :--- | :--- |
-| Recherche über mehr als drei Dateien oder in Code, dessen Stelle noch nicht bekannt ist; die Auswertung von Transkripten, Logs oder Feedback; Material über etwa 20k Token, das danach nicht mehr gebraucht wird | `explorer`, der nur Befunde und Zahlen zurückgibt |
-| Die Recherche für `act-prepare`, `act-idea` und `act-bug` | `explorer` als Ganzes; die Hauptsitzung liest nur sein Ergebnis |
-| Ein im Auftrag genannter Lauf der Testsuite, eine Probe oder ein Smoketest | `quick-check`, der Exit-Code, Fehlschläge und Zahlen zurückgibt |
-| Eine bekannte Datei oder Stelle, wenige Tool-Aufrufe, eine kleine Änderung, ein Eintrag unter `docs/ai/`, ein Commit oder `git status` | der Orchestrator selbst; ihr Review folgt trotzdem `R-code-commit` |
-
-Vor einem `builder`-Auftrag:
-
-- sucht der Orchestrator die Tests, Proben und Prüfungen, die das Verhalten schon festhalten, und nennt ihre Zusicherungen,
-- entscheidet er die Grenzfälle des Entwurfs selbst oder fragt dich,
-- gibt er jede Prüfung als Befehl mit erwarteter Ausgabe an (`R-cost-delegate`).
-
-Nach dem Start von Workern endet sein Zug mit einer Zeile, wie viele laufen. Du kannst währenddessen mit ihm reden, und er sagt dann, dass seine Antwort auf dem Stand vor den Ergebnissen der Worker beruht.
-
-Die Rollen des Templates gehen den eigenen Agenten des Werkzeugs vor (in Claude Code `Explore`, `general-purpose`, `Plan`).
 
 ## Die Rollen
 
 | Rolle | Wofür |
 | :--- | :--- |
-| `builder` | Umsetzung: Code, Migration, Tests, Konfiguration. Er baut nur, was verlangt war, und bringt eigene Ideen als Fragen zurück. |
-| `explorer` | Lesende Recherche über viele Dateien; Funde als `path:line`. |
-| `reviewer` | Kritische Prüfung vor der Abnahme; Befunde nach Schwere, ALLOW, CONDITIONAL oder BLOCK (was er blockiert: unten). |
-| `doc-writer` | Änderungen an `docs/project/` und seinen Indexzeilen (`R-docs-order`), nie an `docs/ai/`. |
+| `builder` | Umsetzung: Code, Migration, Tests, Konfiguration. |
+| `explorer` | Lesende Recherche über viele Dateien. |
+| `reviewer` | Kritische Prüfung vor der Abnahme. |
+| `doc-writer` | Änderungen an `docs/project/`. |
 | `test-writer` | Tests für bestehenden Code oder Test-first aus einem Konzept. |
-| `quick-check` | Feste, lesende Abfragen ohne Bewertung. |
-| `debugger` | Findet die Ursache eines Fehlers per Hypothese, nur lesend. |
+| `quick-check` | Feste, lesende Abfragen und Testläufe, ohne Urteil. |
+| `debugger` | Findet die Ursache eines Fehlers, nur lesend. |
 | `optimizer` | Poliert neuen Code auf Kürze und Lesbarkeit, optional. |
-| `expert-solver` | Eskalation nach zwei gescheiterten Versuchen. |
+| `expert-solver` | Übernimmt nach zwei gescheiterten Versuchen. |
 
-Der `reviewer`:
+Der `reviewer` endet mit einem von drei Urteilen:
 
-- blockiert nur bei einem Fehler auf einem Pfad, den die normale Arbeit erreicht, bei einem fehlenden Teil des Auftrags, einer Sicherheitslücke oder einer abgeschwächten Prüfung;
-- schickt einen nur zum Brechen der Änderung gebauten Fall ins Backlog;
-- listet die Herkunft jedes neuen sichtbaren Textes, jeder Einschränkung und jedes versteckten Elements und blockiert eines ohne Herkunft.
+- **ALLOW**: Die Arbeit ist abgenommen.
+- **CONDITIONAL**: Der Orchestrator committet und legt die Bedingung in deiner Inbox ab.
+- **BLOCK**: Die Arbeit wird zuerst nachgebessert.
 
-### Lesende Rollen
+## Rollen im Chat nutzen
 
-- `explorer`, `debugger`, `quick-check` und `reviewer` liefern ihr Ergebnis nur als Text in der Antwort. Sie schreiben keine Ergebnis- oder Brief-Datei, auch nicht über Heredoc, Script oder einen anderen Umweg; ein Auftrag, der eine Datei verlangt, bekommt den Text mit einem Hinweis zurück.
-- Eine Rolle ohne Write-Werkzeug bekommt `Write scope: none`, den einzigen Wert für sie, und der Orchestrator schreibt ihr eine Brief-Datei.
-- `debugger` reproduziert durch Ausführen nur, wenn der Auftrag eine `Tests:`-Zeile hat. Er schlägt ein `git bisect` mit dem guten und dem schlechten Commit vor, statt es auszuführen, denn `git bisect` checkt aus und Git ist für einen Worker nur lesend.
+Du musst keine Rolle nennen. Sag, was du willst, und der Orchestrator wählt die Rolle. Nennst du eine, startet er genau diese.
 
-### Rollen in Copilot und anderen Werkzeugen
+<Chat>Lass den reviewer meine letzte Änderung prüfen.</Chat>
 
-Modell, Tier, Reasoning und Werkzeuge jeder Rolle: [Rollen-Referenz](/agentic-coding-template-docs/de/reference/roles/).
+<Chat>Lass einen explorer suchen, wo der Login behandelt wird.</Chat>
 
-- Eine Rolle läuft in Claude Code als Sub-Agent und, mit `copilot` in `tools`, in Copilot als Custom Agent (`.github/agents/<role>.agent.md`); andere Werkzeuge bekommen die Regeln und Skills als Anweisungen.
-- Die Brücke einer Rolle kann `copilot-description:` tragen, die Beschreibung ihrer Copilot-Datei, mit der die Rollen der Vorlage sagen, wann Copilot sie aufrufen soll. `AGENTS.md` bittet Copilot, Recherche, Testläufe, Reviews und unabhängige Teile an die Rollen zu delegieren.
-- Ein Projekt mit `copilot` und ohne `claude-code` in `tools` bekommt die Hooks des Templates als `.github/hooks/act.json`. `init` und `update` schreiben und erneuern sie; `act-doctor` meldet sie als fehlend, veraltet, geändert oder doppelt laufend.
-- In Claude Code wissen `builder` und `explorer` außerdem, dass pfadgebundene Regeln unter `.claude/rules/` nur laden, wenn eine passende Datei über ein Datei-Werkzeug gelesen oder geschrieben wird, nicht durch eine Suche oder einen Shell-Befehl; sie lesen die passende Regeldatei zuerst.
-- Änderungen über das Werkzeug `apply_patch` von Copilot werden nicht geprüft.
-
-<Aside type="note" title="Copilot unter Windows">
-Unter Windows führt GitHub Copilot die Hooks von Claude Code in PowerShell aus und zeigt den Grund einer Ablehnung.
-</Aside>
+Nach dem Start von Workern sagt dir der Orchestrator in einer Zeile, wie viele laufen. Du kannst währenddessen weiter mit ihm reden; seine Antwort beruht dann auf dem Stand vor den Ergebnissen der Worker.
 
 ## Tiers
 
-Ein Tier sagt, wie viel Modellkapazität ein Auftrag bekommt.
+Ein Tier sagt, wie viel Modellkapazität ein Auftrag bekommt:
 
-| Tier | Wofür |
-| :--- | :--- |
-| `light` | Lesen und Zählen |
-| `standard` | Umsetzung |
-| `elevated` | Review und Sicherheitsurteile |
-| `high` | wie `elevated` mit einem weiteren Reasoning-Schritt |
-| `expert` | nur eine Eskalation |
+- `light`: Lesen und Zählen.
+- `standard`: Umsetzung.
+- `elevated`: Review und Sicherheitsurteile.
+- `high`: wie `elevated` mit einem weiteren Reasoning-Schritt.
+- `expert`: nur eine Eskalation.
 
-`.act/tiers.json` ist die eine Stelle, die Tiers auf konkrete Modelle abbildet, heute für Claude Code und Copilot. Um eine einzelne Rolle zu ändern, füllst du eine Zeile in `## Roles` von `docs/ai/config.md`.
+Jede Rolle hat ihr eigenes Tier. Um eines zu ändern, füllst du eine Zeile in der [Roles-Tabelle](/agentic-coding-template-docs/de/reference/configuration/#roles) von `docs/ai/config.md`.
 
-## Caps und Write Scope
+## Siehe auch
 
-Jeder Auftrag nennt sein Tier, eine Schätzung und einen Cap als `Cap: <n>` Tool-Aufrufe. Außerdem nennt er seinen Write Scope als `Write scope:` aus Pfaden relativ zum Projekt. Ein Auftrag, der das Ergebnis eines anderen Workers liest, nennt diesen als `Depends on:` und startet erst, wenn jener Worker fertig ist.
-
-### Cap
-
-Ohne `Cap:` gilt der Standardwert des Tiers:
-
-| Tier | Standard-Cap |
-| :--- | :--- |
-| `light` | 10 |
-| `standard` | 40 |
-| `elevated` | 60 |
-| `high`, `expert` | 80 |
-
-- Der Standard kommt aus dem Tier, das eine Zeile `Tier:` nennt, sonst aus dem der Rolle. Ein in `docs/ai/config.md` § Roles für die Rolle gesetztes Tier ersetzt das der Rolle.
-- Der Worker bekommt am Cap einen Hinweis und wird ab dem 1,5-Fachen des Caps abgewiesen.
-
-### Write Scope
-
-- `Write scope: none` erlaubt keine Schreibzugriffe außer unter `.act-local/tmp/`.
-- Ein Scope `dir/**` deckt auch das Anlegen von `dir` selbst ab.
-- Ein Eintrag, der einen vorhandenen Ordner ohne `*` oder abschließendes `/` nennt (`docs`), wird beim Start abgelehnt; schreibe `docs/`.
-- Ein Start, dessen Scope-Eintrag nicht geschrieben werden kann, wird ebenfalls mit Grund abgelehnt, statt ungebunden zu laufen.
-- Eckige Klammern in einem Muster werden wörtlich gelesen, `server/api/[id]/**` meint also den Ordner namens `[id]`.
-- Ein Shell-Befehl, dessen Platzhalter über den Write Scope hinausreicht, wird abgelehnt.
-- Mit einer `Write scope:`-Zeile wird ein Ziel im temporären Verzeichnis des Systems oder im Scratchpad des Workers wie jedes andere Ziel außerhalb des Write Scopes abgelehnt.
-- Ein Worker, dessen Auftrag keine `Write scope:`-Zeile hat, wird von `worker-write-scope` nicht eingeschränkt.
-
-### Tests und Wegwerfmaterial
-
-Ein Auftrag, der Tests oder Proben ausführt, fügt eine Zeile `Tests:` mit den Dateien und Ordnern hinzu, die die Läufe wirklich lesen, nie ein übergeordneter Ordner (`Tests: <glob>[, <glob> ...]`).
-
-- Die Läufe arbeiten im Wegwerf-Ordner, mit `TEMP`, `TMP` und `TMPDIR` dorthin gelegt, wo der Runner es zulässt.
-- Worker führen Tests nur mit einer `Tests:`-Zeile aus, und nur die, die die Änderung betreffen. Eine Probe, die ein Worker selbst schreibt und die nur sein eigenes Wegwerfmaterial liest und ausführt, braucht keine `Tests:`-Zeile; den Code, die Tests oder Proben des Projekts auszuführen schon.
-- Die Prüfungen des Commits (Lint, Typecheck, der Testbefehl) laufen einmal auf dem abgenommenen Stand vor dem Commit, durch den Orchestrator. Ein roter Test wird allein wiederholt, nie die ganze Suite.
-- Wegwerfmaterial gehört nach `.act-local/tmp/<task-id>-<slug>/` (`.act-local/tmp/<YYYYMMDD>-<slug>/` für Arbeit ohne Aufgabe).
-- `.act-local/tmp/` des Projekts steht jedem Worker offen, gleich welchen Write Scope er hat; der Auftrag braucht dafür keinen Scope-Eintrag (`R-work-throwaway`).
-
-### Die Prüfungen
-
-`worker-cap` und `worker-write-scope` prüfen das mechanisch als Hooks, gesetzt in `docs/ai/config.md` § Checks, jeweils `block`, `warn` oder `off`. Die genaue Syntax von `Cap:` und `Write scope:` und die Grenzen der Prüfungen stehen in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#checks); auch die Sperrmeldungen nennen die Syntax.
-
-`worker-write-scope` liest außerdem Inline-Code von Interpretern: `python`, `python3`, `py` oder `node` mit `-c`/`-e` oder Code aus Heredoc, Here-String oder Pipe, in Bash oder PowerShell. Er lehnt ab, wenn der Code einen Schreibaufruf und einen ausgeschriebenen Pfad außerhalb des Write Scopes enthält.
-
-<Aside type="caution" title="Best Effort">
-Script-Dateien, zur Laufzeit gebildete Pfade und `subprocess` bleiben unsichtbar.
-</Aside>
-
-### Gleichzeitige Worker
-
-Gleichzeitig laufende Worker brauchen getrennte Write Scopes. Arbeit, die voraussichtlich länger als etwa fünf Minuten läuft, wird zuerst auf unabhängige Teile geprüft, die parallel laufen können, etwa Test- und Probenläufe, Fallkataloge, Aufträge über getrennte Dateien oder ein Review je geprüfter Stelle (`R-cost-delegate`).
-
-- `worker-scope-overlap` lehnt einen Start ab, dessen Scope sich mit dem eines noch laufenden Workers überschneidet. Ebenso lehnt er einen ab, dessen `Tests:`-Verzeichnis den Write Scope eines laufenden Workers trifft oder umgekehrt (ein halb geschriebener Baum ließe den Lauf scheitern). Die Hauptsitzung bekommt nur einen Hinweis, nie eine Ablehnung.
-- Die Ablehnung nennt drei Auswege: getrennte Scopes; einen gemeinsamen Auftrag für Aufgaben an denselben Dateien (nach `R-cost-delegate`: ein Scope, ein höherer Cap, ein Review); oder Warten.
-- Ein Worker, der nicht mehr gebraucht wird, wird mit `TaskStop` angehalten, das gibt seinen Scope sofort frei. Ein Worker, der mit einer Nachricht fortgesetzt wird, behält den Scope seines Auftrags.
-- Ein Worker einer beendeten Sitzung gilt als beendet, sobald sein Transkript 15 Minuten ruhig war. `python .act/scripts/worker_scopes.py` listet die nicht beendeten Einträge, und `--free <id>` markiert einen als beendet, nur wenn das Transkript der Sitzung belegt, dass sein Worker beendet ist.
-- Ein Projekt, das `worker-scope-overlap` auf `warn` setzt, darf parallele Builder auch einen Baum teilen lassen, jeder mit einem eigenen Testplatz aus `docs/project/testing.md` (`R-cost-delegate`). Der Template-Standard bleibt `block`.
-
-## Wie ein Worker seine Regeln bekommt
-
-Ein Worker lädt `CLAUDE.md` nicht: Die Rollen der Vorlage tragen `omitClaudeMd: true`, denn `CLAUDE.md` würde die Orchestrator-Regeln in jeden Worker-Start laden, obwohl nur die Hauptsitzung sie braucht.
-
-Stattdessen gibt ein `SubagentStart`-Hook dem Worker den Rest dessen, was `CLAUDE.md` lädt:
-
-- die geteilten Regeln und die Coding-Regeln,
-- deine eigenen Regeln aus `docs/ai/local/rules.md`,
-- `CLAUDE.local.md` und das `~/.claude/CLAUDE.md` der Benutzerebene,
-- aber nichts aus `.act/rules/orchestrator/`.
-
-Der Text kommt in Teilen unter 10.000 Zeichen über bis zu 12 `SubagentStart`-Einträge und spart rund 20.000 Zeichen je Worker-Start.
-
-Reichen 12 nicht, nennt der letzte Eintrag die Dateien, die der Worker selbst liest, und `rules.py --worker` und `act-doctor` warnen, welche Regeldateien zu kürzen sind. `python .act/scripts/rules.py --worker` zeigt die Teile. Ein Update ergänzt das Feld und die Hook-Einträge in bestehenden Rollen der Vorlage; eine eigene Rolle ohne das Feld lädt `CLAUDE.md` wie bisher.
-
-<Aside type="note" title="Ältere Claude-Code-Version">
-Claude Code vor 2.1.271 ignoriert das Feld, seine Worker bekommen die Regeln dann doppelt, was nur Tokens kostet.
-</Aside>
-
-Details: [`rules.py`](/agentic-coding-template-docs/de/reference/scripts/#rulespy).
-
-## Was ein Worker nicht darf
-
-Die Sätze, die jede Rolle teilt, stehen in `R-role-worker`, `R-code-encoding`, `R-work-bounded-output` und `R-safe-approval`, nicht in der Datei jeder Rolle; die Datei einer Rolle ergänzt nur, was ihr eigen ist.
-
-- Nie committen und nie nach `docs/ai/` schreiben.
-- Dich nie direkt fragen: offene Fragen gehen mit dem Ergebnis an den Orchestrator zurück.
-- Einen Schreibzugriff, den eine Prüfung abgelehnt hat, nie auf anderem Weg machen (Interpreter, Script, anderes Werkzeug); die Ablehnung mit dem Ergebnis melden.
-- Nie einen weiteren Worker starten. Sollte eine Aufgabe geteilt werden, sagt er das, und der Orchestrator entscheidet.
-- Ein Ergebnis samt Beleg in höchstens 40 Zeilen liefern, keine Rohdaten.
-- Jede Annahme als Annahme kennzeichnen; der Orchestrator bestätigt sie, fragt dich oder hält sie fest, nie nur im Bericht.
-- Ein Worker, der Dateien aus Python schreibt, behält das Zeilenende, das die Attribute verlangen, mit LF als `newline="\n"` oder Bytes (`R-code-encoding`).
-- Nie die Dateien ändern, die `R-safe-git-metadata` schützt: [Geschützte Dateien](#geschützte-dateien).
-- Git ist für jeden Worker nur lesend: [Git](#git).
-- Eine fehlschlagende Prüfung im Code beheben, nie durch Abschwächen der Prüfung: [Fehlschlagende Prüfungen](#fehlschlagende-prüfungen).
-
-### Geschützte Dateien
-
-Die Dateien, die `R-safe-git-metadata` schützt, sind Git-Hooks, Claude-Einstellungen, Agents und Skills, Copilot-Rollendateien unter `.github/agents/`, `.mcp.json`, `.envrc` und Editor-Tasks. Neben `git-metadata-guard` vergleicht die Prüfung `protected-watch` sie nach jedem Tool-Aufruf mit einem Snapshot.
-
-- Eine Änderung in einem Aufruf des Workers wird sofort zurückgesetzt.
-- Die geänderte Fassung bleibt unter `.act-local/protected-watch/kept/`.
-- Du und der Orchestrator werden benachrichtigt.
-
-Siehe die [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#checks).
-
-### Git
-
-- Git ist für jeden Worker nur lesend (`status`, `diff`, `log`, `show`, `ls-files`, `stash list`, `stash show`): Ein Worker staged, committet und stasht nie, setzt nichts zurück und checkt nichts aus; ein Git-Schritt, den die Arbeit braucht, geht mit dem Ergebnis zurück.
-- Git in einem anderen Ordner läuft nur als `git -C <Ordner ausgeschrieben> <Befehl>`, allein in seinem Aufruf: kein `cd` oder `pushd` im selben Aufruf und nie aus einem Script oder Interpreter mit `cwd=` auf diesem Ordner.
-- `worker-git-write` verweigert außerdem `git update-ref`, ein schreibendes `git symbolic-ref`, `git tag` oder `git config` und weitere schreibende Formen (`fetch`, `clone`, `gc`, `worktree`, `notes`, `remote`, `reflog` und andere; vollständige Liste in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#checks)), auch hinter `wsl`, `$(…)` und in PowerShell-Formen.
-- Eine Git-Probe läuft nur in einem eigenen Repository im Wegwerf-Ordner.
-- Nach einem Aufruf, in dem ein Worker ein Script, ein Programm, Python oder Node mit Inline-Code (`-c`, `-e`) oder ein Programm von der Standardeingabe ausgeführt hat, meldet `worker-run-watch` einen Commit, eine verschobene Referenz oder eine Datei außerhalb des `Write scope:` aller laufenden Worker. Der Worker nennt das in seinem Ergebnis, statt es rückgängig zu machen.
-- Eine Ablehnung dieser Prüfungen endet mit „nothing of the call ran“ und gibt einem Worker einen Ausweg: den Git-Schritt oder die Datei und die Änderung im Ergebnis nennen.
-
-### Fehlschlagende Prüfungen
-
-- Eine fehlschlagende Prüfung im Code beheben, nie durch Löschen, Überspringen oder Lockern der Prüfung; der `reviewer` sperrt das, wenn kein Grund genannt ist.
-- Ein Test, der rot gelaufen ist, wird nur mit deiner Zustimmung für den Fall geändert (oder wo der Auftrag die Änderung vor dem ersten roten Lauf nannte); sonst die Änderung mit dem Ergebnis zurückgeben.
-- Eine erste Zeitüberschreitung oder ein erster Abbruch wird einmal allein wiederholt; eine zweite zählt als Fehlschlag.
-- Solange eine Prüfung rot ist, committet und pusht der Orchestrator nichts.
-
-## Scheitern und Kosten
-
-Ein Worker, der dieselbe Aufgabe zweimal nicht schafft, bekommt keinen dritten identischen Versuch: Der Orchestrator schärft den Auftrag einmal nach oder übergibt ihn mit dem vollständigen Fehlerkontext an `expert-solver`. `expert-solver` wird nur nach diesen zwei Fehlschlägen gerufen (`R-role-escalate`). Eine Prüfung, die nach zwei erfolglosen Fix-Versuchen und der Expertenrolle noch rot ist, wird zu einer Inbox-Frage an dich.
-
-### Ergebnisse und Tier-Vorschläge
-
-Nach dem Annehmen, Nacharbeiten oder Eskalieren eines Ergebnisses hält der Orchestrator den Ausgang mit `usage.py --outcome` fest.
-
-- Eine Nacharbeit oder Eskalation trägt ihren Grund (`--reason assignment|edge-case|worker|decision`).
-- Nur Ergebnisse ohne Grund oder mit `worker` zählen für das folgende Fenster, denn `assignment`, `edge-case` und `decision` gehen auf den Orchestrator zurück.
-- `doctor.py --inbox` betrachtet die letzten 30 Ergebnisse einer Rolle bei einem Tier. Sobald 30 vorliegen und mindestens 60 % nachgearbeitet oder eskaliert wurden, legt es einen Vorschlag für ein höheres Tier als kurze Inbox-Frage an (die Empfehlung steht vorn: erst die Fälle ansehen), die Zahlen in einem eigenen Inbox-Report.
-- Ein angelegter Vorschlag kommt auch am selben Tag nicht wieder, bis 30 weitere Ergebnisse vorliegen, und du entscheidest (Einzelheiten: [Tiers und Reasoning](/agentic-coding-template-docs/de/concepts/reasoning/#caps)).
-
-### Nutzungsmessung
-
-- Wenn ein Worker endet, liest der Nutzungszähler außerdem sein Transkript und hält Dauer, Schritte und Token (`fresh` und `cache`) je Rolle und Tier in `.act-local/usage.json` fest, jeweils die letzten 50 Läufe.
-- Pausen von mehr als 30 Minuten zwischen zwei Einträgen zählen als Leerlauf und bleiben aus den Minuten heraus.
-- `usage.py --estimates` zeigt Median und 80. Perzentil je Rolle und Tier; `usage.py --backfill` liest die vorhandenen Transkripte eines Projekts einmal ein.
-- Die Messwerte bleiben lokal und gehen nie mit dem Feedback hinaus (nur die Zählungen der Gründe gehen bei Scope `c` mit); nur Claude Code.
-
-### Laufende Worker
-
-- Der Orchestrator fragt einen laufenden Worker nicht wiederholt ab.
-- Eine Ergänzung von dir, die zu einem laufenden Auftrag passt, geht sofort an diesen Worker, oder der Worker wird gestoppt und neu beauftragt, wenn ein neuer Lauf günstiger ist als zwei.
-- Ein größerer Write Scope oder ein höherer Cap heißt immer neu beauftragen, weil beide nur einmal beim Start des Workers gelesen werden.
+- [Tiers und Reasoning](/agentic-coding-template-docs/de/concepts/reasoning/): die Tiers und Reasoning-Stufen je Rolle.
+- [Rollen-Referenz](/agentic-coding-template-docs/de/reference/roles/): Modell, Tier und Werkzeuge jeder Rolle.
+- Deep Dive: [Rollen und Worker im Unterbau](/agentic-coding-template-docs/de/deep-dive/roles/), mit Caps, Write Scope, Prüfungen und Sonderfällen.
