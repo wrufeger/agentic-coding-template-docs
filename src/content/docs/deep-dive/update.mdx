@@ -292,37 +292,23 @@ See [Layers and overrides](/agentic-coding-template-docs/concepts/layers/).
 
 ## Special cases
 
-### Downgrade guard
-
-If the fetched state is older than the installed one, or the installed commit is unknown to the source (for example a
-local checkout with unpushed commits), `--plan` warns and a real run refuses unless you pass `--allow-downgrade`. The
-usual fix is `--source <local template checkout>`.
-
-### `.act/` was replaced another way
-
-After a plain `git pull` of the template or a manual copy, a normal run notices it and resumes instead of reporting
-"nothing to update". `--catch-up` finishes the later steps from the `.act/` on disk without a fetch; it refuses if
-`.act/` no longer matches its own `MANIFEST.json`.
-
-### A question gets no input
-
-If `update.py` asks a question and no input arrives although stdin looks like a terminal (on Windows `< /dev/null`
-counts as one), it takes the safe default instead of stopping with a traceback: no consent to the update, and `abort`
-on local changes in `.act/`.
-
-### `.act-local` is a link out of the project
-
-If `.act-local` is a link out of the project, a worker start with a `Write scope:` or `Tests:` line is refused: make it
-a plain folder, or set `worker-write-scope` and `worker-scope-overlap` to `warn`.
-
-### Upgrade notes the changelog lacks
-
-The [changelog](https://github.com/wrufeger/agentic-coding-template/blob/main/CHANGELOG.md) holds the other
-"Upgrading from …" notes. Three details of the old version pages are not there:
-
-- **From v2.4.0:** without `profile` and `exclude` every skill, role and rule file stays as before (`full`). The new
-  inbox README text is in `.act/skeleton/inbox/README.md` if you want it.
-- **From v2.2.0:** migrations `003` and `004` leave `docs/ai/work/archive/legacy/` and every `README.md` as they are;
-  hand-written entries in the old header form keep working.
-- **From v2.2.0:** `outside-root` runs as `warn` in a project without its row; a one-time note at session start says how
-  to switch it to `block`.
+- **Downgrade guard:** if the fetched state is older than the installed one, or the source does not know the installed
+  commit (for example a local checkout with unpushed commits), `--plan` warns and a real run refuses unless you pass
+  `--allow-downgrade`. The usual fix is `--source <local template checkout>`.
+- **`.act/` replaced another way:** after a plain `git pull` of the template or a manual copy, a normal run notices it
+  and resumes instead of reporting "nothing to update". `--catch-up` finishes the later steps from the `.act/` on disk
+  without a fetch; it refuses if `.act/` no longer matches its own `MANIFEST.json`.
+- **A question gets no input:** if `update.py` asks and no input arrives although stdin looks like a terminal (on
+  Windows `< /dev/null` counts as one), it takes the safe default instead of stopping with a traceback: no consent to
+  the update, and `abort` on local changes in `.act/`.
+- **`.act-local` is a link out of the project:** a worker start with a `Write scope:` or `Tests:` line is refused; make
+  it a plain folder, or set `worker-write-scope` and `worker-scope-overlap` to `warn`.
+- **Upgrade notes the changelog lacks:** the
+  [changelog](https://github.com/wrufeger/agentic-coding-template/blob/main/CHANGELOG.md) holds the other "Upgrading
+  from …" notes; three details of the old version pages are not there:
+  - **From v2.4.0:** without `profile` and `exclude` every skill, role and rule file stays as before (`full`). The new
+    inbox README text is in `.act/skeleton/inbox/README.md` if you want it.
+  - **From v2.2.0:** migrations `003` and `004` leave `docs/ai/work/archive/legacy/` and every `README.md` as they are;
+    hand-written entries in the old header form keep working.
+  - **From v2.2.0:** `outside-root` runs as `warn` in a project without its row; a one-time note at session start says
+    how to switch it to `block`.

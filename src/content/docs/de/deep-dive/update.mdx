@@ -3,7 +3,7 @@ title: Update
 description: Die Scripts, Schritte und Sonderfälle hinter act-update.
 sidebar:
   order: 1
-sourceHash: f5e8175887f0021f1c70463c92e0466dbd602b7e01f4b5490944b8aa9df1e2e7
+sourceHash: b7d38e0cfd92a36b101a971992801f36d9ea9d42589dddc76e29af73c85712bd
 ---
 
 import { Steps } from '@astrojs/starlight/components';
@@ -306,38 +306,25 @@ Siehe [Schichten und Overrides](/agentic-coding-template-docs/de/concepts/layers
 
 ## Sonderfälle
 
-### Schutz vor Downgrade
-
-Ist der geholte Stand älter als der installierte, oder kennt die Quelle den installierten Commit nicht (zum Beispiel
-ein lokaler Checkout mit ungepushten Commits), warnt `--plan`, und ein echter Lauf bricht ab, außer du gibst
-`--allow-downgrade` an. Der übliche Ausweg ist `--source <lokaler Template-Checkout>`.
-
-### `.act/` wurde auf anderem Weg ersetzt
-
-Nach einem einfachen `git pull` des Templates oder einer manuellen Kopie bemerkt ein normaler Lauf das und setzt fort,
-statt „nothing to update“ zu melden. `--catch-up` beendet die späteren Schritte anhand des `.act/` auf der Platte ohne
-Abruf; es lehnt ab, wenn `.act/` nicht mehr zu seiner eigenen `MANIFEST.json` passt.
-
-### Eine Frage bekommt keine Eingabe
-
-Fragt `update.py` und kommt keine Eingabe an, obwohl stdin wie ein Terminal aussieht (unter Windows zählt
-`< /dev/null` dazu), nimmt es den sicheren Standardwert statt mit einem Traceback abzubrechen: keine Zustimmung zum
-Update und `abort` bei lokalen Änderungen in `.act/`.
-
-### `.act-local` ist ein Link aus dem Projekt hinaus
-
-Ist `.act-local` ein Link aus dem Projekt hinaus, wird ein Worker-Start mit einer Zeile `Write scope:` oder `Tests:`
-abgelehnt: mach daraus einen gewöhnlichen Ordner oder setze `worker-write-scope` und `worker-scope-overlap` auf `warn`.
-
-### Upgrade-Hinweise, die der Changelog nicht hat
-
-Die übrigen Hinweise „Upgrading from …“ stehen im
-[Changelog](https://github.com/wrufeger/agentic-coding-template/blob/main/CHANGELOG.md). Drei Einzelheiten der alten
-Versionsabschnitte fehlen dort:
-
-- **Von v2.4.0:** ohne `profile` und `exclude` bleiben alle Skills, Rollen und Regeldateien wie bisher (`full`). Der
-  neue Text der Inbox-README steht in `.act/skeleton/inbox/README.md`, falls gewünscht.
-- **Von v2.2.0:** die Migrationen `003` und `004` lassen `docs/ai/work/archive/legacy/` und jede `README.md`
-  unverändert; von Hand geschriebene Einträge in der alten Kopfform funktionieren weiter.
-- **Von v2.2.0:** `outside-root` läuft als `warn` in einem Projekt ohne seine Zeile; ein einmaliger Hinweis beim
-  Sitzungsstart sagt, wie du es auf `block` stellst.
+- **Schutz vor Downgrade:** Ist der geholte Stand älter als der installierte, oder kennt die Quelle den installierten
+  Commit nicht (zum Beispiel ein lokaler Checkout mit ungepushten Commits), warnt `--plan`, und ein echter Lauf bricht
+  ab, außer du gibst `--allow-downgrade` an. Der übliche Ausweg ist `--source <lokaler Template-Checkout>`.
+- **`.act/` auf anderem Weg ersetzt:** Nach einem einfachen `git pull` des Templates oder einer manuellen Kopie bemerkt
+  ein normaler Lauf das und setzt fort, statt „nothing to update“ zu melden. `--catch-up` beendet die späteren Schritte
+  anhand des `.act/` auf der Platte ohne Abruf; es lehnt ab, wenn `.act/` nicht mehr zu seiner eigenen `MANIFEST.json`
+  passt.
+- **Eine Frage bekommt keine Eingabe:** Fragt `update.py` und kommt keine Eingabe an, obwohl stdin wie ein Terminal
+  aussieht (unter Windows zählt `< /dev/null` dazu), nimmt es den sicheren Standardwert statt mit einem Traceback
+  abzubrechen: keine Zustimmung zum Update und `abort` bei lokalen Änderungen in `.act/`.
+- **`.act-local` ist ein Link aus dem Projekt hinaus:** Ein Worker-Start mit einer Zeile `Write scope:` oder `Tests:`
+  wird abgelehnt; mach daraus einen gewöhnlichen Ordner oder setze `worker-write-scope` und `worker-scope-overlap` auf
+  `warn`.
+- **Upgrade-Hinweise, die der Changelog nicht hat:** Die übrigen Hinweise „Upgrading from …“ stehen im
+  [Changelog](https://github.com/wrufeger/agentic-coding-template/blob/main/CHANGELOG.md); drei Einzelheiten der alten
+  Versionsabschnitte fehlen dort:
+  - **Von v2.4.0:** Ohne `profile` und `exclude` bleiben alle Skills, Rollen und Regeldateien wie bisher (`full`).
+    Der neue Text der Inbox-README steht in `.act/skeleton/inbox/README.md`, falls gewünscht.
+  - **Von v2.2.0:** Die Migrationen `003` und `004` lassen `docs/ai/work/archive/legacy/` und jede `README.md`
+    unverändert; von Hand geschriebene Einträge in der alten Kopfform funktionieren weiter.
+  - **Von v2.2.0:** `outside-root` läuft als `warn` in einem Projekt ohne seine Zeile; ein einmaliger Hinweis beim
+    Sitzungsstart sagt, wie du es auf `block` stellst.
