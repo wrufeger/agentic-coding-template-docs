@@ -3,7 +3,7 @@ title: Einführung
 description: Was das Template ist, für wen sie gedacht ist und wie sie in einem Bild funktioniert.
 sidebar:
   order: 1
-sourceHash: d87cc6cda2325cb753845f0b87d0a49bfaf7ada3c9c7cca36839548c62819047
+sourceHash: 19bf133f726d51ea0c27bfc92711e986b05e02852cbd67ae38c93e38e63bbad5
 ---
 
 Das Agentic-Coding-Template, kurz *act*, ist ein Satz von Dateien, den du in ein Projekt legst, damit dein
@@ -20,13 +20,10 @@ Sub-Agenten, Hooks und Scripts. Es funktioniert in einem neuen und in einem bere
   Sitzung am Board weitermachen kann. Eine Chat-Nachricht, die mit `todo:`, `note:` oder `idea:` beginnt, legt ein Hook
   ohne Modell-Durchlauf ab, und `/act-config` zeigt und setzt die Einstellungen in `docs/ai/config.md` auf dieselbe Weise.
 - **Wiederkehrende Arbeit als Skills.** Ein Skill ist eine schlichte `SKILL.md`, der jeder Assistent folgen kann,
-  zum Beispiel `act-bug`, `act-commit`, `act-release`. `/act <name>` zeigt die Anweisungen eines Skills der Vorlage vollständig an, mit oder ohne das Präfix `act-`
-  (`/act version` zeigt `act-version`); `act-version`, `act-info` (in welchem Projekt eine Sitzung arbeitet, und dessen Stand), `act-export-settings` und `act-load-settings` starten nur
-  als eingetippter Slash-Befehl. Ein Hook beantwortet `/act-info` und `/act-version` selbst, ohne Modellrunde;
-  `/act-version` gibt drei Zeilen aus, `--all` die vollständige Liste der Releases. Siehe die [Skills-Referenz](/agentic-coding-template-docs/de/reference/skills/).
+  zum Beispiel `act-bug`, `act-commit`, `act-release`. Tippe `/act`, um sie aufzulisten, oder `/act <name>`, um die
+  Anweisungen eines Skills der Vorlage vollständig zu sehen. Siehe die [Skills-Referenz](/agentic-coding-template-docs/de/reference/skills/).
 - **Text in deinem Format.** Die Commit-Nachricht, das Changelog, die Release Notes und die README folgen einem Format,
-  das sich je Projekt wählen oder ersetzen lässt (das Commit-Format lesen `act-commit` und `act-pr`, die Formate für Changelog und Release Notes `act-release`, das README-Format `init`, `act-setup` und `act-audit-docs`;
-  `act-export-settings --with-formats` trägt die Dateien unter `docs/project/formats/` in ein anderes Projekt, nicht die Zeilen), und optionale Arbeitsmethoden wie Test-first
+  das sich je Projekt wählen oder ersetzen lässt, und optionale Arbeitsmethoden wie Test-first
   fügen Regeln dafür hinzu, wie der Assistent arbeitet. Siehe [Formats](/agentic-coding-template-docs/de/reference/configuration/#formats) und
   [Scope](/agentic-coding-template-docs/de/reference/configuration/#scope).
 
@@ -39,11 +36,11 @@ teuer.
 ## Was es nicht ist
 
 - **Kein Framework und keine Bibliothek.** Nichts davon landet in deinem Build oder zur Laufzeit.
-- **Nicht kostenlos.** Die Regeln werden zu Beginn jeder Sitzung geladen, mit einem Coding-Regelsatz etwa 7.000
-  bis 8.000 Tokens, und für jeden Sub-Agenten etwa halb so viel, weil er die Orchestrator-Regeln auslässt. Der Assistent leistet auch mehr pro
-  Aufgabe: Tests als Beleg, ein Review, einen Journaleintrag. Für ein einmaliges Script oder einen
-  Wegwerf-Prototyp kostet das mehr, als es bringt.
-- **Keine Garantie in jedem Werkzeug.** Mechanische Durchsetzung über Hooks gibt es nur in Claude Code (siehe unten).
+- **Nicht kostenlos.** Die Regeln werden zu Beginn jeder Sitzung geladen, das kostet Tokens, und der Assistent
+  leistet mehr pro Aufgabe: Tests als Beleg, ein Review, einen Journaleintrag. Für ein einmaliges Script oder einen
+  Wegwerf-Prototyp kostet das mehr, als es bringt. Die Zahlen stehen in der [Technik](/agentic-coding-template-docs/de/technical/how-it-works/introduction/#was-die-regeln-kosten).
+- **Keine Garantie in jedem Werkzeug.** Hooks, die die Regeln mechanisch durchsetzen, laufen in Claude Code und, mit
+  Lücken, in GitHub Copilot (siehe unten).
 
 ## So funktioniert es in einem Bild
 
@@ -63,16 +60,23 @@ Templates kommt nach `docs/ai/local/<gleicher Pfad>` und gewinnt. Details: [Schi
 | Werkzeug | Liest | Was es bekommt |
 | :--- | :--- | :--- |
 | Claude Code | `CLAUDE.md`, `.claude/` | Alles: Regeln per Import, Skills per Name, Sub-Agenten-Rollen mit Modell- und Effort-Stufe, Hooks, eine Statuszeile, das Board beim Sitzungsstart. |
-| Codex, GitHub Copilot, Cursor | `AGENTS.md`, `.agents/skills/`; Copilot auch `.github/agents/` | Regeln und Skills als Anweisungen. Codex und Cursor haben keine Hooks, also wird dort nichts mechanisch durchgesetzt. In einem Projekt mit `claude-code` in `tools` führt GitHub Copilot die Hooks von Claude Code ebenfalls aus, seit v2.7.0 auch unter Windows (in PowerShell); mit nur `copilot` in `tools` kommen die Hooks des Templates als `.github/hooks/act.json`, und Änderungen über Copilots `apply_patch` werden nicht geprüft. Mit `copilot` in `tools` bekommt Copilot zusätzlich die Rollen als Dateien unter `.github/agents/`; Codex und Cursor haben keine Sub-Agenten-Rollen. |
-| Gemini CLI | `GEMINI.md`, `.agents/skills/` | Die Skills; `GEMINI.md` ist die Bridge, geschrieben solange `gemini` in `tools` steht. |
+| Codex, GitHub Copilot, Cursor | `AGENTS.md`, `.agents/skills/`; Copilot auch `.github/agents/` | Regeln und Skills als Anweisungen. Codex und Cursor haben keine Hooks, also wird dort nichts mechanisch durchgesetzt. GitHub Copilot führt die Hooks aus, wenn `claude-code` oder `copilot` in `tools` steht, mit Lücken. |
+| Gemini CLI | `GEMINI.md`, `.agents/skills/` | Die Skills. |
 | Jeder andere Assistent | keine | Sag ihm, er soll `docs/ai/local/rules.md` lesen. Jeder Skill ist eine schlichte `SKILL.md`. |
 
-Welche Werkzeuge im Einsatz sind, steht im Schlüssel `tools` in `docs/ai/config.md`, Standard `claude-code`.
-Jedes Projekt bekommt `AGENTS.md` und die Skill-Kopien unter `.agents/skills/`.
+Welche Werkzeuge im Einsatz sind, steht im Schlüssel `tools` in `docs/ai/config.md`. Welches Werkzeug welche
+Einstellung braucht, steht in der [Technik](/agentic-coding-template-docs/de/technical/how-it-works/introduction/#werkzeug-details).
 
 ## Voraussetzungen
 
 Python 3.9 oder neuer, nur Standardbibliothek, für die Einrichtung, die Scripts und die Hooks, dazu Git 2.25
-oder neuer. Weiter mit:
-[ein neues Projekt starten](/agentic-coding-template-docs/de/getting-started/new-project/) oder
-[ein bestehendes übernehmen](/agentic-coding-template-docs/de/getting-started/existing-project/).
+oder neuer.
+
+## Siehe auch
+
+- `/act`: listet die Skills auf oder zeigt einen vollständig.
+- `/act-info`: in welchem Projekt, Branch und mit welcher Template-Version diese Sitzung arbeitet, und was offen ist.
+- `/act-version`: die installierte Template-Version und die neueste.
+- [Ein neues Projekt starten](/agentic-coding-template-docs/de/getting-started/new-project/)
+- [Ein bestehendes Projekt übernehmen](/agentic-coding-template-docs/de/getting-started/existing-project/)
+- [Technik: wie das Template darunter funktioniert](/agentic-coding-template-docs/de/technical/how-it-works/introduction/)

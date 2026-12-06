@@ -3,7 +3,7 @@ title: Isolation im Detail
 description: Wo die Prüfungen des Templates laufen, was jede davon rund um die Isolation sperrt oder meldet und wo sie enden.
 sidebar:
   order: 3
-sourceHash: 5290fa5e94a0ad1d6ddc0ae05ce42fc58e7b428516577b002b33ad1e42c054e7
+sourceHash: 4b7304b285166772ec03bedaf76962cf2194d36ec623ab9c24068f0053a607ff
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Isolation](/agentic-coding-template-docs/de/guides/isolation/): wo die Prüfungen laufen und was `secret-read`, `outside-root`, `git-metadata-guard`, der Write Scope des Workers, `template-write-guard`, `protected-watch`, `worker-git-write` und `worker-run-watch` sperren oder melden.
@@ -11,7 +11,7 @@ Diese Seite ergänzt die Mechanik hinter [Isolation](/agentic-coding-template-do
 ## Wo die Prüfungen laufen
 
 - `secret-read`, `outside-root`, `git-metadata-guard` und der Write Scope des Workers wirken innerhalb der Sitzung, in Claude Code.
-- GitHub Copilot führt dieselben Hooks ebenfalls aus, ohne die Worker-Prüfungen: in einem Projekt mit `claude-code` in `tools` seit v2.7.0 und seit v2.8.0 auch, über `.github/hooks/act.json`, in einem mit `copilot` und ohne `claude-code`.
+- GitHub Copilot führt dieselben Hooks ebenfalls aus, ohne die Worker-Prüfungen: in einem Projekt mit `claude-code` in `tools` (unter Windows seit v2.7.0) und seit v2.8.0 auch, über `.github/hooks/act.json`, in einem mit `copilot` und ohne `claude-code`.
 - Die anderen Werkzeuge haben keine Hooks; Gemini CLI bekommt nur die Skills. Siehe die [Einführung](/agentic-coding-template-docs/de/start/introduction/).
 
 ## Was die Prüfungen sperren

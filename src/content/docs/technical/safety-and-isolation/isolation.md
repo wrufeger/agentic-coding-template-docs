@@ -10,7 +10,7 @@ This page adds the mechanics behind [Isolation](/agentic-coding-template-docs/gu
 ## Where the checks run
 
 - `secret-read`, `outside-root`, `git-metadata-guard` and the worker's write scope work inside the session, in Claude Code.
-- GitHub Copilot runs the same hooks too, without the worker checks: in a project with `claude-code` in `tools` since v2.7.0, and since v2.8.0 also, through `.github/hooks/act.json`, in one with `copilot` and without `claude-code`.
+- GitHub Copilot runs the same hooks too, without the worker checks: in a project with `claude-code` in `tools` (on Windows since v2.7.0), and since v2.8.0 also, through `.github/hooks/act.json`, in one with `copilot` and without `claude-code`.
 - The other tools have no hooks; Gemini CLI gets only the skills. See the [introduction](/agentic-coding-template-docs/start/introduction/).
 
 ## What the checks refuse
