@@ -29,7 +29,8 @@ the owner's word.
 - The sidebar is `sidebar` in `astro.config.mjs`. The Guide and Technical areas use one `autogenerate` directory per group;
   the Reference area lists its pages by name in three groups. A new page is a new file in a group folder (for
   Reference: also an entry in its group); a new group is a new folder plus an entry there with a German label
-  (`translations.de`).
+  (`translations.de`). `npm run check:sidebar` (also `postbuild`) fails and names every built page, in either
+  language, that has no entry in the sidebar.
 - The landing page is `src/content/docs/index.mdx` (and `de/index.mdx`).
 - Reference pages are generated: change the template or `scripts/gen-reference.mjs`, then `npm run gen`. Each page
   names the template commit it comes from (`template.commit` in `.act-lock.json`, linked to GitHub) — `sync` takes the

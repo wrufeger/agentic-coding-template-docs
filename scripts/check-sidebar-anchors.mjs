@@ -8,7 +8,16 @@
 // Also checks the rel="prev"/rel="next" links of every reference page (English and German): the target page exists,
 // an anchor in them exists too, and none carries a "#" (prev/next go from page to page, never to a heading).
 //
-// Prints one summary line, "check:sidebar: <n> anchors, <m> dead"; exit 1 and the dead links listed when m > 0.
+// Also checks that every built page of a language is linked in that language's sidebar (a page in no sidebar group
+// has no prev/next and is hard to find). Every dist/**/index.html counts, the German fallback pages under dist/de/
+// too (they use the German sidebar). Exempt, because they belong in no sidebar group:
+//   - the landing pages (dist/index.html, dist/de/index.html): reached through the site title, not the sidebar;
+//   - redirect stubs (a <meta http-equiv="refresh"> page, e.g. the start/walkthrough redirect in astro.config.mjs):
+//     the target page is the one that needs an entry;
+//   - dist/404.html (not an index.html, never enumerated) and the build folders _astro and pagefind (no pages).
+//
+// Prints one summary line, "check:sidebar: <n> anchors, <p> prev/next links, <m> dead, <k> missing"; exit 1 and the
+// dead links and pages without a sidebar entry listed when m or k > 0.
 // The sidebar of one page per language is read (the reference index), since the sidebar is the same on every page.
 
 import fs from 'node:fs';
@@ -92,8 +101,37 @@ for (const { lang, page } of starts) {
     }
   }
 }
-console.log(`check:sidebar: ${total} anchors, ${pager} prev/next links, ${dead.length} dead`);
-if (dead.length) {
-  for (const d of dead) console.log(`  dead: ${d}`);
-  process.exit(1);
+
+// pages without a sidebar entry
+const missing = [];
+const skipDirs = new Set(['_astro', 'pagefind']);
+function pages(dir, out = []) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.isDirectory()) {
+      if (dir === dist && skipDirs.has(e.name)) continue;
+      pages(path.join(dir, e.name), out);
+    } else if (e.name === 'index.html') out.push(path.join(dir, e.name));
+  }
+  return out;
 }
+const linked = {};
+for (const { lang, page } of starts) {
+  const html = fs.readFileSync(path.join(dist, page), 'utf8');
+  const nav = /<nav class="sidebar[\s\S]*?<\/nav>/.exec(html)[0];
+  linked[lang] = new Set(
+    [...nav.matchAll(/<a\s[^>]*?href="([^"#]*)/g)].map((m) => m[1].replaceAll('&amp;', '&')),
+  );
+}
+for (const file of pages(dist)) {
+  const rel = path.relative(dist, path.dirname(file)).split(path.sep).join('/'); // '' = site root
+  const lang = rel === 'de' || rel.startsWith('de/') ? 'de' : 'en';
+  if (rel === '' || rel === 'de') continue; // landing pages
+  if (/<meta\s[^>]*http-equiv="refresh"/i.test(fs.readFileSync(file, 'utf8'))) continue; // redirect stub
+  if (!linked[lang].has(`${base}${rel}/`)) missing.push(`${lang}: ${rel}/ (no entry in the ${lang} sidebar)`);
+}
+console.log(
+  `check:sidebar: ${total} anchors, ${pager} prev/next links, ${dead.length} dead, ${missing.length} missing`,
+);
+for (const d of dead) console.log(`  dead: ${d}`);
+for (const m of missing) console.log(`  missing: ${m}`);
+if (dead.length || missing.length) process.exit(1);
