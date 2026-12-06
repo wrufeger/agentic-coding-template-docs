@@ -34,7 +34,8 @@ export default defineConfig({
 					label: 'Guide',
 					translations: { de: 'Anleitung' },
 					items: [
-						{ label: 'Start', translations: { de: 'Start' }, items: [{ autogenerate: { directory: 'start' } }] },
+						// A single page, so a link of its own instead of a one-page group (owner, 2026-12-06).
+						'start/introduction',
 						{
 							label: 'Getting started',
 							translations: { de: 'Erste Schritte' },
