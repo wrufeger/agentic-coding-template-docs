@@ -26,19 +26,24 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
     irreversible happens without your yes, and no secrets reach commands, commits, or logs; in Claude Code,
     hooks enforce the mechanical rules.
 
+    See [Rules](/agentic-coding-template-docs/reference/rules/).
+  </Card>
+  <Card title="Planning and documentation" icon="open-book">
+    Tasks, backlog, questions, and a journal live in `docs/ai/`, versioned with your code. A fresh session or
+    a new team member continues without a hand-over meeting.
+
     Setup takes one sentence in the chat, and every session then picks up
-    where the last one stopped. See [Rules](/agentic-coding-template-docs/reference/rules/) or
+    where the last one stopped. See [Work entries](/agentic-coding-template-docs/concepts/work-entries/) or
     [one real run, from idea to commit](/agentic-coding-template-docs/concepts/walkthrough/).
   </Card>
-  <Card title="Work log" icon="open-book">
-    Tasks, backlog, questions, and a journal live in `docs/ai/`, versioned with your code. A fresh session or
-    a new team member continues without a hand-over meeting. See
-    [Work entries](/agentic-coding-template-docs/concepts/work-entries/).
+  <Card title="Configure and extend" icon="setting">
+    One file, `docs/ai/config.md`, steers the workflow. Every rule can be switched off or replaced.
+    Packages bring extra rules, skills, roles, and checks from outside the template; you add them with
+    `/act-packages` in the chat. See [Configuration](/agentic-coding-template-docs/concepts/configuration/),
+    [Layers and overrides](/agentic-coding-template-docs/concepts/layers/) and [Using packages](/agentic-coding-template-docs/guides/packages/).
   </Card>
-  <Card title="Customizable and updatable" icon="setting">
-    One file, `docs/ai/config.md`, steers the workflow. Every rule can be switched off or replaced, and
-    `act-update` brings in a newer template without overwriting your own content. See
-    [Layers and overrides](/agentic-coding-template-docs/concepts/layers/) and
-    [Update](/agentic-coding-template-docs/getting-started/update/).
+  <Card title="Updates" icon="download">
+    `/act-update` in the chat brings in a newer template without overwriting your own content. See
+    [Update](/agentic-coding-template-docs/getting-started/update/) and the [Changelog](https://github.com/wrufeger/agentic-coding-template/blob/main/CHANGELOG.md).
   </Card>
 </CardGrid>

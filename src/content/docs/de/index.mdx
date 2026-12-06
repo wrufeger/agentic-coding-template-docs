@@ -11,7 +11,7 @@ hero:
     - text: Referenz
       link: /agentic-coding-template-docs/de/reference/
       variant: minimal
-sourceHash: 8d39026688de6f11e6f072188eba92236952340b3b9cc1906cf1cced67ea5f15
+sourceHash: 75e66e5b2eb3dfbe5f9f2c5604b7048ba3c05a4fc3ebb19d8ccdd3adb98c36ca
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
@@ -28,20 +28,26 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
     Nichts Unumkehrbares geschieht ohne dein Ja, und keine Geheimnisse gelangen in Befehle, Commits oder Logs;
     in Claude Code erzwingen Hooks die mechanischen Regeln.
 
+    Siehe [Regeln](/agentic-coding-template-docs/de/reference/rules/).
+  </Card>
+  <Card title="Arbeitsplanung und Dokumentation" icon="open-book">
+    Aufgaben, Backlog, Fragen und ein Journal liegen in `docs/ai/`, versioniert mit deinem Code. Eine neue
+    Sitzung oder ein neues Teammitglied arbeitet ohne Übergabegespräch weiter.
+
     Die Einrichtung braucht einen Satz im Chat, und
     jede Sitzung macht danach dort weiter, wo die letzte aufgehört hat. Siehe
-    [Regeln](/agentic-coding-template-docs/de/reference/rules/) oder
+    [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/concepts/work-entries/) oder
     [einen echten Durchlauf, von der Idee bis zum Commit](/agentic-coding-template-docs/de/concepts/walkthrough/).
   </Card>
-  <Card title="Arbeitsprotokoll" icon="open-book">
-    Aufgaben, Backlog, Fragen und ein Journal liegen in `docs/ai/`, versioniert mit deinem Code. Eine neue
-    Sitzung oder ein neues Teammitglied arbeitet ohne Übergabegespräch weiter. Siehe
-    [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/concepts/work-entries/).
-  </Card>
-  <Card title="Anpassbar und aktualisierbar" icon="setting">
+  <Card title="Konfigurieren und erweitern" icon="setting">
     Eine Datei, `docs/ai/config.md`, steuert den Arbeitsablauf. Jede Regel lässt sich abschalten oder
-    ersetzen, und `act-update` holt ein neueres Template, ohne deine eigenen Inhalte zu überschreiben. Siehe
-    [Schichten und Overrides](/agentic-coding-template-docs/de/concepts/layers/) und
-    [Update](/agentic-coding-template-docs/de/getting-started/update/).
+    ersetzen. Packages bringen zusätzliche Regeln, Skills, Rollen und Prüfungen von außerhalb des Templates;
+    du fügst sie im Chat mit `/act-packages` hinzu. Siehe
+    [Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/),
+    [Schichten und Overrides](/agentic-coding-template-docs/de/concepts/layers/) und [Pakete nutzen](/agentic-coding-template-docs/de/guides/packages/).
+  </Card>
+  <Card title="Updates" icon="download">
+    `/act-update` im Chat holt ein neueres Template, ohne deine eigenen Inhalte zu überschreiben. Siehe
+    [Update](/agentic-coding-template-docs/de/getting-started/update/) und das [Changelog](https://github.com/wrufeger/agentic-coding-template/blob/main/CHANGELOG.md).
   </Card>
 </CardGrid>

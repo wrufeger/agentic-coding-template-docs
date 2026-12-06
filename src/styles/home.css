@@ -31,3 +31,11 @@
 :root[data-has-hero] .sl-markdown-content .card .body p {
 	margin-top: 0.4rem;
 }
+/* Last card (Updates): one slim row across the full grid width. */
+:root[data-has-hero] .sl-markdown-content .card-grid > :last-child {
+	grid-column: 1 / -1;
+	padding-block: 0.5rem;
+}
+:root[data-has-hero] .sl-markdown-content .card-grid > :last-child .body p {
+	margin-top: 0.2rem;
+}
