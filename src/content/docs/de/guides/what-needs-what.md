@@ -3,10 +3,10 @@ title: "Konzept, Test, Review: was braucht was"
 description: Eine Entscheidungstabelle - braucht eine Änderung zuerst ein Konzept, einen Test oder anderen Beleg, ein Review - mit der Regel hinter jeder Antwort.
 sidebar:
   order: 6
-sourceHash: cf99b1e005f158d8c70bd721451218ea597e0290185c47239770842f7baf8009
+sourceHash: 8305e365f1f580662e54a20a08b5f8c013e17dcac7dbe218bfa8ebf98f77e14d
 ---
 
-Nicht jede Änderung geht den ganzen [Von der Idee zum Commit](/agentic-coding-template-docs/de/start/walkthrough/). Das Template
+Nicht jede Änderung geht den ganzen [Von der Idee zum Commit](/agentic-coding-template-docs/de/concepts/walkthrough/). Das Template
 verlangt drei Dinge, und hinter jedem steht eine Regel:
 
 - **Zuerst ein Konzept** - `R-work-idea-first`: Eine Idee, ein Feature oder ein Änderungswunsch bekommt zuerst ein

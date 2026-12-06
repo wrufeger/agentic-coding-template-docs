@@ -10,10 +10,11 @@ type Entry = StarlightRouteData['sidebar'][number];
 type Group = Extract<Entry, { type: 'group' }>;
 
 const { sidebar } = Astro.locals.starlightRoute;
-// Order follows the two areas in astro.config.mjs.
+// Order follows the three areas in astro.config.mjs.
 const areaDefs = [
 	{ key: 'guide', icon: 'open-book' },
 	{ key: 'technical', icon: 'setting' },
+	{ key: 'reference', icon: 'document' },
 ] as const;
 
 if (sidebar.length !== areaDefs.length) {
@@ -50,7 +51,7 @@ const areas = groups.map((area, i) => {
 
 <SidebarPersister>
 	<div class="area-switcher">
-		<div class="area-tabs" role="tablist" aria-orientation="horizontal">
+		<div class="area-tabs" role="tablist" aria-orientation="vertical">
 			{
 				areas.map((area) => (
 					<button
@@ -106,8 +107,8 @@ const areas = groups.map((area, i) => {
 			tab.addEventListener('keydown', (event) => {
 				if (event.altKey || event.ctrlKey || event.metaKey) return;
 				let next = -1;
-				if (event.key === 'ArrowRight') next = (i + 1) % tabs.length;
-				else if (event.key === 'ArrowLeft') next = (i - 1 + tabs.length) % tabs.length;
+				if (event.key === 'ArrowDown') next = (i + 1) % tabs.length;
+				else if (event.key === 'ArrowUp') next = (i - 1 + tabs.length) % tabs.length;
 				else if (event.key === 'Home') next = 0;
 				else if (event.key === 'End') next = tabs.length - 1;
 				if (next === -1) return;
@@ -123,6 +124,7 @@ const areas = groups.map((area, i) => {
 <style>
 	.area-tabs {
 		display: flex;
+		flex-direction: column;
 		gap: 0.25rem;
 		padding: 0.25rem;
 		margin-bottom: 1rem;
@@ -131,10 +133,10 @@ const areas = groups.map((area, i) => {
 		background-color: var(--sl-color-bg-nav);
 	}
 	button {
-		flex: 1 1 0;
+		width: 100%;
 		display: flex;
 		align-items: center;
-		justify-content: center;
+		justify-content: flex-start;
 		gap: 0.4em;
 		padding: 0.4em 0.5em;
 		border: 1px solid transparent;

@@ -8,6 +8,10 @@ export default defineConfig({
 	site: 'https://wrufeger.github.io',
 	base: '/agentic-coding-template-docs',
 	trailingSlash: 'always',
+	redirects: {
+		'/start/walkthrough': '/agentic-coding-template-docs/concepts/walkthrough/',
+		'/de/start/walkthrough': '/agentic-coding-template-docs/de/concepts/walkthrough/',
+	},
 	integrations: [
 		starlight({
 			title: 'agentic-coding-template',
@@ -36,17 +40,52 @@ export default defineConfig({
 							items: [{ autogenerate: { directory: 'getting-started' } }],
 						},
 						{ label: 'Concepts', translations: { de: 'Konzepte' }, items: [{ autogenerate: { directory: 'concepts' } }] },
-						{ label: 'Guides', translations: { de: 'Anleitungen' }, items: [{ autogenerate: { directory: 'guides' } }] },
+						{
+							label: 'Guides',
+							translations: { de: 'Anleitungen' },
+							// Listed one by one so that guides/packages can sit in Extensions instead; a new guide needs a line here.
+							items: [
+								'guides/feedback',
+								'guides/security-check',
+								'guides/own-skills-and-rules',
+								'guides/team',
+								'guides/isolation',
+								'guides/what-needs-what',
+								'guides/further-reading',
+							],
+						},
+						{
+							label: 'Extensions',
+							translations: { de: 'Erweiterungen' },
+							items: ['guides/packages', { autogenerate: { directory: 'packages' } }],
+						},
 					],
 				},
 				{
 					label: 'Technical',
 					translations: { de: 'Technik' },
 					items: [
-						{ label: 'Deep dive', translations: { de: 'Deep Dive' }, items: [{ autogenerate: { directory: 'deep-dive' } }] },
-						{ label: 'Reference', translations: { de: 'Referenz' }, items: [{ autogenerate: { directory: 'reference' } }] },
-						{ label: 'Packages', translations: { de: 'Packages' }, items: [{ autogenerate: { directory: 'packages' } }] },
+						{
+							label: 'How it works',
+							translations: { de: 'Funktionsweise' },
+							items: [{ autogenerate: { directory: 'technical/how-it-works' } }],
+						},
+						{
+							label: 'Install and update',
+							translations: { de: 'Installation und Update' },
+							items: [{ autogenerate: { directory: 'technical/install-and-update' } }],
+						},
+						{
+							label: 'Building packages',
+							translations: { de: 'Pakete bauen' },
+							items: [{ autogenerate: { directory: 'technical/packages' } }],
+						},
 					],
+				},
+				{
+					label: 'Reference',
+					translations: { de: 'Referenz' },
+					items: [{ autogenerate: { directory: 'reference' } }],
 				},
 			],
 		}),

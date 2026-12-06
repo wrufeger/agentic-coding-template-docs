@@ -5,7 +5,7 @@ sidebar:
   order: 6
 ---
 
-Not every change walks the whole [path of an idea](/agentic-coding-template-docs/start/walkthrough/). The template
+Not every change walks the whole [path of an idea](/agentic-coding-template-docs/concepts/walkthrough/). The template
 asks for three things, and each has a rule behind it:
 
 - **A concept first** - `R-work-idea-first`: an idea, feature or change request first gets a short concept with

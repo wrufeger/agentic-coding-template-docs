@@ -10,19 +10,24 @@ The goal is a clear page, not a short one; most pages get shorter anyway once on
 | Page | Reader | Holds |
 | :--- | :--- | :--- |
 | Main page (`start/`, `getting-started/`, `concepts/`, `guides/`) | someone who uses the template in a project | what it is, what to type, what happens, what to watch for |
-| Deep-dive page (`deep-dive/<topic>`) | someone who wants to know how it works underneath or adapts the mechanism | scripts and their calls, internal steps, file formats, special cases |
+| Technical page (`technical/<group>/<topic>`) | someone who wants to know how it works underneath or adapts the mechanism | scripts and their calls, internal steps, file formats, special cases |
 | Reference (`reference/`, generated) | someone looking up one skill, rule, script or key | everything, one entry each |
 
+The sidebar has three areas: Guide (main pages, with the group Extensions for the packages guide and the generated
+package pages), Technical (the technical pages, in the theme groups `how-it-works`, `install-and-update` and
+`packages`) and Reference.
+
 - A main page states the common path. A special case (rare, or only after an unusual setup) goes into the section
-  "Special cases" of the deep-dive page, never into the main flow. That section is one bullet list, no subheadings:
+  "Special cases" of the technical page, never into the main flow. That section is one bullet list, no subheadings:
   one bullet per case, opening with a bold label and a colon (`- **Older Claude Code:** …`), as on
-  `deep-dive/roles`. A special case tells the reader what to do or what to expect; a line that only says a past bug is
+  `technical/how-it-works/roles`. A special case tells the reader what to do or what to expect; a line that only says a past bug is
   fixed ("no longer fails with …") is no special case and stays in the changelog.
 - Commands on a main page are first the ones the reader types in the AI chat (`/act-update`, or plain words such as
   "update the template"). A console command only where there is no other way, and short. Script calls
-  (`python .act/scripts/...`) belong on the deep-dive page.
-- A deep-dive page has the same name as its main page (`getting-started/update` → `deep-dive/update`) and opens
-  with one sentence on what it adds. The main page links to it in its "Related" block, labelled "Deep dive".
+  (`python .act/scripts/...`) belong on the technical page.
+- A technical page sits in a theme group and has the same name as its main page (`getting-started/update` →
+  `technical/install-and-update/update`) where there is one; it opens with one sentence on what it adds. The main
+  page links to it in its "Related" block, labelled "Technical details" (German "Technik").
 - Model: the Astro docs (docs.astro.build) — short intro, short paragraphs, many lists, advanced material on pages
   of its own instead of collapsible blocks. Take the ideas, never the wording.
 
@@ -68,7 +73,7 @@ git pull
 ## Related
 
 - A main page ends with an H2 "Related" (German "Siehe auch"): the chat commands that belong to the topic, one
-  line each, the neighbouring pages, and the deep-dive page.
+  line each, the neighbouring pages, and the technical page.
 - Use a list or `LinkCard`s; at most about eight entries.
 
 ## The fitting form
@@ -85,7 +90,7 @@ git pull
 | Alternatives side by side | `Tabs`, only where the reader needs one of them |
 
 - Asides are rare, about one per page. A `caution` only for something the reader really runs into; a technical
-  warning about a rare case goes to "Special cases" on the deep-dive page.
+  warning about a rare case goes to "Special cases" on the technical page.
 - Never put a section that is a jump target into `Tabs`: a hidden tab cannot be reached by an anchor.
 - A stable flow may become a diagram (below); an unstable one stays text.
 
@@ -105,7 +110,7 @@ import Diagram from '../../../components/Diagram.astro';
   `dist/components.ts`, which exports `Aside`, `Badge`, `Card`, `CardGrid`, `Icon`, `Tabs`, `TabItem`,
   `LinkCard`, `Steps`, `FileTree`, `LinkButton`, `Code`.
 - The paths of `Chat` and `Diagram` are relative: `../../../components/...` from `src/content/docs/<section>/`
-  (as in `start/walkthrough.mdx`), one more `../` under `de/`.
+  (as in `concepts/walkthrough.mdx`), one more `../` under `de/`.
 
 ## Diagrams
 
@@ -128,7 +133,7 @@ import Diagram from '../../../components/Diagram.astro';
 
 ## Moving content
 
-- Nothing is lost silently. What leaves a main page goes to its deep-dive page, or is already in the generated
+- Nothing is lost silently. What leaves a main page goes to its technical page, or is already in the generated
   reference or the template's `CHANGELOG.md` (then the main page links there).
 - Version notes ("Upgrading to x.y") are not repeated on the pages: the template's `CHANGELOG.md` holds them under
   "Upgrading from …" for each release; the update page links there.
