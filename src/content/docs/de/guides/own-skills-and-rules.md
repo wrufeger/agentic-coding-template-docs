@@ -3,7 +3,7 @@ title: Eigene Regeln, Skills und Rollen
 description: Regeln des Templates abschalten, eigene ergänzen, Dateien des Templates unter docs/ai/local/ überschreiben, Skills und Rollen hinzufügen und in ein anderes Projekt mitnehmen.
 sidebar:
   order: 3
-sourceHash: 806c132f550ad4be883073224a79097a004d16fd36c5c1a00c20a95c18de7b0d
+sourceHash: d71aea7bd0f1080f9633108955f8ab62ade9b8acb18e9b0ced808e9b002d40c3
 ---
 
 Das Projekt überschreibt immer das Template. Du bearbeitest nie etwas unter `.act/`; ein Wächter (`template-write-guard`) verweigert dort Schreibzugriffe. Alles, was dir gehört, kommt nach `docs/ai/` und `docs/project/` und übersteht jedes Update.
@@ -55,7 +55,7 @@ Eine eigene Rolle ist eine Datei `docs/ai/local/agents/<name>.md` mit ihren Rege
 
 ## Packages
 
-Ein Package ist ein zweiter Weg, Regeln, Coding-Sätze, Skills, Rollen, Topics, Scripts und Prüfungen in ein Projekt zu bringen, ohne `.act/` zu ändern; ohne Plan, Diff und dein Ja im Chat wird nichts installiert. Packages finden, installieren, aktualisieren, entfernen, schreiben und einreichen: siehe die [Anleitung Packages](/agentic-coding-template-docs/de/guides/packages/). Die Ladefolge der Regeln steht unter [Schichten](/agentic-coding-template-docs/de/concepts/layers/#packages).
+Ein Package ist ein zweiter Weg, Regeln, Coding-Sätze, Skills, Rollen, Topics, Scripts und Prüfungen in ein Projekt zu bringen, ohne `.act/` zu ändern; ohne Plan, Diff und dein Ja im Chat wird nichts installiert. Packages finden, installieren, aktualisieren und entfernen: siehe [Pakete nutzen](/agentic-coding-template-docs/de/guides/packages/); ein Package schreiben und einreichen: [Pakete bauen](/agentic-coding-template-docs/de/technical/packages/building/). Die Ladefolge der Regeln steht unter [Schichten](/agentic-coding-template-docs/de/concepts/layers/#packages).
 
 ## In ein anderes Projekt mitnehmen
 

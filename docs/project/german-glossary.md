@@ -49,6 +49,12 @@ read, not easier. So:
 | default branch | Default-Branch | nicht „Standard-Branch“ |
 | advisory / advisories | Warnmeldung(en) | the key `advisories` and the file `advisories.json` stay (Wolfgang, 2026-12-06) |
 | technical details | Technik | the sidebar area and the label of the link to a technical page |
+| Guide (sidebar area) | Anleitung | |
+| Reference (sidebar area) | Referenz | |
+| Extensions (sidebar group) | Erweiterungen | |
+| How it works (sidebar group) | Funktionsweise | |
+| Install and update (sidebar group) | Installation und Update | |
+| Using packages / Building packages | Pakete nutzen / Pakete bauen | only these page titles and their links say „Pakete“; running text keeps „Package(s)“ (Wolfgang, Q662 b) |
 | special cases | Sonderfälle | the section on a technical page |
 | related | Siehe auch | the block at the end of a page |
 | AI chat / console | KI-Chat / Konsole | the labels of the `Chat` component and of console blocks |

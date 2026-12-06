@@ -54,7 +54,7 @@ An own role is a file `docs/ai/local/agents/<name>.md` with its rules. A new rol
 
 ## Packages
 
-A package is a second way to bring rules, coding sets, skills, roles, topics, scripts and checks into a project without editing `.act/`; nothing is installed without the plan, the diff and your yes in the chat. Finding, installing, updating, removing, writing and submitting a package: see the [Packages guide](/agentic-coding-template-docs/guides/packages/). The load order of the rules is in [Layers](/agentic-coding-template-docs/concepts/layers/#packages).
+A package is a second way to bring rules, coding sets, skills, roles, topics, scripts and checks into a project without editing `.act/`; nothing is installed without the plan, the diff and your yes in the chat. Finding, installing, updating and removing a package: see [Using packages](/agentic-coding-template-docs/guides/packages/); writing and submitting one: [Building packages](/agentic-coding-template-docs/technical/packages/building/). The load order of the rules is in [Layers](/agentic-coding-template-docs/concepts/layers/#packages).
 
 ## Taking it to another project
 
