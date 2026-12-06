@@ -1,0 +1,96 @@
+---
+title: Neues Projekt
+description: Ein neues Projekt aus dem Template im Gespräch mit dem Assistenten starten, und wie die erste Sitzung aussieht.
+sidebar:
+  order: 1
+sourceHash: 0c24afd0a8bd4baf991082d0b60a9f141f11268c7af6b850562e958a480e45c3
+---
+
+import Chat from '../../../../components/Chat.astro';
+
+Du startest ein neues Projekt, indem du dem Assistenten sagst, was du willst. Er richtet alles ein, fragt nur, was er
+nicht raten kann, und legt die offenen Punkte in einer Notiz für dich ab.
+
+## Das Template holen
+
+Klone [das Template-Repository](https://github.com/wrufeger/agentic-coding-template) oder nutze auf GitHub
+**Use this template**. Öffne den Ordner in deinem Assistenten: Claude Code, Codex, GitHub Copilot, Cursor oder
+Gemini CLI.
+
+Du brauchst Python 3.9 oder neuer und Git 2.25 oder neuer. Der Assistent prüft Python und erklärt die Installation,
+falls es fehlt.
+
+## Die Einrichtung starten
+
+Was auch immer deine erste Nachricht ist, der Assistent startet den Skill `act-setup`. Er fragt, wohin das Projekt
+kommt, zeigt den Plan und führt ihn nach deinem Ja aus. Jede Sprache funktioniert. Zum Beispiel:
+
+<Chat>Erstelle hier im Verzeichnis ein neues Projekt.</Chat>
+
+<Chat>Erstelle ein neues Projekt in ../shop-api.</Chat>
+
+Du wählst einen von drei Wegen:
+
+| Weg | Was du sagst | Was passiert |
+| :--- | :--- | :--- |
+| Genau hier | „Erstelle hier im Verzeichnis ein neues Projekt.“ | Der Klon wird zum Projekt. Es startet auf einem frischen `main` ohne die Historie des Templates. |
+| Woanders | „Erstelle ein neues Projekt in ../shop-api.“ | Ein leerer oder fehlender Ordner wird eingerichtet. Er muss außerhalb des Projekts liegen, von dem aus du startest. |
+| Ein bestehendes Projekt | „Übernimm mein bestehendes Projekt in ~/dev/shop.“ | `act-adopt` zieht Doku und KI-Dateien um, nachdem du eine Tabelle freigegeben hast. Siehe [Bestehendes Projekt](/agentic-coding-template-docs/de/getting-started/existing-project/). |
+
+Spätere Updates des Templates kommen nur über [`/act-update`](/agentic-coding-template-docs/de/getting-started/update/).
+
+## Was du entscheidest
+
+Der Assistent hat kein Terminal, in dem er dir Fragen stellen könnte, deshalb nimmt er sinnvolle Standardwerte und
+schreibt jeden offenen Punkt in die Inbox. Du gehst diese Notiz mit dem Assistenten durch, und deine Antworten kommen in
+`docs/ai/config.md`.
+
+| Offener Punkt | Was es ist | Mehr |
+| :--- | :--- | :--- |
+| Name, Owner, Stack, Werkzeuge | Wer das Projekt ist und was es nutzt | [Konfiguration](/agentic-coding-template-docs/de/reference/configuration/#project) |
+| Arbeitsmethode | `test-first`, `spec-first`, `simple-changes` oder keine; der Assistent fragt einmal im Chat vor dem Lauf. Ändere sie später mit `/act-config methods <Namen\|none>` | [Scope](/agentic-coding-template-docs/de/reference/configuration/#scope) |
+| Feedback an den Template-Autor | Standard `confirm`: Jede Nachricht wird gezeigt und erst nach deinem Ja gesendet | [Feedback](/agentic-coding-template-docs/de/reference/configuration/#feedback) |
+
+Damit alles im Projekt bleibt und nichts gesendet wird, sag:
+
+<Chat>/act-config feedback local</Chat>
+
+`/act-config` allein listet alle Einstellungen.
+
+## Das nächste Projekt aus einem Projekt starten
+
+Läuft das Template in einem Projekt schon, startet `/act-adopt` dort das nächste Projekt oder übernimmt ein anderes.
+Es kann die Skills, Regeln, Ausnahmen, Overrides, Topics und Agents des Projekts mitnehmen, von dem du startest.
+Der Assistent fragt je Kategorie einmal, ob sie mitkommt; Standard ist ja. Danach schlägt er `/act-update` im neuen
+Projekt vor.
+
+Die Schritte stehen unter [Bestehendes Projekt](/agentic-coding-template-docs/de/getting-started/existing-project/#starten).
+
+Die Packages des Quellprojekts kommen ausgeschaltet mit. Der erste Sitzungsstart nennt jedes, und
+`/act-packages add <id>` aktiviert es nach deinem Ja.
+
+## Deine erste Sitzung
+
+Öffne das Projekt in deinem Assistenten und sag `weiter`. Der Assistent liest das Board und die Inbox.
+
+1. Geh zuerst die Notizen in `docs/ai/inbox/` durch.
+2. Probiere dann eine Idee:
+
+   <Chat>Ich habe eine Idee: die Bestellungen als CSV exportieren</Chat>
+
+3. Oder melde einen Fehler:
+
+   <Chat>Bug: Login scheitert an einem Umlaut</Chat>
+
+4. Oder frag:
+
+   <Chat>Welche Skills gibt es?</Chat>
+
+Die Einstellungen stehen in `docs/ai/config.md`.
+
+## Siehe auch
+
+- `/act-setup`, `/act-adopt`, `/act-config`, `/act-packages`: siehe die [Skills-Referenz](/agentic-coding-template-docs/de/reference/skills/).
+- [Bestehendes Projekt](/agentic-coding-template-docs/de/getting-started/existing-project/): ein Projekt mit eigener Doku übernehmen.
+- [Update](/agentic-coding-template-docs/de/getting-started/update/): einen neueren Stand des Templates ins Projekt holen.
+- [Technik: Einrichtung von Hand und was `init.py` tut](/agentic-coding-template-docs/de/technical/install-and-update/new-project/)
