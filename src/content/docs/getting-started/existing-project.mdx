@@ -21,7 +21,9 @@ This works from a checkout of the template or from a project that runs the templ
 
 <Chat>/act-adopt ~/dev/shop</Chat>
 
-This works only in a project that already runs the template. The target folder must lie outside that project. The new project gets that project's `.act/`, so its first `/act-update` brings the current template.
+This works only in a project that already runs the template.
+
+From a project, either way: the target folder must lie outside that project, and the new project gets that project's `.act/`, so its first `/act-update` brings the current template.
 
 The assistant says first whether the folder is a **new project** (it does not exist or holds only `.git`) or an
 **adoption** (it has other content). Nothing changes before you approve a table once, and nothing is committed by a

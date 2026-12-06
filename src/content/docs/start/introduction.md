@@ -59,7 +59,7 @@ Around them sit the small files each tool reads (`CLAUDE.md`, `AGENTS.md`, `.cla
 | :--- | :--- | :--- |
 | Claude Code | `CLAUDE.md`, `.claude/` | Everything: rules by import, skills by name, sub-agent roles with a model and effort tier, hooks, a status line, the board at session start. |
 | Codex, GitHub Copilot, Cursor | `AGENTS.md`, `.agents/skills/`; Copilot also `.github/agents/` | Rules and skills as instructions. Codex and Cursor have no hooks, so nothing is enforced mechanically there. GitHub Copilot runs the hooks when `claude-code` or `copilot` is in `tools`, with gaps. |
-| Gemini CLI | `GEMINI.md`, `.agents/skills/` | The skills. |
+| Gemini CLI | `GEMINI.md`, `.agents/skills/` | Rules and skills as instructions. Gemini CLI has no hooks, so nothing is enforced mechanically there. |
 | Any other assistant | none | Tell it to read `docs/ai/local/rules.md`. Every skill is a plain `SKILL.md`. |
 
 The tools in use are the `tools` key in `docs/ai/config.md`. Which tool needs which setting is in the

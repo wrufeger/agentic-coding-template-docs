@@ -3,7 +3,7 @@ title: Neues Projekt
 description: Ein neues Projekt aus dem Template im Gespräch mit dem Assistenten starten, und wie die erste Sitzung aussieht.
 sidebar:
   order: 1
-sourceHash: 964e3f07ee87031396fd2a6294d3b102569ef2a8095fc8d576652141ad7d538c
+sourceHash: e207ea9fe023d6ced49fe0664cbb26f6d8f6a2618c9c6e36969b768042c45d9c
 ---
 
 import Chat from '../../../../components/Chat.astro';
@@ -23,7 +23,7 @@ falls es fehlt.
 ## Die Einrichtung starten
 
 Was auch immer deine erste Nachricht ist, der Assistent startet den Skill `act-setup`. Er fragt, wohin das Projekt
-kommt, zeigt den Plan und führt ihn nach deinem Ja aus. Jede Sprache funktioniert. Du wählst einen von drei Wegen.
+kommt, zeigt den Plan und führt ihn nach deinem Ja aus. Jede Sprache funktioniert. Du wählst einen von drei Wegen. Welchen du auch nimmst, Updates des Templates kommen nur über [`/act-update`](/agentic-coding-template-docs/de/getting-started/update/).
 
 ### Genau hier
 
@@ -33,7 +33,6 @@ Der Klon, den du geöffnet hast, wird zum Projekt. Es startet auf einem frischen
 
 - Die Historie des Templates ist weg; dein Projekt beginnt mit einem eigenen ersten Commit.
 - Der Klon ist danach kein Template-Checkout mehr: Auf diesem Weg startet er kein zweites Projekt.
-- Updates des Templates kommen nur über [`/act-update`](/agentic-coding-template-docs/de/getting-started/update/).
 - Enthält der Branch des Templates eigene Commits von dir, bleibt er bestehen, und ein Inbox-Eintrag sagt es.
 
 Wähle das, wenn du das Template für dieses eine Projekt geklont hast. Ist der Klon schon ein Projekt, wird nur der zweite Weg angeboten.
@@ -46,7 +45,7 @@ Der Assistent richtet einen leeren oder fehlenden Ordner als Projekt ein. Der Or
 
 - Das Projekt ist ein neues Git-Repository in diesem Ordner, ohne Historie des Templates.
 - Dein Klon bleibt, wie er ist, und kann weitere Projekte starten.
-- Von einem Projekt aus bietet der Assistent an, dessen Skills, Regeln und Einstellungen mitzunehmen, siehe [Das nächste Projekt aus einem Projekt starten](#das-nächste-projekt-aus-einem-projekt-starten).
+- Von einem Projekt aus bietet der Assistent an, dessen Skills, Regeln, Ausnahmen, Overrides, Topics und Agents mitzunehmen, siehe [Das nächste Projekt aus einem Projekt starten](#das-nächste-projekt-aus-einem-projekt-starten).
 - Ein Ordner, der schon Inhalt hat, geht stattdessen den dritten Weg.
 
 Wähle das, um einen Klon als Ausgangspunkt für mehrere Projekte zu behalten.

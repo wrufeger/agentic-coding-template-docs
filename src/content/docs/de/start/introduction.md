@@ -1,9 +1,9 @@
 ---
 title: Einführung
-description: Was das Template ist, für wen sie gedacht ist und wie sie in einem Bild funktioniert.
+description: Was das Template ist, für wen es gedacht ist und wie es im Überblick aufgebaut ist.
 sidebar:
   order: 1
-sourceHash: 19bf133f726d51ea0c27bfc92711e986b05e02852cbd67ae38c93e38e63bbad5
+sourceHash: fde2762a1b172e72fd5df243a10fd65886aa77dadf2c11e1cce4d58fc2bcd364
 ---
 
 Das Agentic-Coding-Template, kurz *act*, ist ein Satz von Dateien, den du in ein Projekt legst, damit dein
@@ -37,12 +37,12 @@ teuer.
 
 - **Kein Framework und keine Bibliothek.** Nichts davon landet in deinem Build oder zur Laufzeit.
 - **Nicht kostenlos.** Die Regeln werden zu Beginn jeder Sitzung geladen, das kostet Tokens, und der Assistent
-  leistet mehr pro Aufgabe: Tests als Beleg, ein Review, einen Journaleintrag. Für ein einmaliges Script oder einen
+  macht pro Aufgabe mehr: Tests als Beleg, ein Review, einen Journaleintrag. Für ein einmaliges Script oder einen
   Wegwerf-Prototyp kostet das mehr, als es bringt. Die Zahlen stehen in der [Technik](/agentic-coding-template-docs/de/technical/how-it-works/introduction/#was-die-regeln-kosten).
 - **Keine Garantie in jedem Werkzeug.** Hooks, die die Regeln mechanisch durchsetzen, laufen in Claude Code und, mit
   Lücken, in GitHub Copilot (siehe unten).
 
-## So funktioniert es in einem Bild
+## Der Aufbau im Überblick
 
 Ein Projekt hat zwei Schichten, die sich nie vermischen.
 
@@ -61,7 +61,7 @@ Templates kommt nach `docs/ai/local/<gleicher Pfad>` und gewinnt. Details: [Schi
 | :--- | :--- | :--- |
 | Claude Code | `CLAUDE.md`, `.claude/` | Alles: Regeln per Import, Skills per Name, Sub-Agenten-Rollen mit Modell- und Effort-Stufe, Hooks, eine Statuszeile, das Board beim Sitzungsstart. |
 | Codex, GitHub Copilot, Cursor | `AGENTS.md`, `.agents/skills/`; Copilot auch `.github/agents/` | Regeln und Skills als Anweisungen. Codex und Cursor haben keine Hooks, also wird dort nichts mechanisch durchgesetzt. GitHub Copilot führt die Hooks aus, wenn `claude-code` oder `copilot` in `tools` steht, mit Lücken. |
-| Gemini CLI | `GEMINI.md`, `.agents/skills/` | Die Skills. |
+| Gemini CLI | `GEMINI.md`, `.agents/skills/` | Regeln und Skills als Anweisungen. Gemini CLI hat keine Hooks, also wird dort nichts mechanisch durchgesetzt. |
 | Jeder andere Assistent | keine | Sag ihm, er soll `docs/ai/local/rules.md` lesen. Jeder Skill ist eine schlichte `SKILL.md`. |
 
 Welche Werkzeuge im Einsatz sind, steht im Schlüssel `tools` in `docs/ai/config.md`. Welches Werkzeug welche

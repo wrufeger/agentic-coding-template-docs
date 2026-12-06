@@ -3,7 +3,7 @@ title: Bestehendes Projekt
 description: Das Template über den KI-Chat in ein Projekt holen, das schon eigene Doku oder eigenes KI-Setup hat.
 sidebar:
   order: 2
-sourceHash: ab10eda41a8ed2db783a13848304c74b9c00710b714fce248ef564c823dc26f3
+sourceHash: cc1bc635b689525bc1010b9f2d20857054fc3ba8a3a24e72741400f516c1c800
 ---
 
 import Chat from '../../../../components/Chat.astro';
@@ -22,7 +22,9 @@ Das geht aus einem Checkout des Templates oder aus einem Projekt, das das Templa
 
 <Chat>/act-adopt ~/dev/shop</Chat>
 
-Das geht nur in einem Projekt, das das Template schon nutzt. Der Zielordner muss außerhalb dieses Projekts liegen. Das neue Projekt bekommt das `.act/` dieses Projekts, sein erstes `/act-update` bringt also das aktuelle Template.
+Das geht nur in einem Projekt, das das Template schon nutzt.
+
+Aus einem Projekt gilt auf beiden Wegen: Der Zielordner muss außerhalb dieses Projekts liegen, und das neue Projekt bekommt das `.act/` dieses Projekts, sein erstes `/act-update` bringt also das aktuelle Template.
 
 Der Assistent sagt zuerst, ob der Ordner ein **neues Projekt** ist (er existiert nicht oder enthält nur `.git`) oder
 eine **Übernahme** (er hat anderen Inhalt). Nichts ändert sich, bevor du einmal eine Tabelle freigibst, und kein Script

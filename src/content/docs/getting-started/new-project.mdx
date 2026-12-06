@@ -21,7 +21,7 @@ if it is missing.
 ## Start the setup
 
 Whatever your first message is, the assistant starts the `act-setup` skill. It asks where the project goes, shows
-the plan, and runs it after your yes. Any language works. You choose one of three ways.
+the plan, and runs it after your yes. Any language works. You choose one of three ways. Whichever you take, template updates come only through [`/act-update`](/agentic-coding-template-docs/getting-started/update/).
 
 ### Right here
 
@@ -31,7 +31,6 @@ The clone you opened becomes the project. It starts on a fresh `main`, and its l
 
 - The history of the template is gone; your project starts with its own first commit.
 - The clone is no longer a template checkout: it cannot start a second project this way.
-- Template updates come only through [`/act-update`](/agentic-coding-template-docs/getting-started/update/).
 - If the template's branch holds commits of your own, it stays, and an inbox entry says so.
 
 Choose this when you cloned the template for this one project. Where the clone already is a project, only the second way is offered.
@@ -44,7 +43,7 @@ The assistant sets up an empty or missing folder as the project. The folder must
 
 - The project is a new Git repository in that folder, with no history of the template.
 - Your clone stays as it is and can start more projects.
-- Run from a project, the assistant offers to carry its skills, rules and settings over, see [Start the next project from a project](#start-the-next-project-from-a-project).
+- Run from a project, the assistant offers to carry its skills, rules, exceptions, overrides, topics and agents over, see [Start the next project from a project](#start-the-next-project-from-a-project).
 - A folder that already holds content goes the third way instead.
 
 Choose this to keep one clone as the starting point for several projects.
