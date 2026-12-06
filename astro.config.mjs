@@ -21,6 +21,7 @@ export default defineConfig({
 				de: { label: 'Deutsch', lang: 'de' },
 			},
 			plugins: [starlightLinksValidator()],
+			customCss: ['./src/styles/home.css'],
 			social: [
 				{ icon: 'github', label: 'GitHub', href: 'https://github.com/wrufeger/agentic-coding-template' },
 			],

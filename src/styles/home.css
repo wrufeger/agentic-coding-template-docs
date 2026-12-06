@@ -1,0 +1,33 @@
+/* Splash pages (home, 404): Starlight sets data-has-hero on <html> for pages with a hero. */
+@media (min-width: 50rem) {
+	:root[data-has-hero] .hero {
+		padding-block: clamp(1rem, calc(0.25rem + 3vmin), 2.5rem);
+		gap: 1rem;
+	}
+}
+:root[data-has-hero] .hero h1 {
+	font-size: clamp(var(--sl-text-3xl), calc(0.25rem + 4vw), var(--sl-text-4xl));
+}
+:root[data-has-hero] .hero .copy > * {
+	max-width: 65ch;
+}
+:root[data-has-hero] .hero .tagline {
+	font-size: var(--sl-text-lg);
+}
+:root[data-has-hero] .sl-markdown-content .card-grid {
+	margin-top: 0;
+	gap: 0.75rem 1rem;
+}
+:root[data-has-hero] .sl-markdown-content .card {
+	padding: clamp(0.75rem, 1.5vmin, 1.25rem);
+}
+:root[data-has-hero] .sl-markdown-content .card .title {
+	margin-bottom: 0;
+}
+:root[data-has-hero] .sl-markdown-content .card .body {
+	font-size: var(--sl-text-sm);
+	line-height: 1.5;
+}
+:root[data-has-hero] .sl-markdown-content .card .body p {
+	margin-top: 0.4rem;
+}
