@@ -47,5 +47,10 @@ read, not easier. So:
 | session start | Sitzungsstart | |
 | update channel | Update-Channel | `release` / `latest`; „Kanal“ nicht im Fließtext |
 | default branch | Default-Branch | nicht „Standard-Branch“ |
+| advisory / advisories | Warnmeldung(en) | the key `advisories` and the file `advisories.json` stay (Wolfgang, 2026-12-06) |
+| deep dive | Deep Dive | the sidebar group and the box that links to it |
+| special cases | Sonderfälle | the section on a deep-dive page |
+| related | Siehe auch | the block at the end of a page |
+| AI chat / console | KI-Chat / Konsole | the labels of the `Chat` component and of console blocks |
 
 Change this table to change the wording for every page; the next translation pass applies it.
