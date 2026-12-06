@@ -1,0 +1,94 @@
+---
+title: Existing project
+description: Bring the template into a project that already has its own docs or AI tooling, through the AI chat.
+sidebar:
+  order: 2
+---
+
+import Chat from '../../../components/Chat.astro';
+
+A project that already has docs, a `CLAUDE.md` or an older AI setup is taken over with `act-adopt`. What happens to each
+old file is a judgment per file, and that takes an assistant. A project on a template version older than v2.2.0 goes
+the same way: `act-update` stops there and names `act-adopt`.
+
+## Start it
+
+Open the template checkout, or a project that already runs the template, in your assistant and say what you want:
+
+<Chat>Take over my existing project in ~/dev/shop. It already has a CLAUDE.md and its own docs.</Chat>
+
+In a project that already runs the template you can also call the skill by name:
+
+<Chat>/act-adopt ~/dev/shop</Chat>
+
+- **From a checkout of the template:** the checkout has no skills of its own, so say it in plain words.
+- **From another project:** the target folder must lie outside the project you run it from. The new project gets the
+  `.act/` of that project, so its first `/act-update` brings the current template.
+
+The assistant says first whether the folder is a **new project** (it does not exist or holds only `.git`) or an
+**adoption** (it has other content). Nothing changes before you approve a table once, and nothing is committed by a
+script.
+
+### Carrying over from the project you run it from
+
+From a project, the assistant lists what could come along and asks once per category, default yes: your own skills,
+your own rules, rule groups you switched off, overrides, topic rules and your own roles.
+
+Only committed content travels, never `.env*` files or untracked files. What the new project cannot take goes to its inbox. The categories
+and their script argument are on the [technical page](/agentic-coding-template-docs/technical/install-and-update/existing-project/#carrying-over).
+
+The project's packages come along as resting folders. The first session start in the new project names each, and
+`/act-packages add <id>` activates it after your yes.
+
+## What you decide and see
+
+1. **The sight.** The assistant sorts every doc and AI-tool file of the old project and changes nothing. It also tells
+   you about a leftover git remote that points at the template and removes it only with your yes.
+2. **The table.** One row per file with an action. You approve the whole table once and may change any row.
+3. **A target for adopted files.** A project doc or an old tool file that you adopt needs a file its content goes to.
+   The assistant names the rows that have none; it goes on without one only with your yes.
+4. **The settings.** Values from an old `AI-CONFIG.md` move into `docs/ai/config.md`. You can set the docs language
+   and the [update channel](/agentic-coding-template-docs/getting-started/update/#update-channel) here.
+5. **The content.** Open tasks, backlog items and questions become entries. Rule text is proposed part by part as
+   overrides, own rules or one inbox question per proposal; the old text is cut out, never retyped.
+6. **The baseline check.** The assistant scans the existing code once for secrets and dangerous patterns, so your first
+   commit is not held for things that were there long before. You say yes before it books anything.
+7. **The commit.** Everything lands on the branch `act-adopt`, in groups. You review it and merge it.
+
+You can take an adoption back: ask the assistant to abort it. That works after the apply step and before the finish
+step. After the finish, check out the base branch and delete the branch `act-adopt` by hand. Your wording stays yours: titles and
+bodies are copied from the old text, never summarized or translated.
+
+## What happens to each old file
+
+| Action | Result |
+| :--- | :--- |
+| `legacy` | The file moves unchanged into the archive `docs/ai/work/archive/legacy/`; its open items become entries. Proposed for journals and logs. |
+| `adopt` | The content goes into a place of the template: an entry, `docs/ai/config.md`, `docs/project/` or `docs/ai/local/`. |
+| `keep` | The file stays untouched. The default for project docs, a foreign `README.md` and local files such as `CLAUDE.local.md`. |
+| `delete` | For the leftovers of an earlier template that hold nothing of yours. It happens on the branch, so nothing is lost. |
+
+## Your first session afterwards
+
+The assistant writes an adoption report into your inbox. Read it first. The findings the baseline check booked are backlog entries of their own. A secret it found keeps holding every commit until you remove and rotate
+the value. With a docs language other than English, the assistant translates the scaffold in the same run.
+
+Feedback to the template author defaults to `confirm`: every message is shown and sent only after your yes. To send
+nothing, ever, say:
+
+<Chat>/act-config feedback local</Chat>
+
+## Without the full adoption
+
+If you decline the rebuild, the assistant stops after the sight. The template can still come in without moving
+anything of yours; the call is under
+[Without the full adoption](/agentic-coding-template-docs/technical/install-and-update/existing-project/#without-the-full-adoption).
+
+## Related
+
+- `/act-adopt`: takes over an existing project, or starts a new one from this one.
+- `/act-update`: brings the current template into the new project.
+- `/act-packages`: activates the packages that came along.
+- [New project](/agentic-coding-template-docs/getting-started/new-project/)
+- [Update](/agentic-coding-template-docs/getting-started/update/)
+- [Technical details: how an adoption works](/agentic-coding-template-docs/technical/install-and-update/existing-project/)

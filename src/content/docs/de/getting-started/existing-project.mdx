@@ -1,0 +1,99 @@
+---
+title: Bestehendes Projekt
+description: Das Template über den KI-Chat in ein Projekt holen, das schon eigene Doku oder eigenes KI-Setup hat.
+sidebar:
+  order: 2
+sourceHash: 4bbc32afd70444a3600f39fc8b1d5e2b51a7135f86a4fb00bf54b739543cd16e
+---
+
+import Chat from '../../../../components/Chat.astro';
+
+Ein Projekt, das schon Doku, eine `CLAUDE.md` oder ein älteres KI-Setup hat, wird mit `act-adopt` übernommen. Was mit
+jeder alten Datei geschieht, ist eine Einzelfallentscheidung, und die braucht einen Assistenten. Ein Projekt auf einer
+Template-Version älter als v2.2.0 geht denselben Weg: `act-update` bricht dort ab und nennt `act-adopt`.
+
+## Starten
+
+Öffne den Template-Checkout oder ein Projekt, das das Template schon nutzt, im Assistenten und sag, was du willst:
+
+<Chat>Übernimm mein bestehendes Projekt in ~/dev/shop. Es hat schon eine CLAUDE.md und eigene Doku.</Chat>
+
+In einem Projekt, das das Template schon nutzt, kannst du den Skill auch beim Namen rufen:
+
+<Chat>/act-adopt ~/dev/shop</Chat>
+
+- **Aus einem Checkout des Templates:** der Checkout hat keine eigenen Skills, sag es also in normalen Worten.
+- **Aus einem anderen Projekt:** der Zielordner muss außerhalb des Projekts liegen, aus dem du startest. Das neue
+  Projekt bekommt das `.act/` dieses Projekts, sein erstes `/act-update` bringt also das aktuelle Template.
+
+Der Assistent sagt zuerst, ob der Ordner ein **neues Projekt** ist (er existiert nicht oder enthält nur `.git`) oder
+eine **Übernahme** (er hat anderen Inhalt). Nichts ändert sich, bevor du einmal eine Tabelle freigibst, und kein Script
+committet etwas.
+
+### Mitnehmen aus dem startenden Projekt
+
+Aus einem Projekt heraus listet der Assistent, was mitkommen könnte, und fragt einmal je Kategorie, Standard ja: deine
+eigenen Skills, deine eigenen Regeln, abgeschaltete Regelgruppen, Overrides, Topic-Regeln und deine eigenen Rollen.
+
+Nur committeter Inhalt reist mit, nie `.env*`-Dateien oder unversionierte Dateien. Was das neue Projekt nicht aufnehmen
+kann, landet in seiner Inbox. Die Kategorien und ihr Script-Argument stehen auf der
+[Technik-Seite](/agentic-coding-template-docs/de/technical/install-and-update/existing-project/#mitnehmen).
+
+Die Packages des Projekts kommen als ruhende Ordner mit. Der erste Sitzungsstart im neuen Projekt nennt jedes, und
+`/act-packages add <id>` aktiviert es nach deinem Ja.
+
+## Was du entscheidest und siehst
+
+1. **Die Sichtung.** Der Assistent ordnet jede Doku- und KI-Werkzeug-Datei des alten Projekts ein und ändert nichts. Er
+   meldet auch einen übrig gebliebenen Git-Remote, der auf das Template zeigt, und entfernt ihn nur mit deinem Ja.
+2. **Die Tabelle.** Eine Zeile pro Datei mit einer Aktion. Du gibst die ganze Tabelle einmal frei und kannst jede Zeile
+   ändern.
+3. **Ein Ziel für übernommene Dateien.** Eine Projektdoku oder alte Werkzeugdatei, die du übernimmst, braucht eine
+   Datei, in die ihr Inhalt geht. Der Assistent nennt die Zeilen ohne Ziel; ohne eines geht er nur mit deinem Ja weiter.
+4. **Die Einstellungen.** Werte aus einer alten `AI-CONFIG.md` wandern nach `docs/ai/config.md`. Hier kannst du die
+   Doku-Sprache und den [Update-Channel](/agentic-coding-template-docs/de/getting-started/update/#update-channel)
+   einstellen.
+5. **Die Inhalte.** Offene Aufgaben, Backlog-Punkte und Fragen werden zu Einträgen. Regeltext wird Teil für Teil als
+   Override, eigene Regel oder je eine Inbox-Frage vorgeschlagen; der alte Text wird ausgeschnitten, nie neu getippt.
+6. **Die Baseline-Prüfung.** Der Assistent durchsucht den vorhandenen Code einmal nach Geheimnissen und gefährlichen
+   Mustern, damit dein erster Commit nicht wegen Dingen angehalten wird, die schon lange da waren. Du sagst ja, bevor er
+   etwas bucht.
+7. **Der Commit.** Alles landet in Gruppen auf dem Branch `act-adopt`. Du prüfst ihn und führst ihn zusammen.
+
+Eine Übernahme kannst du zurücknehmen: bitte den Assistenten, sie abzubrechen. Das geht nach dem Anwenden und vor dem
+Abschluss. Nach dem Abschluss checkst du den Basis-Branch aus und löschst den Branch `act-adopt` von Hand. Deine Formulierungen
+bleiben, wie sie sind: Titel und Texte werden aus dem alten Text kopiert, nie zusammengefasst oder übersetzt.
+
+## Was mit jeder alten Datei geschieht
+
+| Aktion | Ergebnis |
+| :--- | :--- |
+| `legacy` | Die Datei wandert unverändert ins Archiv `docs/ai/work/archive/legacy/`; ihre offenen Punkte werden zu Einträgen. Vorgeschlagen für Journale und Logs. |
+| `adopt` | Der Inhalt kommt an einen Platz des Templates: ein Eintrag, `docs/ai/config.md`, `docs/project/` oder `docs/ai/local/`. |
+| `keep` | Die Datei bleibt unangetastet. Der Standard für Projektdoku, eine fremde `README.md` und lokale Dateien wie `CLAUDE.local.md`. |
+| `delete` | Für Überreste eines früheren Templates, die nichts von dir enthalten. Es geschieht auf dem Branch, also geht nichts verloren. |
+
+## Deine erste Sitzung danach
+
+Der Assistent schreibt einen Übernahmebericht in deine Inbox. Lies ihn zuerst. Die Befunde, die die Baseline-Prüfung gebucht hat, sind Backlog-Einträge für sich. Ein gefundenes Geheimnis hält jeden Commit an, bis du den
+Wert entfernst und rotierst. Bei einer Doku-Sprache außer Englisch übersetzt der Assistent das Gerüst im selben Lauf.
+
+Feedback an den Template-Autor steht standardmäßig auf `confirm`: jede Nachricht wird gezeigt und erst nach deinem Ja
+gesendet. Willst du nie etwas senden, sag:
+
+<Chat>/act-config feedback local</Chat>
+
+## Ohne die vollständige Übernahme
+
+Lehnst du den Umbau ab, bricht der Assistent nach der Sichtung ab. Das Template kann trotzdem hereinkommen, ohne etwas
+von dir zu verschieben; den Aufruf zeigt
+[Ohne die vollständige Übernahme](/agentic-coding-template-docs/de/technical/install-and-update/existing-project/#ohne-die-vollständige-übernahme).
+
+## Siehe auch
+
+- `/act-adopt`: übernimmt ein bestehendes Projekt oder startet aus diesem ein neues.
+- `/act-update`: bringt das aktuelle Template ins neue Projekt.
+- `/act-packages`: aktiviert die Packages, die mitgekommen sind.
+- [Neues Projekt](/agentic-coding-template-docs/de/getting-started/new-project/)
+- [Update](/agentic-coding-template-docs/de/getting-started/update/)
+- [Technik: wie eine Übernahme funktioniert](/agentic-coding-template-docs/de/technical/install-and-update/existing-project/)
