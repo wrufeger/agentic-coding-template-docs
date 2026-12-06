@@ -1,6 +1,6 @@
 ---
 title: "Packages"
-description: "Die Packages des aktuellen Releases: was sie enthalten und wie man sie holt."
+description: "Die Packages des aktuellen Releases: was sie enthalten und wie man sie installiert."
 sidebar:
   order: 1
 ---
@@ -11,7 +11,7 @@ sidebar:
 Erzeugt aus dem Release-Tag [`2026-12-05`](https://github.com/wrufeger/act-packages/releases/tag/2026-12-05) des Package-Repositorys.
 :::
 
-Ein Package bündelt Regeln, Rollen, Skills und Prüfungen, die ein Projekt zum Template hinzufügen kann. Das sind die Packages des Releases `2026-12-05` im [Package-Repository](https://github.com/wrufeger/act-packages); der [Katalog](https://wrufeger.github.io/act-packages/) zeigt dasselbe Release. Die Package-Schicht (`packages.py`, `/act-packages`) steckt ab v2.7.0 im Template; ein älteres Projekt bekommt sie mit `act-update`.
+Ein Package bündelt Regeln, Rollen, Skills und Prüfungen, die ein Projekt zum Template hinzufügen kann. Das sind die Packages des Releases `2026-12-05` im [Package-Repository](https://github.com/wrufeger/act-packages); der [Katalog](https://wrufeger.github.io/act-packages/) zeigt dasselbe Release. Die Package-Schicht (der Skill `/act-packages`) steckt ab v2.7.0 im Template; ein älteres Projekt bekommt sie mit `act-update`.
 
 | Package | Version | Inhalt | Werkzeuge | Enthält Code |
 | :--- | :--- | :--- | :--- | :--- |
@@ -19,23 +19,24 @@ Ein Package bündelt Regeln, Rollen, Skills und Prüfungen, die ein Projekt zum 
 | [`homenet`](/agentic-coding-template-docs/de/packages/homenet/) | `0.2.0` | Regeln, Rollen und Skills, um ein Heimnetz oder Homelab aus einem Projekt auf dem Template zu betreiben: LAN und WLAN, Router und Netzwerk-Controller, Hypervisor, Raspberry Pi und andere Server, DNS-Filter, Geräte, Firewall und Home Assistant. | claude-code | ja |
 | [`teach`](/agentic-coding-template-docs/de/packages/teach/) | `0.1.0` | Die beiden Teaching-Skills, die das Template früher selbst mitbrachte: `act-teach` (kurze Markdown-Lektionen mit Übungen und einem Lernstand, möglichst am eigenen Code des Projekts) und `act-slides` (ein Foliensatz über das Projekt als versioniertes Markdown, exportiert nach HTML oder PDF). | claude-code, codex, copilot, gemini, cursor | nein |
 
-## Holen und hinzufügen
+## Auflisten und installieren
 
-In einem Projekt auf dem Template: ansehen, was die Quelle anbietet, ein Package holen und hinzufügen:
+In einem Projekt auf dem Template listet das alle verfügbaren Packages mit ihrem Stand auf:
 
-```sh
-python .act/scripts/packages.py index
-python .act/scripts/packages.py fetch <id>
+```text title="Im KI-Chat"
+/act-packages
 ```
 
-danach im Assistenten:
+Das holt ein Package, zeigt Plan und Diff und installiert es nach deinem Ja:
 
-```text
+```text title="Im KI-Chat"
 /act-packages add <id>
 ```
 
+Derselbe Befehl nimmt den Pfad eines Zips oder Ordners an: siehe [Eigene oder fremde Packages](/agentic-coding-template-docs/de/guides/packages/#eigene-oder-fremde-packages).
+
 ## Links
 
-- [Anleitung: Packages](/agentic-coding-template-docs/de/guides/packages/)
+- [Pakete nutzen](/agentic-coding-template-docs/de/guides/packages/)
 - [Package-Repository](https://github.com/wrufeger/act-packages)
 - [Katalog](https://wrufeger.github.io/act-packages/)

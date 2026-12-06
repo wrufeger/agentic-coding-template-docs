@@ -55,20 +55,14 @@ Namen, wie die Ordner des Packages sie tragen. `pre-template` lädt vor den eige
 
 ## Installieren
 
-In einem Projekt auf dem Template:
-
-```sh
-python .act/scripts/packages.py fetch example
-```
-
-danach im Assistenten:
-
-```text
+```text title="Im KI-Chat"
 /act-packages add example
 ```
+
+Der Assistent holt das Package, zeigt Plan und Diff und installiert erst nach deinem Ja.
 
 ## Links
 
 - [Alle Packages](/agentic-coding-template-docs/de/packages/)
-- [Anleitung: Packages](/agentic-coding-template-docs/de/guides/packages/)
+- [Pakete nutzen](/agentic-coding-template-docs/de/guides/packages/)
 - [Quelle im Package-Repository](https://github.com/wrufeger/act-packages/tree/2026-12-05/packages/example)

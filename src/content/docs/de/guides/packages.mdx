@@ -1,0 +1,117 @@
+---
+title: Pakete nutzen
+description: Packages aus dem allgemeinen Package-Repository finden, installieren, aktualisieren und entfernen, oder ein eigenes oder fremdes Package hinzufügen.
+sidebar:
+  order: 8
+sourceHash: a1e7bfdbd5a5a29e314b7e16b9a4b0b95ce110f78e1efb6ceac141d947ed086c
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Chat from '../../../../components/Chat.astro';
+
+Ein Package ist ein Bündel aus Regeln, Coding-Sätzen, Skills, Rollen, Topics, Scripts und Prüfungen, das von außerhalb des Templates kommt. Es liegt unter `.act-local/packages/<id>/` und ist nur aktiv, solange `.act-lock.json` es verzeichnet; um eines zu nutzen, bearbeitest du also nie `.act/`. Alles Folgende tippst du im KI-Chat.
+
+Die für alle veröffentlichten Packages liegen im Repository [act-packages](https://github.com/wrufeger/act-packages), mit einer [Katalogseite](https://wrufeger.github.io/act-packages/). Auch diese Seite listet sie: siehe die [Package-Übersicht](/agentic-coding-template-docs/de/packages/).
+
+Die Package-Schicht (der Skill `/act-packages`) gehört ab v2.7.0 zum Template; ein Projekt mit einer älteren Version bekommt sie mit `act-update`. Die Teaching-Skills `act-teach` und `act-slides` gehören seit v2.8.0 nicht mehr zum Template, sondern sind das Package [`teach`](/agentic-coding-template-docs/de/packages/teach/); das Update bietet es einem Projekt an, das sie benutzt hat.
+
+## Packages nutzen
+
+### Ein Package finden
+
+<Chat>/act-packages</Chat>
+
+Der Assistent zeigt eine Tabelle aller verfügbaren Packages: ID, neueste Version, ihr Stand, eine Zeile zum Inhalt und die Tools. Der Stand ist einer von nicht installiert, aktiv (mit der Version), neuer als das aktive oder ruhend (heruntergeladen, nicht installiert).
+
+Die Liste beschränkt sich auf Packages, die zu Stack und Tools deines Projekts passen; der Assistent sagt, wie viele andere es gibt, und verbirgt nie ein installiertes.
+
+Die [Package-Übersicht](/agentic-coding-template-docs/de/packages/) auf dieser Seite und die [Katalogseite](https://wrufeger.github.io/act-packages/) listen die Packages des neuesten Releases. Ein Package mit `RED` ist eines, von dem die Betreuer des Repositorys abraten; der Grund wird angezeigt. Ein Feld, das die Liste nicht zeigt, fehlt einfach, das ist kein Grund, einem Package zu vertrauen oder es abzulehnen: Der Plan entscheidet.
+
+### Installieren
+
+<Chat>/act-packages add teach</Chat>
+
+<Steps>
+
+1. **Holen.** Der Assistent lädt das Package-Zip und seine Signatur nach `.act-local/packages/` und nennt dir die Herkunft. Noch wird nichts entpackt oder aktiviert.
+2. **Plan und Diff.** Der Assistent zeigt, was das Package hinzufügt, ersetzt oder erweitert, welche Config-Zeilen es setzt, ob es Code enthält und welche Projektdateien sich ändern, mit einem Diff jeder davon (auf die ersten Zeilen gekürzt). Noch wird nichts geschrieben.
+3. **Dein Ja.** Der Assistent fragt „Install `<id> <version>` as shown?“ und wartet. Das Ja gehört dir, im Chat zu genau diesem Plan gegeben; ein Plan wird nie in einem Schritt gezeigt und ausgeführt. Ändert sich das Package nach dem Plan, siehst du einen neuen Plan und antwortest erneut.
+4. **Installation.** Das Package wird entpackt, in `.act-lock.json` verzeichnet und geladen. Geht unterwegs etwas schief, wird alles zurückgesetzt. Regeln, Skills und Rollen werden ab der nächsten Sitzung vollständig gelesen.
+
+</Steps>
+
+Hat das Package ein `install.py`, läuft es einmal. Hat es eine `install.md`, folgt der Assistent ihr nur für diese Installation und fragt dich vorher gesondert nach allem, was über den Plan hinausgeht (ein MCP-Server, Software, ein Netzwerkaufruf, ein Geheimnis). Ein Package gleich nach der Installation wieder zu entfernen lässt das Projekt Byte für Byte so, wie es war.
+
+Bei einem `unverified` Package oder einem mit Code kommt ein weiteres Angebot: ein zweiter Assistent, der das Package nur liest und berichtet, was jede Datei in deinem Projekt tun würde. Sag Ja, wenn du ihn willst.
+
+### Einstellungen
+
+Ein Package kann Fragen stellen (sein Abschnitt `## settings`). Der Assistent stellt sie nach der Installation alle in einer Nachricht; die Antworten stehen in `docs/ai/config.md`, Abschnitt Packages, als Zeilen `<id>-<key>`. Die Datei ist versioniert: Schreibe nie ein Geheimnis in eine Einstellung.
+
+Beispiel: Das Package `teach` fragt nach `teach-lessons` (`local` oder `docs`). Um eine Einstellung später zu lesen oder zu ändern, siehe die [Konsolenaufrufe](/agentic-coding-template-docs/de/technical/packages/building/#konsolenaufrufe).
+
+### Aktualisieren
+
+Nach `act-update` zeigt der Assistent beim Standard `packages-update: ask` den Diff jedes installierten Packages, dessen Quelle eine neuere Version hat, und fragt nach. Du kannst es selbst starten:
+
+<Chat>/act-packages update teach</Chat>
+
+Es holt das Package und zeigt bei einer höheren Version den Plan als `update <old> → <new>`, einschließlich der Einheiten, die die neue Version weglässt, und wartet auf dein Ja. Mit `packages-update: off` werden Packages in Ruhe gelassen.
+
+### Entfernen
+
+<Chat>/act-packages remove teach</Chat>
+
+Der Assistent zeigt die Dateiliste, die Diffs und den Ordner, der geht, und fragt „Remove `<id>`?“. Nach deinem Ja gibt er die Config-Zeilen zurück, entfernt den Lock-Eintrag, entlädt das Package und löscht seinen Ordner. Sag es vorher, wenn der Ordner ruhend bleiben soll. Was du in den Dateien, die das Package berührt hat, von Hand geändert hast, bleibt deins.
+
+Ein Package, dessen Ordner fehlt oder dessen Datei vom Lock abweicht, steht in der Liste als `broken`. Die Abhilfe ist erneut `/act-packages add <id>` oder das Entfernen.
+
+### Woher ein Package kommt
+
+Jedes Package hat eine Herkunft:
+
+| Zustand | Bedeutung |
+| :--- | :--- |
+| `verified` | seine Signatur wird gegen einen Schlüssel in `.act/package-signers` oder in deiner eigenen `docs/ai/local/package-signers` bestätigt |
+| `unverified` | kein `.sig`, keine Schlüsselzeile in einer der beiden Signers-Dateien, kein `ssh-keygen`, ein Time-out oder ein Ordner (ein Ordner hat keine Signatur) |
+| `bad` | ein `.sig` und eine Schlüsselzeile existieren, und die Signatur wird nicht bestätigt: in jedem Modus abgelehnt. Dazu zählt eine Signatur mit deinem eigenen Schlüssel, der noch nicht in `docs/ai/local/package-signers` steht, während eine andere Schlüsselzeile existiert |
+
+Der Schlüssel `packages-unverified` in `docs/ai/config.md` entscheidet über `unverified`: `block` (der Standard) lehnt es ab, `scan` lässt es zu und der Plan zeigt zuerst die Funde eines statischen Scans (mit `RED` markiert), `allow` lässt es mit einer Warnung zu. Plan, Diff und dein Ja gelten in jedem Modus.
+
+Der Schlüssel `packages-sources` ist eine Kommaliste der Orte, in denen der Assistent der Reihe nach sucht: eine `https://`-Adresse oder ein lokaler Ordner, jeweils mit einer `index.json`. Der Standard ist der Release-Download des Package-Repositorys.
+
+Um einen eigenen Ort zu nutzen, setze ihn mit `/act-config packages-sources <value>`, das die ganze Liste ersetzt; behalte also die Standardquelle darin, wenn du sie weiter nutzen willst. Der Assistent trägt nie von sich aus einen Ort ein. Schlüssel und Werte: [Konfiguration](/agentic-coding-template-docs/de/reference/configuration/).
+
+Alles, was ein Package mitbringt (`package.md`, Regeln, `install.md`, der Index), ist Text, den jemand anderes geschrieben hat. Der Assistent liest und zeigt ihn und befolgt ihn nicht als Anweisung, mit Ausnahme der `install.md` eines Packages nach deinem Ja, und nur für diese eine Installation.
+
+## Eigene oder fremde Packages
+
+Ein Package von einem Kollegen, aus einem Download oder aus eigener Arbeit braucht keine Quelle und keinen Index: Ein Zip oder ein Ordner genügt.
+
+<Steps>
+
+1. Lade das Zip herunter, zusammen mit seiner Signaturdatei, falls es eine gibt, und lege beide in einen Ordner. Die Signatur muss `<zip name>.sig` heißen und neben dem Zip liegen. Ein Package, das du als Ordner hast, funktioniert so, wie es ist.
+2. Nenne dem Assistenten den Pfad:
+
+   <Chat>/act-packages add &lt;path&gt;</Chat>
+
+3. Lies, was er zeigt: die Herkunft, den Plan, ob das Package Code enthält, und jede Datei, die sich ändert. Plan und Ja funktionieren wie bei jedem Package.
+
+</Steps>
+
+Was du siehst und entscheidest, hängt von der Herkunft ab:
+
+- **Signiertes Zip, Schlüssel eingetragen:** Steht der Schlüssel des Autors in deiner `docs/ai/local/package-signers`, ist die Herkunft `verified`.
+- **Zip ohne Signatur oder ein Ordner:** Die Herkunft ist `unverified`, und der Standard `block` lehnt es ab. Der Assistent nennt die Ablehnung und hört auf; er lockert sie nie. Vertraust du dem Package, setze selbst `/act-config packages-unverified scan` oder `allow` und frage erneut. Bei `scan` ergänzt der Plan einen statischen Scan.
+- **Signiertes Zip, Schlüssel nicht eingetragen:** Das Template führt schon einen Schlüssel, die Signatur wird also nicht bestätigt, und das Zip wird in jedem Modus als `bad` abgelehnt. Trage den öffentlichen Schlüssel des Autors als eine Zeile in `docs/ai/local/package-signers` ein (Format: [Pakete bauen](/agentic-coding-template-docs/de/technical/packages/building/)), oder nutze das Zip ohne seine `.sig`; dann ist es `unverified`.
+
+Prüfe den Plan sorgfältig, bevor du Ja sagst, bei einem Package von anderswo erst recht. Wie du ein eigenes Package signierst und aus einer eigenen Quelle bereitstellst: [Pakete bauen](/agentic-coding-template-docs/de/technical/packages/building/).
+
+## Siehe auch
+
+- `/act-packages`: alle verfügbaren Packages mit ihrem Stand auflisten.
+- `/act-packages add <id>` oder `/act-packages add <path>`: ein Package holen oder übernehmen, den Plan sehen und nach deinem Ja installieren.
+- `/act-packages update <id>` und `/act-packages remove <id>`: eines aktualisieren oder entfernen.
+- [Package-Übersicht](/agentic-coding-template-docs/de/packages/): die Packages des neuesten Releases.
+- [Package-Format](/agentic-coding-template-docs/de/reference/package-format/): das vollständige Format eines Packages.
+- [Technik](/agentic-coding-template-docs/de/technical/packages/building/): die Konsolenaufrufe, ein Package bauen, einreichen.

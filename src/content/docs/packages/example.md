@@ -55,20 +55,14 @@ Names as the package folders carry them. `pre-template` loads before the templat
 
 ## Install
 
-In a project on the template:
-
-```sh
-python .act/scripts/packages.py fetch example
-```
-
-then, in the assistant:
-
-```text
+```text title="In the AI chat"
 /act-packages add example
 ```
+
+The assistant fetches the package, shows the plan and the diff, and installs only after your yes.
 
 ## Links
 
 - [All packages](/agentic-coding-template-docs/packages/)
-- [Guide: packages](/agentic-coding-template-docs/guides/packages/)
+- [Using packages](/agentic-coding-template-docs/guides/packages/)
 - [Source in the package repo](https://github.com/wrufeger/act-packages/tree/2026-12-05/packages/example)

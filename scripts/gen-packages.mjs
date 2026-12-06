@@ -367,13 +367,17 @@ function buildPackage(p) {
   out.push(`- ${code('install.md')}: ${p.installMd ? L('yes') : L('no')}`);
   out.push(`- ${code('install.py')}: ${p.installPy ? L('yes') : L('no')}`, '');
   out.push(`## ${L('Install')}`, '');
-  out.push(pick('In a project on the template:', 'In einem Projekt auf dem Template:'), '');
-  out.push('```sh', `python .act/scripts/packages.py fetch ${p.id}`, '```', '');
-  out.push(pick('then, in the assistant:', 'danach im Assistenten:'), '');
-  out.push('```text', `/act-packages add ${p.id}`, '```', '');
+  out.push(`\`\`\`text title="${pick('In the AI chat', 'Im KI-Chat')}"`, `/act-packages add ${p.id}`, '```', '');
+  out.push(
+    pick(
+      'The assistant fetches the package, shows the plan and the diff, and installs only after your yes.',
+      'Der Assistent holt das Package, zeigt Plan und Diff und installiert erst nach deinem Ja.',
+    ),
+    '',
+  );
   out.push(`## ${L('Links')}`, '');
   out.push(`- [${pick('All packages', 'Alle Packages')}](${prefix}/packages/)`);
-  out.push(`- [${pick('Guide: packages', 'Anleitung: Packages')}](${prefix}/guides/packages/)`);
+  out.push(`- [${pick('Using packages', 'Pakete nutzen')}](${prefix}/guides/packages/)`);
   out.push(`- [${pick('Source in the package repo', 'Quelle im Package-Repository')}](${SITE_PACKAGES}/tree/${tag}/packages/${p.id})`);
   return page({ title: p.id, description: summary, order: 0, body: out.join('\n') });
 }
@@ -397,8 +401,8 @@ function buildIndex() {
   const out = [];
   out.push(
     pick(
-      `A package bundles rules, roles, skills and checks that a project can add to the template. These are the packages of release ${code(tag)} of the [package repo](${SITE_PACKAGES}); the [catalogue](${CATALOGUE}) shows the same release. The package layer (${code('packages.py')}, ${code('/act-packages')}) is in the template from v2.7.0 on; an older project gets it with ${code('act-update')}.`,
-      `Ein Package bündelt Regeln, Rollen, Skills und Prüfungen, die ein Projekt zum Template hinzufügen kann. Das sind die Packages des Releases ${code(tag)} im [Package-Repository](${SITE_PACKAGES}); der [Katalog](${CATALOGUE}) zeigt dasselbe Release. Die Package-Schicht (${code('packages.py')}, ${code('/act-packages')}) steckt ab v2.7.0 im Template; ein älteres Projekt bekommt sie mit ${code('act-update')}.`,
+      `A package bundles rules, roles, skills and checks that a project can add to the template. These are the packages of release ${code(tag)} of the [package repo](${SITE_PACKAGES}); the [catalogue](${CATALOGUE}) shows the same release. The package layer (the skill ${code('/act-packages')}) is in the template from v2.7.0 on; an older project gets it with ${code('act-update')}.`,
+      `Ein Package bündelt Regeln, Rollen, Skills und Prüfungen, die ein Projekt zum Template hinzufügen kann. Das sind die Packages des Releases ${code(tag)} im [Package-Repository](${SITE_PACKAGES}); der [Katalog](${CATALOGUE}) zeigt dasselbe Release. Die Package-Schicht (der Skill ${code('/act-packages')}) steckt ab v2.7.0 im Template; ein älteres Projekt bekommt sie mit ${code('act-update')}.`,
     ),
     '',
   );
@@ -408,24 +412,31 @@ function buildIndex() {
     ...rows,
     '',
   );
-  out.push(`## ${pick('Fetch and add', 'Holen und hinzufügen')}`, '');
+  out.push(`## ${pick('List and install', 'Auflisten und installieren')}`, '');
   out.push(
     pick(
-      'In a project on the template, list what the source offers, fetch a package and add it:',
-      'In einem Projekt auf dem Template: ansehen, was die Quelle anbietet, ein Package holen und hinzufügen:',
+      'In a project on the template, this lists every available package with its state:',
+      'In einem Projekt auf dem Template listet das alle verfügbaren Packages mit ihrem Stand auf:',
     ),
     '',
   );
-  out.push('```sh', 'python .act/scripts/packages.py index', 'python .act/scripts/packages.py fetch <id>', '```', '');
-  out.push(pick('then, in the assistant:', 'danach im Assistenten:'), '');
-  out.push('```text', '/act-packages add <id>', '```', '');
+  out.push(`\`\`\`text title="${pick('In the AI chat', 'Im KI-Chat')}"`, '/act-packages', '```', '');
+  out.push(pick('This fetches a package, shows the plan and the diff, and installs it after your yes:', 'Das holt ein Package, zeigt Plan und Diff und installiert es nach deinem Ja:'), '');
+  out.push(`\`\`\`text title="${pick('In the AI chat', 'Im KI-Chat')}"`, '/act-packages add <id>', '```', '');
+  out.push(
+    pick(
+      'The same command takes the path of a zip or a folder of your own: see [Packages of your own or from elsewhere](' + prefix + '/guides/packages/#packages-of-your-own-or-from-elsewhere).',
+      'Derselbe Befehl nimmt den Pfad eines Zips oder Ordners an: siehe [Eigene oder fremde Packages](' + prefix + '/guides/packages/#eigene-oder-fremde-packages).',
+    ),
+    '',
+  );
   out.push(`## ${L('Links')}`, '');
-  out.push(`- [${pick('Guide: packages', 'Anleitung: Packages')}](${prefix}/guides/packages/)`);
+  out.push(`- [${pick('Using packages', 'Pakete nutzen')}](${prefix}/guides/packages/)`);
   out.push(`- [${pick('Package repo', 'Package-Repository')}](${SITE_PACKAGES})`);
   out.push(`- [${pick('Catalogue', 'Katalog')}](${CATALOGUE})`);
   return page({
     title: pick('Packages', 'Packages'),
-    description: pick('The packages of the current release: what each one contains and how to fetch it.', 'Die Packages des aktuellen Releases: was sie enthalten und wie man sie holt.'),
+    description: pick('The packages of the current release: what each one contains and how to install it.', 'Die Packages des aktuellen Releases: was sie enthalten und wie man sie installiert.'),
     order: 1,
     body: out.join('\n'),
   });

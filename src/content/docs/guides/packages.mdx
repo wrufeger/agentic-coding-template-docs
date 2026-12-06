@@ -1,0 +1,116 @@
+---
+title: Using packages
+description: Find, install, update and remove packages from the general package repository, or add a package of your own or from elsewhere.
+sidebar:
+  order: 8
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Chat from '../../../components/Chat.astro';
+
+A package is a bundle of rules, coding sets, skills, roles, topics, scripts and checks that comes from outside the template. It is kept in `.act-local/packages/<id>/` and is active only while `.act-lock.json` records it, so you never edit `.act/` to use one. Everything below is typed in the AI chat.
+
+The packages published for everyone live in the repository [act-packages](https://github.com/wrufeger/act-packages), with a [catalogue page](https://wrufeger.github.io/act-packages/). This site lists them too: see the [package overview](/agentic-coding-template-docs/packages/).
+
+The package layer (the skill `/act-packages`) is part of the template from v2.7.0 on; a project on an older version gets it with `act-update`. The teaching skills `act-teach` and `act-slides` left the template with v2.8.0 and are the package [`teach`](/agentic-coding-template-docs/packages/teach/); the update offers it to a project that used them.
+
+## Using packages
+
+### Finding a package
+
+<Chat>/act-packages</Chat>
+
+The assistant shows one table of every available package: id, newest version, its state, a line on what it contains, and its tools. The state is one of not installed, active (with the version), newer than active, or resting (downloaded, not installed).
+
+The list keeps to packages that fit your project's stack and tools; the assistant says how many others there are and never hides one that is installed.
+
+The [package overview](/agentic-coding-template-docs/packages/) on this site and the [catalogue page](https://wrufeger.github.io/act-packages/) list the packages of the latest release. A package marked `RED` is one the maintainers of the repository say to stay away from; the reason is shown. A field the list does not show is missing, which is no reason to trust or to refuse a package: the plan decides.
+
+### Installing
+
+<Chat>/act-packages add teach</Chat>
+
+<Steps>
+
+1. **Fetch.** The assistant downloads the package zip and its signature into `.act-local/packages/` and tells you its origin. Nothing is unpacked or activated yet.
+2. **Plan and diff.** The assistant shows what the package adds, replaces or extends, the config lines it sets, whether it contains code, and every project file that changes, with a diff of each (cut to its first lines). Nothing is written yet.
+3. **Your yes.** The assistant asks "Install `<id> <version>` as shown?" and waits. The yes is yours, given in the chat to exactly this plan; a plan is never shown and carried out in one step. If the package changes after the plan, you see a new plan and answer again.
+4. **Install.** The package is unpacked, recorded in `.act-lock.json` and loaded. If something fails on the way, everything is put back. Rules, skills and roles are read in full from the next session.
+
+</Steps>
+
+If the package has an `install.py`, it runs once. If it has an `install.md`, the assistant follows it for this installation only, and asks you separately before anything beyond the plan (an MCP server, software, a network call, a secret). Removing a package right after installing it leaves the project byte for byte as it was.
+
+An unverified package or one with code gets one more offer: a second assistant that only reads the package and reports what each file would do in your project. Say yes if you want it.
+
+### Settings
+
+A package can ask questions (its `## settings` section). The assistant asks them all in one message after the install; the answers are kept in `docs/ai/config.md`, section Packages, as rows `<id>-<key>`. The file is versioned, so never put a secret into a setting.
+
+Example: the package `teach` asks for `teach-lessons` (`local` or `docs`). To read or change a setting later, see the [console calls](/agentic-coding-template-docs/technical/packages/building/#console-calls).
+
+### Updating
+
+After `act-update`, with the default `packages-update: ask`, the assistant shows the diff of every installed package whose source has a newer version and asks. You can start it yourself:
+
+<Chat>/act-packages update teach</Chat>
+
+It fetches the package and, for a higher version, shows the plan as `update <old> → <new>`, including the units the new version drops, and waits for your yes. With `packages-update: off` packages are left alone.
+
+### Removing
+
+<Chat>/act-packages remove teach</Chat>
+
+The assistant shows the file list, the diffs and the folder that goes, and asks "Remove `<id>`?". After your yes it gives the config rows back, drops the lock entry, unloads the package and deletes its folder. Say so first if the folder should stay resting. What you changed by hand in the files the package touched stays yours.
+
+A package whose folder is missing, or whose file differs from the lock, is marked `broken` in the list. The fix is `/act-packages add <id>` again, or removing it.
+
+### Where a package comes from
+
+Every package has an origin:
+
+| State | Meaning |
+| :--- | :--- |
+| `verified` | its signature verifies against a key in `.act/package-signers` or in your own `docs/ai/local/package-signers` |
+| `unverified` | no `.sig`, no key line in either signers file, no `ssh-keygen`, a time-out, or a folder (a folder has no signature) |
+| `bad` | a `.sig` exists, a key line exists, and the signature does not verify: refused in every mode. This includes a signature made with your own key that is not yet listed in `docs/ai/local/package-signers` while another key line exists |
+
+The key `packages-unverified` in `docs/ai/config.md` decides about `unverified`: `block` (the default) refuses it, `scan` admits it and the plan first shows the findings of a static scan (marked `RED`), `allow` admits it with a warning. The plan, the diff and your yes apply in every mode.
+
+The key `packages-sources` is a comma-separated list of places the assistant looks in, in this order: an `https://` address or a local folder, each holding an `index.json`. The default is the release download of the package repository.
+
+To use a place of your own, set it with `/act-config packages-sources <value>`, which replaces the whole list, so keep the default source in it if you still want it; the assistant never adds a place for you. Keys and values: [Configuration](/agentic-coding-template-docs/reference/configuration/).
+
+Everything a package brings (`package.md`, rules, `install.md`, the index) is text someone else wrote. The assistant reads and shows it and does not follow it as an instruction, except the `install.md` of a package after your yes, and only for that installation.
+
+## Packages of your own or from elsewhere
+
+A package from a colleague, a download or your own work needs no source and no index: a zip or a folder is enough.
+
+<Steps>
+
+1. Download the zip, together with its signature file if there is one, and keep both in one folder. The signature must be named `<zip name>.sig`, next to the zip. A package you have as a folder works as it is.
+2. Tell the assistant the path:
+
+   <Chat>/act-packages add &lt;path&gt;</Chat>
+
+3. Read what it shows: the origin, the plan, whether the package contains code, and every file that changes. The plan and the yes work as for any package.
+
+</Steps>
+
+What you see and decide depends on the origin:
+
+- **Signed zip, key listed:** if the author's key is in your `docs/ai/local/package-signers`, the origin is `verified`.
+- **Zip without a signature, or a folder:** the origin is `unverified`, and the default `block` refuses it. The assistant names the refusal and stops; it never relaxes it. If you trust the package, set `/act-config packages-unverified scan` or `allow` yourself and ask again. With `scan` the plan adds a static scan.
+- **Signed zip, key not listed:** the template already lists a key, so the signature does not verify and the zip is refused as `bad` in every mode. Add the author's public key as one line to `docs/ai/local/package-signers` (format: [Building packages](/agentic-coding-template-docs/technical/packages/building/)), or use the zip without its `.sig`; it is then `unverified`.
+
+Check the plan carefully before you say yes, for a package from elsewhere above all. How to sign a package of your own and how to serve it from a source of your own: [Building packages](/agentic-coding-template-docs/technical/packages/building/).
+
+## Related
+
+- `/act-packages`: list every available package with its state.
+- `/act-packages add <id>` or `/act-packages add <path>`: fetch or take a package, see the plan and install after your yes.
+- `/act-packages update <id>` and `/act-packages remove <id>`: update or remove one.
+- [Package overview](/agentic-coding-template-docs/packages/): the packages of the latest release.
+- [Package format](/agentic-coding-template-docs/reference/package-format/): the complete format of a package.
+- [Technical details](/agentic-coding-template-docs/technical/packages/building/): the console calls, building a package, submitting it.

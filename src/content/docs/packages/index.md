@@ -1,6 +1,6 @@
 ---
 title: "Packages"
-description: "The packages of the current release: what each one contains and how to fetch it."
+description: "The packages of the current release: what each one contains and how to install it."
 sidebar:
   order: 1
 ---
@@ -11,7 +11,7 @@ sidebar:
 Generated from release tag [`2026-12-05`](https://github.com/wrufeger/act-packages/releases/tag/2026-12-05) of the package repo.
 :::
 
-A package bundles rules, roles, skills and checks that a project can add to the template. These are the packages of release `2026-12-05` of the [package repo](https://github.com/wrufeger/act-packages); the [catalogue](https://wrufeger.github.io/act-packages/) shows the same release. The package layer (`packages.py`, `/act-packages`) is in the template from v2.7.0 on; an older project gets it with `act-update`.
+A package bundles rules, roles, skills and checks that a project can add to the template. These are the packages of release `2026-12-05` of the [package repo](https://github.com/wrufeger/act-packages); the [catalogue](https://wrufeger.github.io/act-packages/) shows the same release. The package layer (the skill `/act-packages`) is in the template from v2.7.0 on; an older project gets it with `act-update`.
 
 | Package | Version | Contents | Tools | Contains code |
 | :--- | :--- | :--- | :--- | :--- |
@@ -19,23 +19,24 @@ A package bundles rules, roles, skills and checks that a project can add to the 
 | [`homenet`](/agentic-coding-template-docs/packages/homenet/) | `0.2.0` | Rules, roles and skills for running a home network or homelab from a project on the template: LAN and WLAN, router and network controller, hypervisor, Raspberry Pi and other servers, DNS filter, devices, firewall and Home Assistant. | claude-code | yes |
 | [`teach`](/agentic-coding-template-docs/packages/teach/) | `0.1.0` | The two teaching skills the template used to carry itself: `act-teach` (short Markdown lessons with exercises and a learning record, on the project's own code where possible) and `act-slides` (a slide deck about the project as versioned Markdown, exported to HTML or PDF). | claude-code, codex, copilot, gemini, cursor | no |
 
-## Fetch and add
+## List and install
 
-In a project on the template, list what the source offers, fetch a package and add it:
+In a project on the template, this lists every available package with its state:
 
-```sh
-python .act/scripts/packages.py index
-python .act/scripts/packages.py fetch <id>
+```text title="In the AI chat"
+/act-packages
 ```
 
-then, in the assistant:
+This fetches a package, shows the plan and the diff, and installs it after your yes:
 
-```text
+```text title="In the AI chat"
 /act-packages add <id>
 ```
 
+The same command takes the path of a zip or a folder of your own: see [Packages of your own or from elsewhere](/agentic-coding-template-docs/guides/packages/#packages-of-your-own-or-from-elsewhere).
+
 ## Links
 
-- [Guide: packages](/agentic-coding-template-docs/guides/packages/)
+- [Using packages](/agentic-coding-template-docs/guides/packages/)
 - [Package repo](https://github.com/wrufeger/act-packages)
 - [Catalogue](https://wrufeger.github.io/act-packages/)
