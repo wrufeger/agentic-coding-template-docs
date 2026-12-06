@@ -1,7 +1,8 @@
 ---
-// One input the reader types in the AI chat: `<Chat>/act-update</Chat>`. The label follows the page's locale.
-// Colors only from Starlight CSS variables, so the box works in the light and the dark theme.
-import { Icon } from '@astrojs/starlight/components';
+// One input the reader types in the AI chat: `<Chat>/act-update</Chat>`. It is drawn like a console block
+// (terminal frame, title bar, copy button) through the `chat` code language of ec.config.mjs; the color comes
+// from src/styles/chat-frame.css. The label follows the page's locale.
+import { Code } from '@astrojs/starlight/components';
 
 interface Props {
   label?: string;
@@ -9,40 +10,13 @@ interface Props {
 const { label } = Astro.props;
 // Starlight's route data carries the language of the page ("en", "de"); /de/ in the path is the fallback.
 const lang = Astro.locals.starlightRoute?.lang ?? (/\/de\//.test(Astro.url.pathname) ? 'de' : 'en');
-const text = label ?? (lang.startsWith('de') ? 'Im KI-Chat' : 'In the AI chat');
+const title = label ?? (lang.startsWith('de') ? 'KI Chat' : 'AI chat');
+// The slot arrives as HTML: drop tags, decode the entities MDX wrote (&lt; and so on), trim.
+const html = await Astro.slots.render('default');
+const text = html
+  .replace(/<[^>]*>/g, '')
+  .replace(/&(lt|gt|quot|#39|#x27|amp);/g, (_, e) => ({ lt: '<', gt: '>', quot: '"', '#39': "'", '#x27': "'", amp: '&' })[e])
+  .trim();
 ---
 
-<div class="chat">
-  <div class="label"><Icon name="comment-alt" size="1.1em" /><span>{text}</span></div>
-  <div class="input"><slot /></div>
-</div>
-
-<style>
-  .chat {
-    margin: 1.25rem 0;
-    padding: 0.6rem 1rem 0.75rem;
-    background-color: var(--sl-color-accent-low);
-    border: 1px solid var(--sl-color-accent);
-    border-radius: 0.75rem 0.75rem 0.75rem 0.15rem;
-  }
-  .label {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    margin-bottom: 0.3rem;
-    font-size: var(--sl-text-xs);
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--sl-color-text-accent);
-  }
-  .input {
-    font-family: var(--sl-font-system-mono);
-    font-size: var(--sl-text-code);
-    color: var(--sl-color-white);
-    white-space: pre-wrap;
-  }
-  .input :global(p) {
-    margin: 0;
-  }
-</style>
+<Code code={text} lang="chat" {title} locale={lang} />

@@ -23,13 +23,13 @@ Ein Package bündelt Regeln, Rollen, Skills und Prüfungen, die ein Projekt zum 
 
 In einem Projekt auf dem Template listet das alle verfügbaren Packages mit ihrem Stand auf:
 
-```text title="Im KI-Chat"
+```chat title="KI Chat"
 /act-packages
 ```
 
 Das holt ein Package, zeigt Plan und Diff und installiert es nach deinem Ja:
 
-```text title="Im KI-Chat"
+```chat title="KI Chat"
 /act-packages add <id>
 ```
 

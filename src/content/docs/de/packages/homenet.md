@@ -96,7 +96,7 @@ Namen, wie die Ordner des Packages sie tragen. `pre-template` lädt vor den eige
 
 ## Installieren
 
-```text title="Im KI-Chat"
+```chat title="KI Chat"
 /act-packages add homenet
 ```
 

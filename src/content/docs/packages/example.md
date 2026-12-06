@@ -55,7 +55,7 @@ Names as the package folders carry them. `pre-template` loads before the templat
 
 ## Install
 
-```text title="In the AI chat"
+```chat title="AI chat"
 /act-packages add example
 ```
 

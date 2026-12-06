@@ -45,9 +45,10 @@ package pages), Technical (the technical pages, in the theme groups `how-it-work
 
 The reader must see at a glance where an input goes.
 
-- **AI chat:** the `Chat` component (`src/components/Chat.astro`), a box with a speech-bubble icon, labelled "In
-  the AI chat" (German "Im KI-Chat"). One input per box; German pages show the German wording of a sentence
-  (glossary rule 5), a slash command stays as it is.
+- **AI chat:** the `Chat` component (`src/components/Chat.astro`), drawn like a console block (title bar, copy
+  button) in its own color, titled "AI chat" (German "KI Chat"). Generated pages use a fence with the language
+  `chat`. One input per box; German pages show the German wording of a sentence (glossary rule 5), a slash
+  command stays as it is.
 
 ```mdx
 <Chat>/act-update</Chat>

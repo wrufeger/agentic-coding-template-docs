@@ -23,13 +23,13 @@ A package bundles rules, roles, skills and checks that a project can add to the 
 
 In a project on the template, this lists every available package with its state:
 
-```text title="In the AI chat"
+```chat title="AI chat"
 /act-packages
 ```
 
 This fetches a package, shows the plan and the diff, and installs it after your yes:
 
-```text title="In the AI chat"
+```chat title="AI chat"
 /act-packages add <id>
 ```
 

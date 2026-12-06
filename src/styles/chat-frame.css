@@ -1,0 +1,20 @@
+/* The AI chat frame: the console's terminal frame in its own color (teal), in both themes.
+   Console frames keep Starlight's gray. Code text is #403f53 (light) / #d6deeb (dark) from the code theme. */
+:root[data-theme='dark'] .expressive-code .frame.ec-chat {
+  --ec-frm-trmBg: #0f2f2b;
+  --ec-frm-trmTtbBg: #14504a;
+  --ec-frm-trmTtbFg: #e3f7f2;
+  --ec-frm-trmTtbDotsFg: #5eead4;
+  --ec-frm-trmTtbDotsOpa: 0.6;
+  --ec-frm-trmTtbBrdBtmCol: #2dd4bf;
+  --ec-brdCol: #2dd4bf;
+}
+:root[data-theme='light'] .expressive-code .frame.ec-chat {
+  --ec-frm-trmBg: #e7f7f3;
+  --ec-frm-trmTtbBg: #b4e6d9;
+  --ec-frm-trmTtbFg: #0a3b34;
+  --ec-frm-trmTtbDotsFg: #0f766e;
+  --ec-frm-trmTtbDotsOpa: 0.6;
+  --ec-frm-trmTtbBrdBtmCol: #0f766e;
+  --ec-brdCol: #0f766e;
+}

@@ -367,7 +367,7 @@ function buildPackage(p) {
   out.push(`- ${code('install.md')}: ${p.installMd ? L('yes') : L('no')}`);
   out.push(`- ${code('install.py')}: ${p.installPy ? L('yes') : L('no')}`, '');
   out.push(`## ${L('Install')}`, '');
-  out.push(`\`\`\`text title="${pick('In the AI chat', 'Im KI-Chat')}"`, `/act-packages add ${p.id}`, '```', '');
+  out.push(`\`\`\`chat title="${pick('AI chat', 'KI Chat')}"`, `/act-packages add ${p.id}`, '```', '');
   out.push(
     pick(
       'The assistant fetches the package, shows the plan and the diff, and installs only after your yes.',
@@ -420,9 +420,9 @@ function buildIndex() {
     ),
     '',
   );
-  out.push(`\`\`\`text title="${pick('In the AI chat', 'Im KI-Chat')}"`, '/act-packages', '```', '');
+  out.push(`\`\`\`chat title="${pick('AI chat', 'KI Chat')}"`, '/act-packages', '```', '');
   out.push(pick('This fetches a package, shows the plan and the diff, and installs it after your yes:', 'Das holt ein Package, zeigt Plan und Diff und installiert es nach deinem Ja:'), '');
-  out.push(`\`\`\`text title="${pick('In the AI chat', 'Im KI-Chat')}"`, '/act-packages add <id>', '```', '');
+  out.push(`\`\`\`chat title="${pick('AI chat', 'KI Chat')}"`, '/act-packages add <id>', '```', '');
   out.push(
     pick(
       'The same command takes the path of a zip or a folder of your own: see [Packages of your own or from elsewhere](' + prefix + '/guides/packages/#packages-of-your-own-or-from-elsewhere).',

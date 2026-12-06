@@ -59,6 +59,6 @@ read, not easier. So:
 | Using packages / Building packages | Pakete nutzen / Pakete bauen | only these page titles and their links say „Pakete“; running text keeps „Package(s)“ (Wolfgang, Q662 b) |
 | special cases | Sonderfälle | the section on a technical page |
 | related | Siehe auch | the block at the end of a page |
-| AI chat / console | KI-Chat / Konsole | the labels of the `Chat` component and of console blocks |
+| AI chat / console | KI Chat / Konsole | the labels of the `Chat` component and of console blocks; the running-text term stays "KI-Chat" |
 
 Change this table to change the wording for every page; the next translation pass applies it.
