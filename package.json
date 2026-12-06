@@ -16,8 +16,10 @@
     "sync": "node scripts/sync.mjs",
     "check:translations": "node scripts/check-translations.mjs",
     "stamp:translations": "node scripts/check-translations.mjs --stamp-all-unstamped",
+    "check:sidebar": "node scripts/check-sidebar-anchors.mjs",
     "check:links": "node scripts/check-links.mjs",
     "check:readability": "node scripts/check-readability.mjs",
+    "postbuild": "node scripts/check-sidebar-anchors.mjs",
     "prebuild": "node scripts/gen-reference.mjs --check"
   },
   "dependencies": {

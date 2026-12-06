@@ -8,7 +8,8 @@ written by hand, German pages are translations of the English ones.
 npm install                    # once
 npm run dev                    # local preview
 npm run build                  # production build (checks the generated reference first)
-npm run gen                    # regenerate the reference pages from the template
+npm run gen                    # regenerate the reference pages and their sidebar list (src/data/reference-sidebar.json)
+npm run check:sidebar          # every sidebar link with an anchor and every prev/next link lands on an existing target (dist/; runs after each build)
 npm run check:translations     # report stale German pages
 npm run check:links            # check the links on the further-reading pages (network)
 npm run sync                   # plan: what a template update would change
@@ -32,7 +33,9 @@ the owner's word.
 - Reference pages are generated: change the template or `scripts/gen-reference.mjs`, then `npm run gen`. Each page
   names the template commit it comes from (`template.commit` in `.act-lock.json`, linked to GitHub) — `sync` takes the
   tip of the template's `main`, not the last release, so the release number is never shown. Without a commit the
-  generator stops instead of writing a placeholder.
+  generator stops instead of writing a placeholder. It also writes `src/data/reference-sidebar.json` (every reference
+  page with its `## ` headings and their anchor ids); `astro.config.mjs` turns it into the collapsed groups of the
+  Reference area, `Sidebar.astro` swaps in the German anchors, and `gen:check` (run by `prebuild`) fails when it is stale.
 - German reference texts live in a catalog, `src/translations/de/reference/<page>.md`: one `## <id>` section per entry
   with `<!-- source: <hash> -->` of its English text. `npm run translations:skeleton` adds entries for new ids
   (English text, marked `<!-- todo: translate -->`, never overwriting); translate the text, remove the marker, run

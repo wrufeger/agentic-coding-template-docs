@@ -148,6 +148,7 @@ import Diagram from '../../../components/Diagram.astro';
 | Command | Expected |
 | :--- | :--- |
 | `npm run build` | green |
+| `npm run check:sidebar` (also runs as `postbuild`) | 0 dead |
 | `npm run check:translations` | 0 stale, 0 missing |
 | `npm run check:readability -- --strict <changed files>` | 0 findings |
 | `npm run check:links` | green |

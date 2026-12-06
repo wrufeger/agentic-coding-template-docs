@@ -2,6 +2,10 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightLinksValidator from 'starlight-links-validator';
+import fs from 'node:fs';
+
+// Written by scripts/gen-reference.mjs together with the reference pages (npm run gen).
+const referenceMenu = JSON.parse(fs.readFileSync(new URL('./src/data/reference-sidebar.json', import.meta.url), 'utf8'));
 
 // https://astro.build/config
 export default defineConfig({
@@ -29,6 +33,8 @@ export default defineConfig({
 				baseUrl: 'https://github.com/wrufeger/agentic-coding-template-docs/edit/main/',
 			},
 			components: { Sidebar: './src/components/Sidebar.astro' },
+			// Prev/next links go from page to page, not through the reference heading links (see the file).
+			routeMiddleware: './src/routeData.ts',
 			sidebar: [
 				{
 					label: 'Guide',
@@ -97,7 +103,25 @@ export default defineConfig({
 				{
 					label: 'Reference',
 					translations: { de: 'Referenz' },
-					items: [{ autogenerate: { directory: 'reference' } }],
+					items: [
+						// The index page stays a plain link; every other reference page is a collapsed group whose first link is the
+						// page itself (Starlight opens a group that holds the current page) and then one link per `## ` heading.
+						// The links carry the English anchor; Sidebar.astro swaps in the German one (the sidebar config is one for all languages).
+						'reference',
+						...referenceMenu.en.map((page, i) => ({
+							label: page.title,
+							translations: { de: referenceMenu.de[i].title },
+							collapsed: true,
+							items: [
+								{ label: 'Overview', translations: { de: 'Übersicht' }, link: `/reference/${page.slug}/` },
+								...page.entries.map((entry, j) => ({
+									label: entry.label,
+									translations: { de: referenceMenu.de[i].entries[j].label },
+									link: `/reference/${page.slug}/#${entry.anchor}`,
+								})),
+							],
+						})),
+					],
 				},
 			],
 		}),
