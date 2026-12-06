@@ -1,0 +1,101 @@
+---
+title: "Konzept, Test, Review: was braucht was"
+description: Eine Entscheidungstabelle - braucht eine Änderung zuerst ein Konzept, einen Test oder anderen Beleg, ein Review - und was du im Chat sagst, um jedes zu starten, ihm zu widersprechen oder es anzufordern.
+sidebar:
+  order: 6
+sourceHash: 8f8dc370182f548287126fe5625ac81ce9a7c41739d6802286d9eef0c5158764
+---
+
+import Chat from '../../../../components/Chat.astro';
+
+Nicht jede Änderung geht den ganzen [Weg einer Idee](/agentic-coding-template-docs/de/concepts/walkthrough/). Das Template
+verlangt drei Dinge, und hinter jedem steht eine Regel. Diese Seite sagt dir, welche der drei deine Änderung braucht.
+
+- **Zuerst ein Konzept** (`R-work-idea-first`): Eine Idee, ein Feature oder ein Änderungswunsch bekommt zuerst ein
+  kurzes Konzept mit Optionen (`act-idea`) und deine Entscheidung, dann wird gebaut.
+- **Beleg** (`R-work-evidence`): „Fertig“ gilt nur mit einem Testlauf, einem CI-Lauf, einem Log-Auszug oder
+  Screenshot, einem Commit-Hash oder einem Aufruf nach außen. Ohne ihn ist ein Ergebnis „nicht verifiziert“.
+- **Ein Review** (`R-code-commit`): Der `reviewer` sieht sich die Änderung einmal je Aufgabe vor der Abnahme an, nicht
+  nach jedem Schritt.
+
+## Die Entscheidungstabelle
+
+| Die Änderung | Zuerst ein Konzept? | Test oder Beleg? | Review? |
+| :--- | :--- | :--- | :--- |
+| Ein neues Feature oder ein Änderungswunsch | **Ja**, mit Optionen und deiner Entscheidung (`R-work-idea-first`). | **Ja**: Tests, wo das Projekt sie hat, dazu der Nachweis, dass das Feature funktioniert (`R-work-evidence`, `R-code-commit`). | **Ja**, einmal je Aufgabe (`R-code-commit`). |
+| Eine kleine, genau beschriebene Änderung, etwa ein Label umbenennen | **Darf entfallen**; der Assistent sagt es laut (`R-work-idea-first`). | **Ja**, mindestens ein Lauf oder ein Blick auf das Ergebnis (`R-work-evidence`). | **Ja**, einmal je Aufgabe, außer sie ist trivial (`R-code-commit`). |
+| Eine Fehlerbehebung | **Nein**: Ein Fehler ist keine Idee, `R-work-idea-first` gilt für Ideen, Features und Änderungswünsche. | **Ja, zuerst**: `act-bug` schreibt einen Test, der vor der Behebung fehlschlägt und danach besteht (`R-work-evidence`). | **Ja**, einmal je Aufgabe (`R-code-commit`). |
+| Ein Tippfehler oder eine reine Doku-Änderung | **Darf entfallen**, laut gesagt (`R-work-idea-first`). | **Ja**, trotzdem: Der Commit-Hash ist ein Beleg, dazu ein Build oder Link-Check, wo es einen gibt (`R-work-evidence`). | **Entfällt**; der Assistent überspringt es und sagt es (`R-code-commit`). |
+| Ein Ergebnis, das ein Worker zurückgibt | Entfällt. | **Ja**: kein Beleg, kein „fertig“ (`R-work-evidence`). | Einmal je Aufgabe, vor der Abnahme (`R-code-commit`). |
+
+So liest du sie:
+
+- „Ja“ ist der Normalfall. „Darf entfallen“ ist eine Entscheidung, die der Assistent ankündigt und nie stillschweigend
+  trifft.
+- Die Tabelle folgt den Vorgaben des Templates. Jede Regel lässt sich im Projekt abschalten oder ersetzen
+  (`R-work-override`, [Schichten und Overrides](/agentic-coding-template-docs/de/concepts/layers/)); die Regeltexte
+  stehen in der [Regeln-Referenz](/agentic-coding-template-docs/de/reference/rules/).
+
+## Was du im Chat sagst
+
+In normalen Sätzen forderst du ein Konzept oder ein Review an, oder widersprichst, wenn eines übersprungen wird.
+
+Für ein Konzept beschreibst du das Feature oder die Änderung, die du willst. Der Assistent startet `act-idea` und
+kommt mit Optionen und einer Empfehlung zurück:
+
+<Chat>Können wir einen Countdown für die Abstimmungsrunde einbauen?</Chat>
+
+Eine Nachricht, die mit `idea:` beginnt, wird nur festgehalten. Sie wird ein neuer Abschnitt in deinem eigenen
+[Whiteboard](/agentic-coding-template-docs/de/concepts/work-entries/#whiteboard), `docs/ai/whiteboard-<identity>.md` (`R-human-capture`), und gebaut wird erst, wenn es aufgegriffen wird.
+
+Überspringt der Assistent das Konzept bei etwas Kleinem, sagt er es. Widersprich, dann macht er zuerst das Konzept:
+
+<Chat>Moment, gib mir dazu erst Optionen.</Chat>
+
+Einen Fehler meldest du, indem du ihn beschreibst. Der Assistent reproduziert ihn und schreibt einen Test, der fehlschlägt, bevor er etwas behebt (`act-bug`):
+
+<Chat>Die Stimmenzahl stimmt nach einem Neuladen nicht mehr.</Chat>
+
+Ein Review, das der Assistent überspringen würde, oder eines sofort forderst du so an:
+
+<Chat>Lass den Reviewer meine letzte Änderung prüfen.</Chat>
+
+## Was das Review antwortet
+
+Der `reviewer` schließt mit `ALLOW`, `CONDITIONAL` oder `BLOCK` und liefert das als Text in der Antwort.
+
+- `ALLOW`: Die Änderung kann committet werden.
+- `CONDITIONAL` stoppt den Commit nicht. Die Bedingung wird im selben Schritt als Todo oder Frage in die Inbox gelegt
+  und in der Commit-Nachricht genannt. Dort beantwortest du die Frage oder erledigst das Todo.
+- `BLOCK` stoppt den Commit (`R-code-commit`), bis der Befund behoben ist.
+
+Der `reviewer` blockiert nach Schweregrad, vor allem bei:
+
+- einem Fehler auf einem Pfad, den gewöhnliche Arbeit erreicht,
+- einem fehlenden Teil des Auftrags,
+- einer Sicherheitslücke, die ein Modell ohne Absicht erzeugen kann,
+- einer abgeschwächten Prüfung, deren Grund der Autor nicht nennt,
+- einem neuen sichtbaren Text, einer Einschränkung oder einem versteckten Element ohne Herkunft.
+
+Bei einem konstruierten Randfall blockiert er nicht; der wird als Backlog-Fall abgelegt. Die vollständige Liste steht in
+[Rollen und Worker im Unterbau](/agentic-coding-template-docs/de/technical/how-it-works/roles/#die-rollen-im-einzelnen).
+
+## Welche Prüfungen wann laufen
+
+Wo das Projekt die Prüfungen eingerichtet hat, laufen sie in Stufen (`R-code-commit`):
+
+- innerhalb eines Schritts: die betroffenen Tests,
+- vor jedem Commit: Lint, Typecheck und Tests, einmal auf dem abgenommenen Stand,
+- einmal vor einem Push und nach einem Update von Framework oder Abhängigkeiten: die volle oder E2E-Suite (ein optionaler vierter `commands`-Eintrag).
+
+Solange eine Prüfung rot bleibt, wird nichts committet oder gepusht.
+
+## Siehe auch
+
+- [Von der Idee zum Commit](/agentic-coding-template-docs/de/concepts/walkthrough/): ein echter Durchlauf durch alle Schritte.
+- [Rollen und Worker](/agentic-coding-template-docs/de/concepts/roles/): wer der `reviewer` ist und wie du ihn anforderst.
+- Technik: [Rollen und Worker im Unterbau](/agentic-coding-template-docs/de/technical/how-it-works/roles/), was der `reviewer` prüft und zurückgibt.
+- [Schichten und Overrides](/agentic-coding-template-docs/de/concepts/layers/): eine Regel abschalten oder ersetzen.
+- [Regeln-Referenz](/agentic-coding-template-docs/de/reference/rules/): der Text von `R-work-idea-first`, `R-work-evidence` und `R-code-commit`.
+- `act-idea`: ein Konzept mit Optionen, bevor etwas gebaut wird.
+- `act-bug`: ein Fehler, behoben und belegt durch einen Test, der vorher fehlschlägt und danach besteht.

@@ -1,0 +1,99 @@
+---
+title: "Concept, test, review: what needs what"
+description: A decision table - does a change need a concept first, a test or other evidence, a review - and what you say in the chat to start, object to or ask for each.
+sidebar:
+  order: 6
+---
+
+import Chat from '../../../components/Chat.astro';
+
+Not every change walks the whole [path of an idea](/agentic-coding-template-docs/concepts/walkthrough/). The template
+asks for three things, and each has a rule behind it. This page tells you which of the three your change needs.
+
+- **A concept first** (`R-work-idea-first`): an idea, feature or change request first gets a short concept with
+  options (`act-idea`) and your decision, then it is built.
+- **Evidence** (`R-work-evidence`): "done" holds only with a test run, a CI run, a log excerpt or screenshot, a
+  commit hash or an outside call. Without it a result is "not verified".
+- **A review** (`R-code-commit`): the `reviewer` looks at the change once per task before acceptance, not after every
+  step.
+
+## The decision table
+
+| The change | Concept first? | Test or evidence? | Review? |
+| :--- | :--- | :--- | :--- |
+| A new feature or a change request | **Yes**, with options and your decision (`R-work-idea-first`). | **Yes**: tests where the project has them, plus the proof the feature works (`R-work-evidence`, `R-code-commit`). | **Yes**, once per task (`R-code-commit`). |
+| A small change you describe exactly, such as renaming a label | **May be skipped**; the assistant says so aloud (`R-work-idea-first`). | **Yes**, at least a run or a look at the result (`R-work-evidence`). | **Yes**, once per task, unless it is trivial (`R-code-commit`). |
+| A bug fix | **No**: a bug is not an idea, `R-work-idea-first` covers ideas, features and change requests. | **Yes, first**: `act-bug` writes a test that fails before the fix and passes after (`R-work-evidence`). | **Yes**, once per task (`R-code-commit`). |
+| A typo or a docs-only change | **May be skipped**, said aloud (`R-work-idea-first`). | **Yes**, still: the commit hash is evidence, a build or link check where there is one (`R-work-evidence`). | **Skipped** by the assistant, which says so (`R-code-commit`). |
+| A result a worker hands back | Not applicable. | **Yes**: no evidence, no "done" (`R-work-evidence`). | Once per task, before acceptance (`R-code-commit`). |
+
+How to read it:
+
+- "Yes" is the default. "May be skipped" is a decision the assistant announces, never one it takes silently.
+- The table follows the template's defaults. Every rule can be switched off or replaced in the project
+  (`R-work-override`, [Layers and overrides](/agentic-coding-template-docs/concepts/layers/)); the rule texts are
+  in the [rules reference](/agentic-coding-template-docs/reference/rules/).
+
+## What you say in the chat
+
+You can ask for a concept or a review, or object when one is skipped, in plain sentences.
+
+To start a concept, describe the feature or the change you want. The assistant runs `act-idea` and comes back with
+options and a recommendation:
+
+<Chat>Can we add a countdown to the voting round?</Chat>
+
+A message starting with `idea:` is only captured. It becomes a new section in your own [whiteboard](/agentic-coding-template-docs/concepts/work-entries/#whiteboard),
+`docs/ai/whiteboard-<identity>.md` (`R-human-capture`), and nothing is built until it is taken up.
+
+If the assistant skips the concept for something small, it says so. Object, and it makes the concept first:
+
+<Chat>Wait, give me options for that first.</Chat>
+
+To report a bug, describe it. The assistant reproduces it and writes a test that fails before it fixes anything (`act-bug`):
+
+<Chat>The vote count is wrong after a reload.</Chat>
+
+To ask for a review the assistant would skip, or for one right now:
+
+<Chat>Have the reviewer check my last change.</Chat>
+
+## What the review answers
+
+The `reviewer` ends with `ALLOW`, `CONDITIONAL` or `BLOCK`, and returns it as text in the reply.
+
+- `ALLOW`: the change can be committed.
+- `CONDITIONAL` does not stop the commit. The condition is filed in the same step as a todo or question in the inbox
+  and named in the commit message. You answer the question or do the todo's step there.
+- `BLOCK` stops the commit (`R-code-commit`) until the finding is fixed.
+
+The `reviewer` blocks by severity, above all for:
+
+- an error on a path ordinary work reaches,
+- a missing part of the assignment,
+- a security hole a model can produce without intent,
+- a weakened check whose reason the author does not name,
+- a new visible text, restriction or hidden element without an origin.
+
+It does not block for a constructed edge case, which is filed as a backlog case. The full list is in
+[Roles and workers underneath](/agentic-coding-template-docs/technical/how-it-works/roles/#the-roles-in-detail).
+
+## Which checks run when
+
+Where the project has the checks set up, they run in tiers (`R-code-commit`):
+
+- within a step: the affected tests,
+- before each commit: lint, typecheck and tests, once on the accepted state,
+- once before a push and after a framework or dependency update: the full or E2E suite (an optional fourth `commands` entry).
+
+While a check stays red, nothing is committed or pushed.
+
+## Related
+
+- [From idea to commit](/agentic-coding-template-docs/concepts/walkthrough/): one real run through all the steps.
+- [Roles and workers](/agentic-coding-template-docs/concepts/roles/): who the `reviewer` is and how you ask for it.
+- Technical details: [Roles and workers underneath](/agentic-coding-template-docs/technical/how-it-works/roles/), what the `reviewer` checks and returns.
+- [Layers and overrides](/agentic-coding-template-docs/concepts/layers/): switch a rule off or replace it.
+- [Rules reference](/agentic-coding-template-docs/reference/rules/): the text of `R-work-idea-first`, `R-work-evidence` and `R-code-commit`.
+- `act-idea`: a concept with options before anything is built.
+- `act-bug`: a bug fixed and proven by a test that fails before and passes after.
