@@ -78,6 +78,16 @@ export default defineConfig({
 							items: [{ autogenerate: { directory: 'technical/install-and-update' } }],
 						},
 						{
+							label: 'Files and formats',
+							translations: { de: 'Dateien und Formate' },
+							items: [{ autogenerate: { directory: 'technical/files-and-formats' } }],
+						},
+						{
+							label: 'Safety and isolation',
+							translations: { de: 'Sicherheit und Isolation' },
+							items: [{ autogenerate: { directory: 'technical/safety-and-isolation' } }],
+						},
+						{
 							label: 'Building packages',
 							translations: { de: 'Pakete bauen' },
 							items: [{ autogenerate: { directory: 'technical/packages' } }],

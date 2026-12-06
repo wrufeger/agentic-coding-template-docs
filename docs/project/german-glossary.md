@@ -54,6 +54,8 @@ read, not easier. So:
 | Extensions (sidebar group) | Erweiterungen | |
 | How it works (sidebar group) | Funktionsweise | |
 | Install and update (sidebar group) | Installation und Update | |
+| Files and formats (sidebar group) | Dateien und Formate | |
+| Safety and isolation (sidebar group) | Sicherheit und Isolation | |
 | Using packages / Building packages | Pakete nutzen / Pakete bauen | only these page titles and their links say „Pakete“; running text keeps „Package(s)“ (Wolfgang, Q662 b) |
 | special cases | Sonderfälle | the section on a technical page |
 | related | Siehe auch | the block at the end of a page |

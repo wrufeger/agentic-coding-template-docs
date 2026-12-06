@@ -34,7 +34,7 @@ This page adds the mechanics behind [How configuration works](/agentic-coding-te
 - `language-chat` is the language the assistant talks to you in (`auto` follows your messages). `language-docs` is the language of everything it writes under `docs/`. `.act/` stays English either way.
 - `commands` holds lint, typecheck and test, optionally a fourth for the full or E2E suite, run before a push. A command set to `(not set)` skips the matching check before a commit.
 - `run` is the command that starts the application; `(not set)` means none is recorded.
-- `mode` (`solo` or `team`) is explained in [Work entries](/agentic-coding-template-docs/concepts/work-entries/).
+- `mode` (`solo` or `team`) is explained in [Work entries](/agentic-coding-template-docs/technical/files-and-formats/work-entries/#solo-and-team-mode).
 
 ### Scope and methods
 
@@ -51,7 +51,7 @@ This page adds the mechanics behind [How configuration works](/agentic-coding-te
 ### Inbox
 
 - `inbox-decisions`: with `immediate` an open decision goes into the inbox as soon as it is booked; with `at-start` a backlog entry may keep it until work on it starts.
-- `quick-capture` (`on` or `off`, default `on`) lets the `UserPromptSubmit` hook file a chat message that begins with `todo:`, `note:` or `idea:` without a model turn, see [Work entries](/agentic-coding-template-docs/concepts/work-entries/).
+- `quick-capture` (`on` or `off`, default `on`) lets the `UserPromptSubmit` hook file a chat message that begins with `todo:`, `note:` or `idea:` without a model turn, see [Work entries](/agentic-coding-template-docs/technical/files-and-formats/work-entries/#quick-capture).
 - `inbox-stale` is a number of days, `off` or `0`; default `14`. `act-doctor` names an open inbox entry that points at a task, backlog item or question that is already archived or done, and an open report older than that, each with a hint on what to do. It never refuses.
 
 ### Session length
@@ -91,7 +91,7 @@ This page adds the mechanics behind [How configuration works](/agentic-coding-te
 ### Archive
 
 - `archive-compact` (`<n>d <n>` or `off`, default `30d 300`) says when the session start notes that `act-compact` is due: the oldest entry in the archive or journal folder is older than that many days, or the folder holds more than that many files.
-- `act-compact` only merges, word for word. A finished entry is always moved to the archive, and nothing leaves `docs/` before it stands in its monthly file. See [Work entries](/agentic-coding-template-docs/concepts/work-entries/).
+- `act-compact` only merges, word for word. A finished entry is always moved to the archive, and nothing leaves `docs/` before it stands in its monthly file. See [Work entries](/agentic-coding-template-docs/technical/files-and-formats/work-entries/#archive).
 - The former keys `archive-shorten` and `done-entries` are gone: a value left in a project is passed over, the update removes a leftover `done-entries` row, and `entries.py purge` only prints a notice.
 
 ### Formats

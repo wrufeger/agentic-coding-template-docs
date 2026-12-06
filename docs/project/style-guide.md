@@ -14,8 +14,8 @@ The goal is a clear page, not a short one; most pages get shorter anyway once on
 | Reference (`reference/`, generated) | someone looking up one skill, rule, script or key | everything, one entry each |
 
 The sidebar has three areas: Guide (main pages, with the group Extensions for the packages guide and the generated
-package pages), Technical (the technical pages, in the theme groups `how-it-works`, `install-and-update` and
-`packages`) and Reference.
+package pages), Technical (the technical pages, in the theme groups `how-it-works`, `install-and-update`,
+`files-and-formats`, `safety-and-isolation` and `packages`) and Reference.
 
 - A main page states the common path. A special case (rare, or only after an unusual setup) goes into the section
   "Special cases" of the technical page, never into the main flow. That section is one bullet list, no subheadings:

@@ -3,7 +3,7 @@ title: Konfiguration im Detail
 description: Wie docs/ai/config.md gelesen und bearbeitet wird, Umgebungs-Overrides und die Mechanik hinter den Gruppen.
 sidebar:
   order: 3
-sourceHash: 8620fb97d4d8d88d0e1c8cdbf6b49714831ee0ee88ad3925e7e2d03de64d00fd
+sourceHash: cb1942b5f0bfc65fa48f1cb72cf82ca24b61b341763aa550533ad6ae21811170
 ---
 
 Diese Seite ergänzt die Mechanik hinter [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/): wie die Datei gelesen und bearbeitet wird und was hinter den Gruppen liegt. Jeder Schlüssel mit seinen erlaubten Werten steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/). Die Prüfungen haben [eine eigene Seite](/agentic-coding-template-docs/de/technical/safety-and-isolation/checks/).
@@ -35,7 +35,7 @@ Diese Seite ergänzt die Mechanik hinter [So funktioniert die Konfiguration](/ag
 - `language-chat` ist die Sprache, in der der Assistent mit dir spricht (`auto` folgt deinen Nachrichten). `language-docs` ist die Sprache von allem, was er unter `docs/` schreibt. `.act/` bleibt in beiden Fällen Englisch.
 - `commands` enthält Lint, Typecheck und Test, wahlweise ein vierter für die ganze oder die E2E-Suite, vor einem Push. Ein Befehl auf `(not set)` überspringt die passende Prüfung vor einem Commit.
 - `run` ist der Befehl, der die Anwendung startet; `(not set)` heißt, es ist keiner festgehalten.
-- `mode` (`solo` oder `team`) steht in [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/concepts/work-entries/).
+- `mode` (`solo` oder `team`) steht in [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/technical/files-and-formats/work-entries/#solo--und-team-modus).
 
 ### Scope und Methoden
 
@@ -52,7 +52,7 @@ Diese Seite ergänzt die Mechanik hinter [So funktioniert die Konfiguration](/ag
 ### Inbox
 
 - `inbox-decisions`: Mit `immediate` landet eine offene Entscheidung in der Inbox, sobald sie verbucht ist; mit `at-start` darf ein Backlog-Eintrag sie behalten, bis die Arbeit daran beginnt.
-- `quick-capture` (`on` oder `off`, Standard `on`) lässt den Hook `UserPromptSubmit` eine Chat-Nachricht, die mit `todo:`, `note:` oder `idea:` beginnt, ohne Modell-Durchlauf ablegen, siehe [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/concepts/work-entries/).
+- `quick-capture` (`on` oder `off`, Standard `on`) lässt den Hook `UserPromptSubmit` eine Chat-Nachricht, die mit `todo:`, `note:` oder `idea:` beginnt, ohne Modell-Durchlauf ablegen, siehe [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/technical/files-and-formats/work-entries/#quick-capture).
 - `inbox-stale` ist eine Zahl von Tagen, `off` oder `0`; Standard `14`. `act-doctor` nennt einen offenen Inbox-Eintrag, der auf eine schon archivierte oder erledigte Aufgabe, einen solchen Backlog-Eintrag oder eine solche Frage zeigt, und einen offenen Bericht, der älter ist, jeweils mit einem Hinweis, was zu tun ist. Er verweigert nie.
 
 ### Session length
@@ -92,7 +92,7 @@ Diese Seite ergänzt die Mechanik hinter [So funktioniert die Konfiguration](/ag
 ### Archive
 
 - `archive-compact` (`<n>d <n>` oder `off`, Standard `30d 300`) sagt, wann der Sitzungsstart vermerkt, dass `act-compact` fällig ist: Der älteste Eintrag im Archiv- oder Journal-Ordner ist älter als so viele Tage, oder der Ordner enthält mehr als so viele Dateien.
-- `act-compact` führt nur zusammen, Wort für Wort. Ein fertiger Eintrag wird immer ins Archiv verschoben, und nichts verlässt `docs/`, bevor es in seiner Monatsdatei steht. Siehe [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/concepts/work-entries/).
+- `act-compact` führt nur zusammen, Wort für Wort. Ein fertiger Eintrag wird immer ins Archiv verschoben, und nichts verlässt `docs/`, bevor es in seiner Monatsdatei steht. Siehe [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/technical/files-and-formats/work-entries/#archiv).
 - Die früheren Schlüssel `archive-shorten` und `done-entries` sind weg: Ein im Projekt verbliebener Wert wird übergangen, das Update entfernt eine übrig gebliebene Zeile `done-entries`, und `entries.py purge` gibt nur noch einen Hinweis aus.
 
 ### Formats
