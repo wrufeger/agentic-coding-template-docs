@@ -54,7 +54,7 @@ The orchestrator starts workers with an assignment: a header (`Write scope:`, `C
 
 - `PreToolUse` on the `Agent` call runs `worker-scope-overlap` (a start whose `Write scope:` overlaps a running worker is refused) and records the `Cap:` and the `Write scope:` for the worker's later calls.
 - `SubagentStart` hands the worker its rules in parts (`--worker-rules 1` to `12`), because the role files carry `omitClaudeMd: true` and so skip `CLAUDE.md`.
-- The role file `.claude/agents/<role>.md` is generated from `.act/agents/<role>.md`. Its tier sets the model.
+- The role file `.claude/agents/<role>.md` is generated from the bridge `.act/bridges/agents/<role>.md`, whose tier sets the model; the role's rules stay in `.act/agents/<role>.md`.
 
 Details: [Roles and workers](/agentic-coding-template-docs/technical/how-it-works/roles/).
 

@@ -3,7 +3,7 @@ title: Von der Chat-Eingabe zum Code
 description: Was von einer Chat-Nachricht bis zur committeten Änderung der Reihe nach auslöst, mit den Hooks, Prüfungen und Dateien jeder Stufe.
 sidebar:
   order: 1.5
-sourceHash: 0fefbb272934700a8e5aa15e0351909224f9d72e8210013056d0f475ab0bbcf9
+sourceHash: b4366ac9d11733e9be3e31bf9accd32992da023c764645fd848f8f7181ebd0bd
 ---
 
 import Chat from '../../../../../components/Chat.astro';
@@ -55,7 +55,7 @@ Der Orchestrator startet Worker mit einem Auftrag: ein Kopf (`Write scope:`, `Ca
 
 - `PreToolUse` auf dem `Agent`-Aufruf führt `worker-scope-overlap` aus (ein Start, dessen `Write scope:` sich mit dem eines laufenden Workers überschneidet, wird abgelehnt) und merkt sich `Cap:` und `Write scope:` für die späteren Aufrufe des Workers.
 - `SubagentStart` gibt dem Worker seine Regeln in Teilen (`--worker-rules 1` bis `12`), weil die Rollen-Dateien `omitClaudeMd: true` tragen und `CLAUDE.md` daher überspringen.
-- Die Rollen-Datei `.claude/agents/<role>.md` wird aus `.act/agents/<role>.md` erzeugt. Ihr Tier bestimmt das Modell.
+- Die Rollen-Datei `.claude/agents/<role>.md` wird aus der Brücke `.act/bridges/agents/<role>.md` erzeugt, deren Tier das Modell bestimmt; die Regeln der Rolle bleiben in `.act/agents/<role>.md`.
 
 Details: [Rollen und Worker](/agentic-coding-template-docs/de/technical/how-it-works/roles/).
 
