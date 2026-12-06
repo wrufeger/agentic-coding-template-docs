@@ -14,7 +14,9 @@ The goal is a clear page, not a short one; most pages get shorter anyway once on
 | Reference (`reference/`, generated) | someone looking up one skill, rule, script or key | everything, one entry each |
 
 - A main page states the common path. A special case (rare, or only after an unusual setup) goes into the section
-  "Special cases" of the deep-dive page, never into the main flow.
+  "Special cases" of the deep-dive page, never into the main flow. A special case tells the reader what to do or what
+  to expect; a line that only says a past bug is fixed ("no longer fails with …") is no special case and stays in the
+  changelog.
 - Commands on a main page are first the ones the reader types in the AI chat (`/act-update`, or plain words such as
   "update the template"). A console command only where there is no other way, and short. Script calls
   (`python .act/scripts/...`) belong on the deep-dive page.
