@@ -125,43 +125,54 @@ const areas = groups.map((area, i) => {
 
 <style>
 	.area-tabs {
+		--area-box: var(--sl-color-gray-5);
+		--area-name: var(--sl-color-gray-2);
+		--area-card-border: var(--sl-color-gray-4);
+		--area-card-shadow: 0 1px 2px hsla(0, 0%, 0%, 0.35);
 		display: flex;
 		flex-direction: column;
 		gap: 0.25rem;
 		padding: 0.25rem;
 		margin-bottom: 1rem;
-		border: 1px solid var(--sl-color-hairline);
-		border-radius: 0.5rem;
-		background-color: var(--sl-color-bg-nav);
+		border-radius: 0.75rem;
+		background-color: var(--area-box);
+	}
+	:global(:root[data-theme='light']) .area-tabs {
+		--area-box: var(--sl-color-gray-6);
+		--area-name: var(--sl-color-gray-3);
+		--area-card-border: var(--sl-color-gray-5);
+		--area-card-shadow: 0 1px 2px hsla(0, 0%, 0%, 0.1);
 	}
 	button {
 		width: 100%;
 		display: flex;
 		align-items: center;
 		justify-content: flex-start;
-		gap: 0.4em;
-		padding: 0.4em 0.5em;
+		gap: 0.6em;
+		padding: 0.6em 0.75em;
 		border: 1px solid transparent;
-		border-radius: 0.35rem;
+		border-radius: 0.5rem;
 		background: transparent;
-		color: var(--sl-color-gray-2);
+		color: var(--area-name);
 		font: inherit;
-		font-size: var(--sl-text-sm);
+		font-size: var(--sl-text-base);
 		font-weight: 600;
 		line-height: 1.3;
+		text-align: start;
 		cursor: pointer;
 	}
 	button:hover {
 		color: var(--sl-color-white);
-		background-color: var(--sl-color-gray-6);
 	}
 	button[aria-selected='true'] {
-		color: var(--sl-color-text-invert);
-		background-color: var(--sl-color-text-accent);
+		color: var(--sl-color-white);
+		font-weight: 700;
+		background-color: var(--sl-color-bg);
+		border-color: var(--area-card-border);
+		box-shadow: var(--area-card-shadow);
 	}
-	button[aria-selected='true']:hover {
-		color: var(--sl-color-text-invert);
-		background-color: var(--sl-color-text-accent);
+	button[aria-selected='true'] :global(svg) {
+		color: var(--sl-color-text-accent);
 	}
 	button:focus-visible {
 		outline: 2px solid var(--sl-color-text-accent);
