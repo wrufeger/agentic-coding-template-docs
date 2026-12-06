@@ -3,62 +3,73 @@ title: Projektstruktur
 description: Die Ordner und Dateien, die ein Projekt nach der Einrichtung hat, und welche davon du bearbeitest, liest oder in Ruhe lässt.
 sidebar:
   order: 3
-sourceHash: 62ac653d400bb0471fb603c687d59c9d22ccf380e9f1cf564ad9d6fea5ca4ffe
+sourceHash: 88f5675922f34ac73f1cddc6752a8bddad071a37bd3c1022dd649085eac09752
 ---
 
-import { FileTree } from '@astrojs/starlight/components';
+import { Aside, FileTree } from '@astrojs/starlight/components';
 
 Nach der Einrichtung enthält dein Projekt neben deinem eigenen Code ein paar Ordner, die das Template hinzufügt. In
 `docs/` arbeiten du und der Assistent zusammen; `.act/` gehört dem Template und wird bei jedem Update ersetzt.
 
+Jeder Eintrag im Baum trägt eine Farbe und ein Wort, die Markierung ist also auch ohne Farbe lesbar:
+
+- 🟢 **bearbeiten**: du arbeitest täglich damit.
+- 🟠 **bei Bedarf**: du darfst es bearbeiten, es gehört aber nicht zur täglichen Arbeit.
+- 🔴 **nicht anfassen**: für dich nur lesbar; Dateien des Templates, generierte Dateien und was der Assistent schreibt.
+
+Die Markierung eines Ordners gilt für alles darin, sofern eine Zeile unten nichts anderes sagt.
+
 <FileTree>
 
-- CLAUDE.md für Claude Code, importiert `docs/ai/local/rules.md`
-- GEMINI.md für Gemini CLI, nur mit `gemini` in `tools`
-- AGENTS.md für Tools, die sie per Konvention lesen, etwa GitHub Copilot; wird immer angelegt
-- README.md die Readme deines Projekts, ein Starttext, wenn das Projekt noch keine hatte
-- .gitignore das Template hängt seine Zeilen an
-- .gitattributes das Template hängt seine Zeilen an
-- .act-lock.json was das Template installiert hat, mit Versionen und Hashes
-- .act/ das Template: Regeln, Skills, Rollen, Hooks, Scripts; nie bearbeiten
+- CLAUDE.md 🔴 nicht anfassen: für Claude Code, importiert `docs/ai/local/rules.md`
+- GEMINI.md 🔴 nicht anfassen: für Gemini CLI, nur mit `gemini` in `tools`
+- AGENTS.md 🔴 nicht anfassen: für Tools, die sie per Konvention lesen, etwa GitHub Copilot; wird immer angelegt
+- README.md 🟢 bearbeiten: die Readme deines Projekts, ein Starttext, wenn das Projekt noch keine hatte
+- .gitignore 🟠 bei Bedarf: das Template hängt seine Zeilen an, deine können folgen
+- .gitattributes 🟠 bei Bedarf: das Template hängt seine Zeilen an, deine können folgen
+- .act-lock.json 🔴 nicht anfassen: was das Template installiert hat, mit Versionen und Hashes
+- .act/ 🔴 nicht anfassen: das Template (Regeln, Skills, Rollen, Hooks, Scripts), bei jedem Update ersetzt
   - MANIFEST.json
   - VERSION
   - rules/
   - skills/
   - scripts/
   - ...
-- .act-local/ nur für diesen Rechner, nie committet
-  - identity.json wer du in diesem Projekt bist
-  - import/ wo `act-load-settings` nach Einstellungen zum Laden sucht
-  - tmp/ Wegwerfmaterial des Assistenten, bei Bedarf angelegt
-- .claude/ Dateien für Claude Code, die das Template schreibt
-  - settings.json Hooks und Statuszeile des Templates, dazu deine eigenen Einträge
-  - skills/ Kopien der Skills
-  - agents/ die Worker-Rollen
-- .agents/skills/ Kopien der Skills für die anderen Tools
-- .github/agents/ die Worker-Rollen für GitHub Copilot
-- .github/hooks/act.json die Hooks des Templates für Copilot, nur mit `copilot` und ohne `claude-code`
+- .act-local/ 🟠 bei Bedarf: nur für diesen Rechner, nie committet; Privates gehört hierhin
+  - identity.json 🔴 nicht anfassen: wer du in diesem Projekt bist
+  - import/ 🟠 bei Bedarf: leg hier Dateien ab; wo `act-load-settings` nach Einstellungen zum Laden sucht
+  - tmp/ 🔴 nicht anfassen: Wegwerfmaterial des Assistenten, bei Bedarf angelegt
+- .claude/ 🟠 bei Bedarf: Dateien für Claude Code, die das Template schreibt
+  - settings.json 🟠 bei Bedarf: Hooks und Statuszeile des Templates, dazu deine eigenen Einträge
+  - skills/ 🔴 nicht anfassen: Kopien der Skills
+  - agents/ 🟠 bei Bedarf: die Worker-Rollen; Ergänzungen zu einer Template-Rolle kommen in den Text ihrer Datei
+- .agents/skills/ 🔴 nicht anfassen: Kopien der Skills für die anderen Tools
+- .github/agents/ 🟠 bei Bedarf: die Worker-Rollen für GitHub Copilot; gleiche Regel wie bei `.claude/agents/`
+- .github/hooks/act.json 🔴 nicht anfassen: die Hooks des Templates für Copilot, nur mit `copilot` und ohne `claude-code`
 - docs/
-  - README.md Verzeichnis von allem unter `docs/`
+  - README.md 🟢 bearbeiten: Verzeichnis von allem unter `docs/`
   - ai/ Arbeitsbereich von dir und dem Assistenten
-    - config.md Projektkonfiguration
-    - board.md Überblick über das Offene, generiert, standardmäßig nicht committet
-    - README.md Regeln für die Whiteboards
-    - whiteboard-dein-name.md deine eigenen Ideen, Bugs, Notizen und Erinnerungen
-    - inbox/ alles, was auf eine Person wartet
-    - work/
+    - config.md 🟠 bei Bedarf: Projektkonfiguration, oder mit `/act-config` ändern
+    - board.md 🔴 nicht anfassen: Überblick über das Offene, generiert, standardmäßig nicht committet
+    - README.md 🟠 bei Bedarf: Regeln für die Whiteboards, ein Starttext, der nie erneuert wird
+    - whiteboard-dein-name.md 🟢 bearbeiten: deine eigenen Ideen, Bugs, Notizen und Erinnerungen; nur du schreibst darin
+    - inbox/ 🟢 bearbeiten: alles, was auf eine Person wartet; beantworte es und lege eigene Einträge an
+      - Q12-choose-database.md eine Frage an dich; du antwortest in der Datei
+      - U7-add-api-key.md ein Todo, das nur du erledigen kannst
+      - report-20261206-1430-nightly-check.md ein Report eines Template-Tools; lies ihn
+    - work/ 🔴 nicht anfassen: hier schreibt der Assistent
       - tasks/ offene Aufgaben
       - backlog/ Ideen und Änderungswünsche, noch nicht gebaut
       - ledger/ das Journal, eine Datei pro Schritt
       - archive/ erledigte Einträge
-    - local/ deine Regeln und Overrides
-      - rules.md welche Regeln gelten, dazu deine eigenen
-      - resources.md deine eigene Leseliste
-  - project/ die Dokumentation deines Projekts
-    - README.md eine Zeile pro Datei
-    - coding_rules.md welche Coding-Regelsätze eingeschaltet sind
-    - glossary.md die eigenen Begriffe deines Projekts
-- src/ dein Code
+    - local/ 🟠 bei Bedarf: hier landen deine Änderungen am Template
+      - rules.md 🟠 bei Bedarf: welche Regeln gelten, dazu deine eigenen KI-Arbeitsregeln
+      - resources.md 🟠 bei Bedarf: deine eigene Leseliste
+  - project/ 🟢 bearbeiten: die Dokumentation deines Projekts
+    - README.md 🟢 bearbeiten: eine Zeile pro Datei
+    - coding_rules.md 🟠 bei Bedarf: welche Coding-Regelsätze eingeschaltet sind, dazu deine eigenen Coding-Regeln
+    - glossary.md 🟢 bearbeiten: die eigenen Begriffe deines Projekts
+- src/ 🟢 bearbeiten: dein Code
 
 </FileTree>
 
@@ -67,21 +78,19 @@ Die meisten Tool-Dateien gibt es nur für die Tools, die du gewählt hast; `AGEN
 [Konfiguration](/agentic-coding-template-docs/de/reference/configuration/#project). Der Assistent legt
 `.act-lock.json` und die generierten Dateien bei der Einrichtung und bei Updates an.
 
-## Bearbeiten, lesen oder in Ruhe lassen
+Eine Inbox-Datei heißt `Q<n>-<slug>.md` für eine Frage und `U<n>-<slug>.md` für ein Todo; ein Report heißt
+`report-<Datum>-<Uhrzeit>-<slug>.md`.
 
-| Ort | Du |
+## Was die Markierungen nicht sagen
+
+| Ort | Ausnahme |
 | :--- | :--- |
-| `src/` und der übrige Code, `README.md`, `docs/README.md` | bearbeiten |
-| `docs/project/` | bearbeiten und vom Assistenten aktuell halten lassen |
-| `docs/ai/config.md` | bearbeiten, oder mit `/act-config` ändern |
-| `docs/ai/local/` | bearbeiten; hier landen deine Änderungen am Template |
-| `docs/ai/whiteboard-<name>.md` | bearbeiten; nur du schreibst darin |
-| `docs/ai/inbox/` | lesen, beantworten, was auf dich wartet, und eigene Einträge anlegen |
-| `docs/ai/work/`, `docs/ai/board.md` | lesen; der Assistent schreibt sie |
-| `.act/`, `.act-lock.json` | in Ruhe lassen; ein Update ersetzt sie |
-| `.claude/settings.json` | deine eigenen Einträge bearbeiten (etwa Berechtigungen); das Template erneuert nur seine eigenen Hooks und Einstellungen |
-| `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, die Skill- und Rollenkopien in `.claude/`, `.agents/` und `.github/` | in Ruhe lassen; aus dem Template generiert. Eigene Fassungen kommen nach `docs/ai/local/skills/` und `docs/ai/local/agents/` |
-| `.act-local/` | in Ruhe lassen; lokaler Zustand dieses Rechners |
+| `docs/ai/work/`, `docs/ai/board.md` | Lesen ist frei; nur das Schreiben ist tabu. |
+| `.claude/settings.json` | Bearbeite deine eigenen Einträge (etwa Berechtigungen); das Template erneuert nur seine eigenen Hooks und Einstellungen. |
+| Skill-Kopien in `.claude/` und `.agents/` | Aus dem Template generiert. Eigene Skills kommen nach `docs/ai/local/skills/`. |
+| Rollen-Dateien in `.claude/agents/` und `.github/agents/` | Ergänzungen zu einer Template-Rolle kommen in den Text ihrer Datei, den Updates nie ersetzen. Eigene Rollen kommen nach `docs/ai/local/agents/`. |
+| `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` | Werden nur erneuert, solange sie unbearbeitet sind; eine bearbeitete bekommt keine Updates mehr. |
+| `docs/project/` | Lass es vom Assistenten aktuell halten. |
 
 ## docs/ai/
 
@@ -96,6 +105,13 @@ Die Dokumentation deines Projekts, wie sie jetzt ist: welche Coding-Regelsätze 
 andere, was du und der Assistent dokumentieren. Jeder Ordner mit fünf oder mehr Einträgen führt eine `README.md` mit
 einer Zeile pro Eintrag. Die Wahl der Regelsätze steht unter
 [Coding-Regelsätze](/agentic-coding-template-docs/de/concepts/layers/#coding-regelsätze).
+
+<Aside type="tip" title="Deine eigenen Regeln">
+`docs/project/coding_rules.md` ist besonders: Die Regelmechanik lädt sie, der Rest von `docs/project/` ist einfache
+Projektdokumentation. Eigene Coding-Regeln gehören in den Abschnitt mit der Marke `<!-- act:own-rules -->`, nach der Übersetzung des Gerüsts
+meist `## Eigene Regeln`, eigene KI-Arbeitsregeln immer unter `## Own rules` in `docs/ai/local/rules.md`. Siehe
+[Eigene Regeln, Skills und Rollen](/agentic-coding-template-docs/de/guides/own-skills-and-rules/).
+</Aside>
 
 ## .act/
 

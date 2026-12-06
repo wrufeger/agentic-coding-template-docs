@@ -5,59 +5,70 @@ sidebar:
   order: 3
 ---
 
-import { FileTree } from '@astrojs/starlight/components';
+import { Aside, FileTree } from '@astrojs/starlight/components';
 
 After setup, your project holds your own code next to a few folders the template adds. `docs/` is where you and the
 assistant work together; `.act/` belongs to the template and is replaced on every update.
 
+Every entry in the tree carries a colour and a word, so the mark reads without colour too:
+
+- 🟢 **edit**: you work with it daily.
+- 🟠 **when needed**: you may edit it, but it is not daily work.
+- 🔴 **hands off**: read-only for you; template files, generated files and what the assistant writes.
+
+A mark on a folder covers everything inside it, unless a line below says otherwise.
+
 <FileTree>
 
-- CLAUDE.md for Claude Code, imports `docs/ai/local/rules.md`
-- GEMINI.md for Gemini CLI, only with `gemini` in `tools`
-- AGENTS.md for tools that read it by convention, such as GitHub Copilot; always created
-- README.md your project's readme, a starter text if the root had none
-- .gitignore the template appends its lines
-- .gitattributes the template appends its lines
-- .act-lock.json what the template installed, with versions and hashes
-- .act/ the template: rules, skills, roles, hooks, scripts; never edit
+- CLAUDE.md 🔴 hands off: for Claude Code, imports `docs/ai/local/rules.md`
+- GEMINI.md 🔴 hands off: for Gemini CLI, only with `gemini` in `tools`
+- AGENTS.md 🔴 hands off: for tools that read it by convention, such as GitHub Copilot; always created
+- README.md 🟢 edit: your project's readme, a starter text if the root had none
+- .gitignore 🟠 when needed: the template appends its lines, yours may follow
+- .gitattributes 🟠 when needed: the template appends its lines, yours may follow
+- .act-lock.json 🔴 hands off: what the template installed, with versions and hashes
+- .act/ 🔴 hands off: the template (rules, skills, roles, hooks, scripts), replaced on every update
   - MANIFEST.json
   - VERSION
   - rules/
   - skills/
   - scripts/
   - ...
-- .act-local/ this machine only, never committed
-  - identity.json who you are in this project
-  - import/ where `act-load-settings` looks for settings to load
-  - tmp/ throwaway material of the assistant, created when needed
-- .claude/ Claude Code files the template writes
-  - settings.json the template's hooks and status line, plus your own entries
-  - skills/ copies of the skills
-  - agents/ the worker roles
-- .agents/skills/ copies of the skills for the other tools
-- .github/agents/ the worker roles for GitHub Copilot
-- .github/hooks/act.json the template's hooks for Copilot, only with `copilot` and without `claude-code`
+- .act-local/ 🟠 when needed: this machine only, never committed; private material belongs here
+  - identity.json 🔴 hands off: who you are in this project
+  - import/ 🟠 when needed: drop files here;  `act-load-settings` looks for settings to load
+  - tmp/ 🔴 hands off: throwaway material of the assistant, created when needed
+- .claude/ 🟠 when needed: Claude Code files the template writes
+  - settings.json 🟠 when needed: the template's hooks and status line, plus your own entries
+  - skills/ 🔴 hands off: copies of the skills
+  - agents/ 🟠 when needed: the worker roles; additions to a template role go into the body of its file
+- .agents/skills/ 🔴 hands off: copies of the skills for the other tools
+- .github/agents/ 🟠 when needed: the worker roles for GitHub Copilot; same rule as `.claude/agents/`
+- .github/hooks/act.json 🔴 hands off: the template's hooks for Copilot, only with `copilot` and without `claude-code`
 - docs/
-  - README.md index of everything under `docs/`
+  - README.md 🟢 edit: index of everything under `docs/`
   - ai/ working area of you and the assistant
-    - config.md project configuration
-    - board.md overview of what is open, generated, not committed by default
-    - README.md rules for the whiteboards
-    - whiteboard-your-name.md your own ideas, bugs, notes and reminders
-    - inbox/ everything waiting for a person
-    - work/
+    - config.md 🟠 when needed: project configuration, or change it with `/act-config`
+    - board.md 🔴 hands off: overview of what is open, generated, not committed by default
+    - README.md 🟠 when needed: rules for the whiteboards, a starter text that is never refreshed
+    - whiteboard-your-name.md 🟢 edit: your own ideas, bugs, notes and reminders; only you write in it
+    - inbox/ 🟢 edit: everything waiting for a person; answer it and add your own entries
+      - Q12-choose-database.md a question to you; you answer inside the file
+      - U7-add-api-key.md a todo only you can do
+      - report-20261206-1430-nightly-check.md a report from a template tool; read it
+    - work/ 🔴 hands off: the assistant writes here
       - tasks/ open tasks
       - backlog/ ideas and change requests not yet built
       - ledger/ the journal, one file per step
       - archive/ finished entries
-    - local/ your rules and overrides
-      - rules.md which rules apply, plus your own
-      - resources.md your own reading list
-  - project/ the documentation of your project
-    - README.md one line per file
-    - coding_rules.md which coding rule sets are on
-    - glossary.md your project's own terms
-- src/ your code
+    - local/ 🟠 when needed: your changes to the template go here
+      - rules.md 🟠 when needed: which rules apply, plus your own AI working rules
+      - resources.md 🟠 when needed: your own reading list
+  - project/ 🟢 edit: the documentation of your project
+    - README.md 🟢 edit: one line per file
+    - coding_rules.md 🟠 when needed: which coding rule sets are on, plus your own coding rules
+    - glossary.md 🟢 edit: your project's own terms
+- src/ 🟢 edit: your code
 
 </FileTree>
 
@@ -66,21 +77,19 @@ Most tool files exist only for the tools you chose; `AGENTS.md` is always there.
 [Configuration](/agentic-coding-template-docs/reference/configuration/#project). The assistant adds `.act-lock.json`
 and the generated files during setup and updates.
 
-## Edit, read or leave alone
+An inbox file is named `Q<n>-<slug>.md` for a question and `U<n>-<slug>.md` for a todo; a report is named
+`report-<date>-<time>-<slug>.md`.
 
-| Place | You |
+## What the marks do not say
+
+| Place | Exception |
 | :--- | :--- |
-| `src/` and the rest of your code, `README.md`, `docs/README.md` | edit |
-| `docs/project/` | edit, and let the assistant keep it current |
-| `docs/ai/config.md` | edit, or change it with `/act-config` |
-| `docs/ai/local/` | edit; this is where your changes to the template go |
-| `docs/ai/whiteboard-<name>.md` | edit; only you write in it |
-| `docs/ai/inbox/` | read, answer what waits for you, and add your own entries |
-| `docs/ai/work/`, `docs/ai/board.md` | read; the assistant writes them |
-| `.act/`, `.act-lock.json` | leave alone; an update replaces them |
-| `.claude/settings.json` | edit your own entries (such as permissions); the template renews only its own hooks and settings |
-| `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, the skill and role copies in `.claude/`, `.agents/` and `.github/` | leave alone; generated from the template. Your own versions go to `docs/ai/local/skills/` and `docs/ai/local/agents/` |
-| `.act-local/` | leave alone; local state of this machine |
+| `docs/ai/work/`, `docs/ai/board.md` | Read them freely; only writing is off limits. |
+| `.claude/settings.json` | Edit your own entries (such as permissions); the template renews only its own hooks and settings. |
+| Skill copies in `.claude/` and `.agents/` | Generated from the template. Your own skills go to `docs/ai/local/skills/`. |
+| Role files in `.claude/agents/` and `.github/agents/` | Additions to a template role go into the body of its file, which updates never replace. Your own roles go to `docs/ai/local/agents/`. |
+| `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` | Refreshed only while unedited; an edited one stops getting updates. |
+| `docs/project/` | Let the assistant keep it current. |
 
 ## docs/ai/
 
@@ -94,6 +103,13 @@ The documentation of your project as it is now: which coding rule sets apply, yo
 and the assistant document. Every folder with five or more entries keeps a `README.md` with one line per entry. The
 rule set choice is explained under
 [Coding rule sets](/agentic-coding-template-docs/concepts/layers/#coding-rule-sets).
+
+<Aside type="tip" title="Your own rules">
+`docs/project/coding_rules.md` is special: the rule machinery loads it, while the rest of `docs/project/` is plain
+project documentation. Add your own coding rules in the section marked `<!-- act:own-rules -->`, usually headed `## Own rules`, and your
+own AI working rules under `## Own rules` in `docs/ai/local/rules.md`. See
+[Own rules, skills and roles](/agentic-coding-template-docs/guides/own-skills-and-rules/).
+</Aside>
 
 ## .act/
 
