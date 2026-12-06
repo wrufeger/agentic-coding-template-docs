@@ -1,6 +1,6 @@
 ---
 title: Einführung
-description: Was das Template ist, für wen es gedacht ist und wie es im Überblick aufgebaut ist.
+description: Was das Template ist, für wen es gedacht ist und wie es aufgebaut ist.
 sidebar:
   order: 1
 sourceHash: fde2762a1b172e72fd5df243a10fd65886aa77dadf2c11e1cce4d58fc2bcd364
