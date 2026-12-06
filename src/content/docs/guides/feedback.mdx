@@ -1,0 +1,67 @@
+---
+title: Sending feedback
+description: Voluntary feedback to the template author - what to say in the chat, what is sent, what is never sent and where the local copy stays.
+sidebar:
+  order: 1
+---
+import Chat from '../../../components/Chat.astro';
+
+You can report back to the template author what served the working method well or was missing. Feedback is voluntary, covers the **working method only, never your project**, and everything that leaves the machine is also kept locally.
+
+The test for every entry: would this help someone who will never see your project? A rule you had to add because the template lacked it, a workflow that kept failing, a script that generalizes: that is feedback. A fact about your project (its name, its stack, a number, a quote from its docs) is not.
+
+## Two ways to send
+
+With `feedback: local` neither way sends anything (see [Decide what is sent](#decide-what-is-sent)).
+
+1. **A sentence after the trigger.** That sentence is the message itself, sent unchanged, even with `feedback: off`:
+
+   <Chat>feedback: the update left a file behind</Chat>
+
+2. **The trigger alone** (the skill `act-feedback`):
+
+   <Chat>/act-feedback</Chat>
+
+   The assistant goes through `.act/`, the generated files and `docs/ai/`, writes one entry per finding (two to six sentences), previews the batch and sends it under your mode and cadence. A rule that keeps being violated is worth an entry too: report it as a candidate for a mechanical check.
+
+With a sentence, only the text, the template's own commit hash and a random project id leave the project, in every mode except `local`, never the repository URL or anything else. The project id lets several messages from one project be told apart.
+
+If you want an answer, name a reply address in the same request. It goes with this one message only and stays in its local copy, is never reused for a later message and never taken from anywhere else, such as your Git settings.
+
+A bug in the template itself (a script or skill that fails, two rules that contradict each other, a rule that never fires) is stored and, where consent allows, sent at once, bypassing the cadence. It still never bypasses consent: with `feedback: off` it stays in the outbox.
+
+## Decide what is sent
+
+Three keys in the Feedback section of `docs/ai/config.md` control it:
+
+| Setting | What it changes | Reference |
+| :--- | :--- | :--- |
+| `feedback` | the mode: whether anything is sent on its own, and whether you are asked first | [`feedback`](/agentic-coding-template-docs/reference/configuration/#feedback) |
+| `feedback-cadence` | an upper limit, never an obligation | [`feedback-cadence`](/agentic-coding-template-docs/reference/configuration/#feedback) |
+| `feedback-scope` | what the assistant may collect on its own | [`feedback-scope`](/agentic-coding-template-docs/reference/configuration/#feedback) |
+
+New projects start with `feedback: confirm` whenever nobody chooses: the assistant shows you the payload and asks. `off` stays one edit away. With `feedback: local` the project never sends anything to the template author; what would otherwise go out becomes a backlog entry in your project. To change a mode, ask the assistant:
+
+<Chat>/act-config feedback local</Chat>
+
+The modes one by one, the cadence values, the scopes and the `local` mode in detail are on the [technical page](/agentic-coding-template-docs/technical/how-it-works/feedback/).
+
+## What is never sent
+
+Every string that could leave the project runs through a privacy check first: credential-like words, mail addresses (the one exception is a reply address you named yourself, which must be a plain `name@host.tld`), IP addresses, absolute paths, long hex values and any URL other than the feedback endpoint or github.com.
+
+A match is **not silently stripped**. Nothing is sent, and the reason is reported so the entry can be rewritten without that part. Nothing about your project belongs in an entry anyway: no names, paths, numbers, code or people, and no praise, only what concretely helped or was missing.
+
+## The local copy
+
+Every send writes a full copy of its payload to `.act-local/feedback/sent/` (gitignored, never leaves your checkout). The project's journal gets one entry per day, `<date>-feedback-sent.md`, with one line per send; the text of an entry and of a direct message is never recorded. Where pending entries and worker measurements stay is on the [technical page](/agentic-coding-template-docs/technical/how-it-works/feedback/#the-local-copy).
+
+Real faults (a crashed check, a protected file put back, a model switch, a `warn` hit that let something through) are logged separately on your machine and are never sent; see [the local incident log](/agentic-coding-template-docs/technical/how-it-works/feedback/#the-local-incident-log).
+
+## Related
+
+- [Configuration reference](/agentic-coding-template-docs/reference/configuration/#feedback): the three keys
+- [How configuration works](/agentic-coding-template-docs/concepts/configuration/): how the file works
+- [Technical details](/agentic-coding-template-docs/technical/how-it-works/feedback/): modes, cadence, scope, the `local` mode, the local copy, the incident log
+- `act-feedback`: send a batch of findings
+- `act-config`: change a mode

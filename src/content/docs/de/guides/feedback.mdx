@@ -1,0 +1,68 @@
+---
+title: Feedback
+description: Freiwilliges Feedback an den Autor des Templates - was du im Chat sagst, was gesendet wird, was nie gesendet wird und wo die lokale Kopie bleibt.
+sidebar:
+  order: 1
+sourceHash: afe17cc454c93bd4dc1d28c60f39f908cdc5b38c90ab76b1947738392a267883
+---
+import Chat from '../../../../components/Chat.astro';
+
+Du kannst dem Autor des Templates als Feedback melden, was der Arbeitsweise gutgetan hat oder fehlte. Feedback ist freiwillig, betrifft **nur die Arbeitsweise, nie dein Projekt**, und alles, was den Rechner verlässt, wird auch lokal aufbewahrt.
+
+Der Test für jeden Eintrag: Würde das jemandem helfen, der dein Projekt nie sieht? Eine Regel, die du ergänzen musstest, weil das Template sie nicht hatte, ein Ablauf, der immer wieder scheiterte, ein Script, das sich verallgemeinern lässt: Das ist Feedback. Eine Tatsache über dein Projekt (sein Name, sein Stack, eine Zahl, ein Zitat aus seiner Doku) ist es nicht.
+
+## Zwei Wege zum Senden
+
+Mit `feedback: local` sendet keiner der beiden Wege etwas (siehe [Festlegen, was gesendet wird](#festlegen-was-gesendet-wird)).
+
+1. **Ein Satz nach dem Auslöser.** Dieser Satz ist die Nachricht selbst, unverändert gesendet, auch mit `feedback: off`:
+
+   <Chat>feedback: das Update hat eine Datei liegen lassen</Chat>
+
+2. **Der Auslöser allein** (der Skill `act-feedback`):
+
+   <Chat>/act-feedback</Chat>
+
+   Der Assistent geht durch `.act/`, die erzeugten Dateien und `docs/ai/`, schreibt pro Befund einen Eintrag (zwei bis sechs Sätze), zeigt den Stapel vorab und sendet ihn nach deinem Modus und Takt. Auch eine Regel, die immer wieder verletzt wird, ist einen Eintrag wert: melde sie als Kandidat für eine mechanische Prüfung.
+
+Bei einem Satz verlassen nur der Text, der eigene Commit-Hash des Templates und eine zufällige Projekt-Kennung das Projekt, in jedem Modus außer `local`, nie die Repository-URL oder sonst etwas. Mit der Projekt-Kennung lassen sich mehrere Nachrichten desselben Projekts unterscheiden.
+
+Wenn du eine Antwort möchtest, nenne in derselben Anfrage eine Antwortadresse. Sie geht nur mit dieser einen Nachricht und bleibt in deren lokaler Kopie, wird nie für eine spätere Nachricht wiederverwendet und nie anderswo hergenommen, etwa aus deinen Git-Einstellungen.
+
+Ein Fehler im Template selbst (ein Script oder Skill, der fehlschlägt, zwei Regeln, die sich widersprechen, eine Regel, die nie greift) wird gespeichert und, wo die Einwilligung es erlaubt, sofort gesendet, am Takt vorbei. Die Einwilligung umgeht er trotzdem nie: Mit `feedback: off` bleibt er im Ausgang.
+
+## Festlegen, was gesendet wird
+
+Drei Schlüssel im Abschnitt Feedback von `docs/ai/config.md` steuern das:
+
+| Einstellung | Was sie ändert | Referenz |
+| :--- | :--- | :--- |
+| `feedback` | den Modus: ob von selbst etwas gesendet wird und ob du vorher gefragt wirst | [`feedback`](/agentic-coding-template-docs/de/reference/configuration/#feedback) |
+| `feedback-cadence` | eine Obergrenze, nie eine Pflicht | [`feedback-cadence`](/agentic-coding-template-docs/de/reference/configuration/#feedback) |
+| `feedback-scope` | was der Assistent von sich aus sammeln darf | [`feedback-scope`](/agentic-coding-template-docs/de/reference/configuration/#feedback) |
+
+Neue Projekte starten mit `feedback: confirm`, wenn niemand wählt: Der Assistent zeigt dir die Nutzlast und fragt. `off` bleibt eine Änderung entfernt. Mit `feedback: local` sendet das Projekt nie etwas an den Autor des Templates; was sonst hinausginge, wird ein Backlog-Eintrag in deinem Projekt. Um einen Modus zu ändern, bitte den Assistenten:
+
+<Chat>/act-config feedback local</Chat>
+
+Die Modi einzeln, die Takt-Werte, die Scopes und der Modus `local` im Detail stehen auf der [Technik-Seite](/agentic-coding-template-docs/de/technical/how-it-works/feedback/).
+
+## Was nie gesendet wird
+
+Jede Zeichenkette, die das Projekt verlassen könnte, läuft zuerst durch eine Datenschutzprüfung: zugangsdatenähnliche Wörter, Mailadressen (einzige Ausnahme ist eine Antwortadresse, die du selbst genannt hast; sie muss die schlichte Form `name@host.tld` haben), IP-Adressen, absolute Pfade, lange Hex-Werte und jede URL außer dem Feedback-Endpunkt oder github.com.
+
+Ein Treffer wird **nicht stillschweigend entfernt**. Es wird nichts gesendet, und der Grund wird gemeldet, damit der Eintrag ohne diesen Teil neu geschrieben werden kann. Nichts über dein Projekt gehört ohnehin in einen Eintrag: keine Namen, Pfade, Zahlen, kein Code und keine Personen, und kein Lob, nur was konkret geholfen hat oder fehlte.
+
+## Die lokale Kopie
+
+Jedes Senden schreibt eine vollständige Kopie seiner Nutzlast nach `.act-local/feedback/sent/` (per gitignore ausgeschlossen, verlässt nie deinen Checkout). Das Journal des Projekts bekommt einen Eintrag pro Tag, `<date>-feedback-sent.md`, mit einer Zeile pro Senden; der Text eines Eintrags und einer Direktnachricht wird nie festgehalten. Wo wartende Einträge und Messwerte der Worker bleiben, steht auf der [Technik-Seite](/agentic-coding-template-docs/de/technical/how-it-works/feedback/#die-lokale-kopie).
+
+Echte Fehler (eine abgestürzte Prüfung, eine zurückgesetzte geschützte Datei, ein Modellwechsel, ein `warn`-Treffer, der etwas durchließ) werden getrennt davon auf diesem Rechner festgehalten und nie gesendet; siehe [das lokale Incident-Log](/agentic-coding-template-docs/de/technical/how-it-works/feedback/#das-lokale-incident-log).
+
+## Siehe auch
+
+- [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#feedback): die drei Schlüssel
+- [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/): wie die Datei funktioniert
+- [Technik](/agentic-coding-template-docs/de/technical/how-it-works/feedback/): Modi, Takt, Scope, der Modus `local`, die lokale Kopie, das Incident-Log
+- `act-feedback`: einen Stapel von Befunden senden
+- `act-config`: einen Modus ändern
