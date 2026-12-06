@@ -31,7 +31,7 @@
     <text class="h" x="665" y="116" text-anchor="middle">Workers</text>
     <text class="s" x="665" y="136" text-anchor="middle">several in parallel</text>
     <rect class="wrk" x="590" y="230" width="150" height="80" rx="10"/>
-    <text class="h" x="665" y="266" text-anchor="middle">reviewer</text>
+    <text class="h" x="665" y="266" text-anchor="middle">Reviewer</text>
     <text class="s" x="665" y="286" text-anchor="middle">ALLOW · CONDITIONAL · BLOCK</text>
     <rect class="asst" x="265" y="230" width="130" height="80" rx="10"/>
     <text class="h" x="330" y="266" text-anchor="middle">Commit</text>
@@ -46,13 +46,13 @@
     <text class="s" x="527" y="98" text-anchor="middle">2 assignment</text>
     <path class="ln" d="M586 138 H469" marker-end="url(#lc-ar)"/>
     <text class="s" x="527" y="156" text-anchor="middle">3 result</text>
-    <path class="ln" d="M420 160 V250 H586" marker-end="url(#lc-ar)"/>
+    <path class="ln" d="M444 160 V250 H586" marker-end="url(#lc-ar)"/>
     <text class="s" x="500" y="244" text-anchor="middle">4 change</text>
-    <path class="ln" d="M586 290 H444 V164" marker-end="url(#lc-ar)"/>
+    <path class="ln" d="M586 290 H420 V164" marker-end="url(#lc-ar)"/>
     <text class="s" x="515" y="284" text-anchor="middle">5 verdict</text>
     <path class="ln" d="M330 164 V226" marker-end="url(#lc-ar)"/>
     <text class="s" x="338" y="200">6</text>
-    <path class="ln" d="M261 270 H134" marker-end="url(#lc-ar)"/>
-    <text class="s" x="198" y="260" text-anchor="middle">7 answer</text>
+    <path class="ln" d="M261 150 H190 V270 H134" marker-end="url(#lc-ar)"/>
+    <text class="s" x="198" y="200">7 answer</text>
   </g>
 </svg>
