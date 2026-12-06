@@ -17,6 +17,7 @@
     "check:translations": "node scripts/check-translations.mjs",
     "stamp:translations": "node scripts/check-translations.mjs --stamp-all-unstamped",
     "check:links": "node scripts/check-links.mjs",
+    "check:readability": "node scripts/check-readability.mjs",
     "prebuild": "node scripts/gen-reference.mjs --check"
   },
   "dependencies": {
