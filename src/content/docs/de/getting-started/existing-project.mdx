@@ -3,7 +3,7 @@ title: Bestehendes Projekt
 description: Das Template über den KI-Chat in ein Projekt holen, das schon eigene Doku oder eigenes KI-Setup hat.
 sidebar:
   order: 2
-sourceHash: 4bbc32afd70444a3600f39fc8b1d5e2b51a7135f86a4fb00bf54b739543cd16e
+sourceHash: ab10eda41a8ed2db783a13848304c74b9c00710b714fce248ef564c823dc26f3
 ---
 
 import Chat from '../../../../components/Chat.astro';
@@ -14,17 +14,15 @@ Template-Version älter als v2.2.0 geht denselben Weg: `act-update` bricht dort 
 
 ## Starten
 
-Öffne den Template-Checkout oder ein Projekt, das das Template schon nutzt, im Assistenten und sag, was du willst:
+Sag, was du willst, in normalen Worten oder mit dem Namen des Skills:
 
 <Chat>Übernimm mein bestehendes Projekt in ~/dev/shop. Es hat schon eine CLAUDE.md und eigene Doku.</Chat>
 
-In einem Projekt, das das Template schon nutzt, kannst du den Skill auch beim Namen rufen:
+Das geht aus einem Checkout des Templates oder aus einem Projekt, das das Template nutzt. Der Checkout hat keine eigenen Skills, nimm dort also normale Worte.
 
 <Chat>/act-adopt ~/dev/shop</Chat>
 
-- **Aus einem Checkout des Templates:** der Checkout hat keine eigenen Skills, sag es also in normalen Worten.
-- **Aus einem anderen Projekt:** der Zielordner muss außerhalb des Projekts liegen, aus dem du startest. Das neue
-  Projekt bekommt das `.act/` dieses Projekts, sein erstes `/act-update` bringt also das aktuelle Template.
+Das geht nur in einem Projekt, das das Template schon nutzt. Der Zielordner muss außerhalb dieses Projekts liegen. Das neue Projekt bekommt das `.act/` dieses Projekts, sein erstes `/act-update` bringt also das aktuelle Template.
 
 Der Assistent sagt zuerst, ob der Ordner ein **neues Projekt** ist (er existiert nicht oder enthält nur `.git`) oder
 eine **Übernahme** (er hat anderen Inhalt). Nichts ändert sich, bevor du einmal eine Tabelle freigibst, und kein Script

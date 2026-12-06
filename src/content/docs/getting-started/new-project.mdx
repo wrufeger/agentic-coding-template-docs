@@ -21,21 +21,46 @@ if it is missing.
 ## Start the setup
 
 Whatever your first message is, the assistant starts the `act-setup` skill. It asks where the project goes, shows
-the plan, and runs it after your yes. Any language works. For example:
+the plan, and runs it after your yes. Any language works. You choose one of three ways.
+
+### Right here
 
 <Chat>Set up a new project right here.</Chat>
 
+The clone you opened becomes the project. It starts on a fresh `main`, and its link to the template repository is cut.
+
+- The history of the template is gone; your project starts with its own first commit.
+- The clone is no longer a template checkout: it cannot start a second project by this way.
+- Template updates come only through [`/act-update`](/agentic-coding-template-docs/getting-started/update/).
+- If the template's branch holds commits of your own, it stays, and an inbox entry says so.
+
+Choose this when you cloned the template for this one project. Where the clone already is a project, only the second way is offered.
+
+### Somewhere else
+
 <Chat>Set up a new project in ../shop-api.</Chat>
 
-You choose one of three ways:
+The assistant sets up an empty or missing folder as the project. The folder must lie outside the project you start from.
 
-| Way | What you say | What happens |
-| :--- | :--- | :--- |
-| Right here | "Set up a new project right here." | The clone becomes the project. It starts on a fresh `main` without the history of the template. |
-| Somewhere else | "Set up a new project in ../shop-api." | An empty or missing folder is set up. It must lie outside the project you start from. |
-| An existing project | "Take over my existing project in ~/dev/shop." | `act-adopt` moves its docs and AI files over, after you approve a table. See [Existing project](/agentic-coding-template-docs/getting-started/existing-project/). |
+- The project is a new Git repository in that folder, with no history of the template.
+- Your clone stays as it is and can start more projects.
+- Run from a project, the assistant offers to carry its skills, rules and settings over, see [Start the next project from a project](#start-the-next-project-from-a-project).
+- A folder that already holds content goes the third way instead.
 
-Later template updates come only through [`/act-update`](/agentic-coding-template-docs/getting-started/update/).
+Choose this to keep one clone as the starting point for several projects.
+
+### An existing project
+
+<Chat>Take over my existing project in ~/dev/shop.</Chat>
+
+`act-adopt` moves the docs and AI files of a project that already exists into the template's layout, after you approve a table once. See [Existing project](/agentic-coding-template-docs/getting-started/existing-project/).
+
+- Your project and its history stay; the changes land on the branch `act-adopt`, and you review and merge it.
+- Nothing is committed by a script, and you can take the adoption back before it is finished.
+- Files the template does not touch stay as they are, an existing `CLAUDE.md` included.
+- A leftover remote that points at the template is removed only with your yes.
+
+Choose this when the folder has docs, a `CLAUDE.md` or an older AI setup that should not be lost.
 
 ## What you decide
 

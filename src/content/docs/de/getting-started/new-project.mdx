@@ -3,7 +3,7 @@ title: Neues Projekt
 description: Ein neues Projekt aus dem Template im Gespräch mit dem Assistenten starten, und wie die erste Sitzung aussieht.
 sidebar:
   order: 1
-sourceHash: 0c24afd0a8bd4baf991082d0b60a9f141f11268c7af6b850562e958a480e45c3
+sourceHash: 886151e86775334cb6c4fe3e57bdfd48be115e7b2f2e22a47b83c04bf6666b8a
 ---
 
 import Chat from '../../../../components/Chat.astro';
@@ -23,21 +23,46 @@ falls es fehlt.
 ## Die Einrichtung starten
 
 Was auch immer deine erste Nachricht ist, der Assistent startet den Skill `act-setup`. Er fragt, wohin das Projekt
-kommt, zeigt den Plan und führt ihn nach deinem Ja aus. Jede Sprache funktioniert. Zum Beispiel:
+kommt, zeigt den Plan und führt ihn nach deinem Ja aus. Jede Sprache funktioniert. Du wählst einen von drei Wegen.
+
+### Genau hier
 
 <Chat>Erstelle hier im Verzeichnis ein neues Projekt.</Chat>
 
+Der Klon, den du geöffnet hast, wird zum Projekt. Es startet auf einem frischen `main`, und die Verbindung zum Template-Repository wird gekappt.
+
+- Die Historie des Templates ist weg; dein Projekt beginnt mit einem eigenen ersten Commit.
+- Der Klon ist danach kein Template-Checkout mehr: Auf diesem Weg startet er kein zweites Projekt.
+- Updates des Templates kommen nur über [`/act-update`](/agentic-coding-template-docs/de/getting-started/update/).
+- Enthält der Branch des Templates eigene Commits von dir, bleibt er bestehen, und ein Inbox-Eintrag sagt es.
+
+Wähle das, wenn du das Template für dieses eine Projekt geklont hast. Ist der Klon schon ein Projekt, wird nur der zweite Weg angeboten.
+
+### Woanders
+
 <Chat>Erstelle ein neues Projekt in ../shop-api.</Chat>
 
-Du wählst einen von drei Wegen:
+Der Assistent richtet einen leeren oder fehlenden Ordner als Projekt ein. Der Ordner muss außerhalb des Projekts liegen, von dem aus du startest.
 
-| Weg | Was du sagst | Was passiert |
-| :--- | :--- | :--- |
-| Genau hier | „Erstelle hier im Verzeichnis ein neues Projekt.“ | Der Klon wird zum Projekt. Es startet auf einem frischen `main` ohne die Historie des Templates. |
-| Woanders | „Erstelle ein neues Projekt in ../shop-api.“ | Ein leerer oder fehlender Ordner wird eingerichtet. Er muss außerhalb des Projekts liegen, von dem aus du startest. |
-| Ein bestehendes Projekt | „Übernimm mein bestehendes Projekt in ~/dev/shop.“ | `act-adopt` zieht Doku und KI-Dateien um, nachdem du eine Tabelle freigegeben hast. Siehe [Bestehendes Projekt](/agentic-coding-template-docs/de/getting-started/existing-project/). |
+- Das Projekt ist ein neues Git-Repository in diesem Ordner, ohne Historie des Templates.
+- Dein Klon bleibt, wie er ist, und kann weitere Projekte starten.
+- Von einem Projekt aus bietet der Assistent an, dessen Skills, Regeln und Einstellungen mitzunehmen, siehe [Das nächste Projekt aus einem Projekt starten](#das-nächste-projekt-aus-einem-projekt-starten).
+- Ein Ordner, der schon Inhalt hat, geht stattdessen den dritten Weg.
 
-Spätere Updates des Templates kommen nur über [`/act-update`](/agentic-coding-template-docs/de/getting-started/update/).
+Wähle das, um einen Klon als Ausgangspunkt für mehrere Projekte zu behalten.
+
+### Ein bestehendes Projekt
+
+<Chat>Übernimm mein bestehendes Projekt in ~/dev/shop.</Chat>
+
+`act-adopt` zieht Doku und KI-Dateien eines schon vorhandenen Projekts in das Layout des Templates um, nachdem du eine Tabelle einmal freigegeben hast. Siehe [Bestehendes Projekt](/agentic-coding-template-docs/de/getting-started/existing-project/).
+
+- Dein Projekt und seine Historie bleiben; die Änderungen landen auf dem Branch `act-adopt`, den du prüfst und mergst.
+- Kein Script committet, und du kannst die Übernahme zurücknehmen, bevor sie abgeschlossen ist.
+- Dateien, die das Template nicht anfasst, bleiben, wie sie sind, auch eine vorhandene `CLAUDE.md`.
+- Ein übrig gebliebener Remote, der auf das Template zeigt, wird nur mit deinem Ja entfernt.
+
+Wähle das, wenn der Ordner Doku, eine `CLAUDE.md` oder ein älteres KI-Setup hat, die nicht verloren gehen sollen.
 
 ## Was du entscheidest
 
