@@ -2,7 +2,7 @@
 title: Layers and overrides
 description: Local state, override reports, package imports, the rules.py calls and how an update treats an edited rule file.
 sidebar:
-  order: 1
+  order: 2
 ---
 
 This page adds the mechanics behind [Layers and overrides](/agentic-coding-template-docs/concepts/layers/): where local state lives, what the reports say and which calls show the loaded rules.

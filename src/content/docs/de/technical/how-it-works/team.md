@@ -1,7 +1,9 @@
 ---
 title: Im Team arbeiten im Detail
 description: "Id-Vergabe, Workspace-Identität, die Standardwerte von for: und die Merge-Attribute hinter dem Team-Modus."
-sourceHash: fa8d04fb8cccc40aba9b8972aa2ad32e223d4b2be56ebc11a2e73bf12c30f337
+sourceHash: 90582efc57927828f8662ffa29a47d8ad3ef393d384224c8f8be452e54c7b757
+sidebar:
+  order: 7
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Im Team arbeiten](/agentic-coding-template-docs/de/guides/team/): wie Ids vergeben werden, wie die Identität entsteht, an wen ein Eintrag standardmäßig gerichtet ist und was die Merge-Attribute bewirken. Der Schlüssel `mode` steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/); die Id-Regeln stehen auch in [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/technical/files-and-formats/work-entries/#solo--und-team-modus).

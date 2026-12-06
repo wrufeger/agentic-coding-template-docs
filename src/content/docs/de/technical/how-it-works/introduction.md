@@ -1,7 +1,9 @@
 ---
 title: Einführung
 description: Der Befehl /act, welcher Skill welches Format liest, die Details je Werkzeug und was die Regeln kosten.
-sourceHash: 681e1f6017ddd5cc769ee5db9aa9138251ee594905594b3101322ca723773acb
+sourceHash: 6765982b973653431d01216a858502a60310030b66e20203d21705431dc30159
+sidebar:
+  order: 0
 ---
 
 Diese Seite ergänzt die [Einführung](/agentic-coding-template-docs/de/start/introduction/) um die Mechanik: wie sich `/act` und die Slash-Befehle verhalten, welcher Skill welches Format liest, was jedes KI-Werkzeug bekommt und was die Regeln kosten.

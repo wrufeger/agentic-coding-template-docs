@@ -2,8 +2,8 @@
 title: Schichten und Overrides
 description: Lokaler Zustand, Override-Meldungen, Package-Imports, die Aufrufe von rules.py und wie ein Update eine bearbeitete Regeldatei behandelt.
 sidebar:
-  order: 1
-sourceHash: e2f84c3a09436ae734e073889a31284ab4e98be3446ec33ff20c2698360a8a3b
+  order: 2
+sourceHash: 63c8c1743f2a605c77e7c7344894f42e1cc47fc69321d217b2669e357e2eccfd
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Schichten und Overrides](/agentic-coding-template-docs/de/concepts/layers/): wo lokaler Zustand liegt, was die Meldungen sagen und welche Aufrufe die geladenen Regeln zeigen.

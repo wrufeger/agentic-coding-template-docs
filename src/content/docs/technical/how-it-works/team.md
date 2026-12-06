@@ -1,6 +1,8 @@
 ---
 title: Working as a team in detail
 description: "Id assignment, workspace identity, the defaults of for: and the merge attributes behind team mode."
+sidebar:
+  order: 7
 ---
 
 This page adds the mechanics behind [Working as a team](/agentic-coding-template-docs/guides/team/): how ids are handed out, how the identity comes about, whom an entry is addressed to by default and what the merge attributes do. The `mode` key is in the [configuration reference](/agentic-coding-template-docs/reference/configuration/); the id rules are also in [Work entries](/agentic-coding-template-docs/technical/files-and-formats/work-entries/#solo-and-team-mode).

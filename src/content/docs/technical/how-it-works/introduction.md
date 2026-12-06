@@ -1,6 +1,8 @@
 ---
 title: Introduction
 description: The /act command, which skill reads which format, the per-tool details and what the rules cost.
+sidebar:
+  order: 0
 ---
 
 This page adds the mechanics behind the [Introduction](/agentic-coding-template-docs/start/introduction/): how `/act` and the slash commands behave, which skill reads which format, what each AI tool gets and what the rules cost.
