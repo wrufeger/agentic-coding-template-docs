@@ -1,0 +1,116 @@
+---
+title: The checks in detail
+description: How the checks behave, what each of the more involved ones does, ignore files, and why the checks are no sandbox.
+sidebar:
+  order: 1
+---
+
+This page adds the mechanics behind the checks of [How configuration works](/agentic-coding-template-docs/concepts/configuration/#checks-block-warn-off): time limits, the more involved checks one by one, and what the checks are not. The full table of checks with their defaults is in the [configuration reference](/agentic-coding-template-docs/reference/configuration/#checks).
+
+## How a check behaves
+
+- Each row of the checks table names a guard that runs before the action it describes, for example a commit, a write under `.act/`, or a worker leaving its write scope.
+- A check marked "never refuses" treats `block` as `warn`.
+- `security-check` is different: it takes `off`, `local`, `deps` or `full`, see [The security check](/agentic-coding-template-docs/guides/security-check/).
+- A spent time limit or a crash is never a pass. A check that can refuse refuses the call when it runs out of time or breaks (in `warn` mode it notes) and names the row that switches it off (`<row>: off`); run the command again.
+- A check that never refuses says "incomplete" instead of staying silent.
+
+## Secrets
+
+### secret-scan
+
+- `secret-scan` holds a commit whose staged diff contains a key or token pattern.
+- A line that carries an `act:allow-secret` comment is exempt.
+- For a file that cannot hold comments (JSON), list the line in `docs/ai/local/secret-accepted.md` as `- <path> <hash>: <reason>`. The hold message prints the finished entry: path and a line hash, never the value.
+- A changed line, the same line in another file, or a missing or unreadable list is held again.
+- The override hashes that `doctor --accept` writes into `.act-lock.json` at the project root are not held. Each has a rule ID as key, exactly 64 lowercase hex digits as value, and nothing else on the line.
+
+### secret-read-allow
+
+`secret-read-allow` (`none` by default) lists files `secret-read` may let through although they look like secrets: relative to the project root, starting with `~`, or absolute, with a `*` only inside the last part of the path. Every other secret file stays refused. Only you write this row; a package cannot set it.
+
+## Watching what changed
+
+### protected-watch
+
+- `protected-watch` (`block` by default; `warn` or `off`) watches the files that [`R-safe-git-metadata`](/agentic-coding-template-docs/reference/rules/#r-safe-git-metadata) protects: git hooks and the config keys that start code, Claude settings, agents, skills and commands, Copilot role files under `.github/agents/`, `.mcp.json`, `.envrc`, `.devcontainer/**`, `.vscode/tasks.json`.
+- After every tool call it compares them with a snapshot from the session start. So it also sees a change made by a script file or inline code that the static check `git-metadata-guard` cannot read.
+- At `block`, a change made in a worker's call is put back at once, and the changed version is kept under `.act-local/protected-watch/kept/`. A change by the orchestrator is only reported, with the command that puts the previous version back.
+- At `warn`, every change is only reported. Claude Code's own "always allow" entries in `settings.local.json` are left alone and only reported.
+- It reports after the call and prevents nothing.
+
+### model-switch
+
+- `model-switch` (`warn` by default, `off` skips it; it never refuses) tells you when a worker or the session itself continues on another model. That typically happens after the safety filter refused a request, which Claude Code does not announce in a sub-agent.
+- At `SubagentStop` and `Stop` the orchestrator is told with its next tool call, naming the role and the models, and tells you in chat.
+- The hook itself shows you nothing, because Claude Code records the message of these events without displaying it.
+
+### worker-run-watch
+
+- `worker-run-watch` (`warn` by default, `off` skips it; it never refuses) reports when a script, a program, Python or Node inline code (`-c`, `-e`) or a program from standard input that a worker started committed, moved a ref or wrote a file outside the `Write scope:` of every running worker.
+- The worker is told, and the orchestrator too, with the worker's id and, for a new commit, the way back ([`R-role-worker`](/agentic-coding-template-docs/reference/rules/#r-role-worker)).
+- The sibling check `worker-git-write` also refuses a worker's `git update-ref` and a writing `git symbolic-ref`, `git tag` or `git config`.
+
+## Places
+
+### outside-root
+
+- `outside-root` keeps reads and writes inside the project root and its allowed places, for the assistant and its workers alike. It starts at `block` in new projects; a project without the row runs it as `warn`.
+- Exceptions go into `outside-root-allow`: paths relative to the project root, starting with `~` or absolute, each optionally followed by ` (read)`.
+- An absolute entry outside the project and your home folder, such as a browser's program folder (`D:/Program Files/Browser`), is read-only like ` (read)`.
+  - The assistant may read and start programs below it, and the writes the check recognises are refused. An absolute entry with a glob character, outside the project and your home folder, stays writable unless ` (read)` follows it.
+- A `file:` entry is ignored, and a `file:` URL in a command is read as the path it names.
+- The rule is [`R-safe-outside-root`](/agentic-coding-template-docs/reference/rules/#r-safe-outside-root).
+
+### throwaway-place
+
+`throwaway-place` (`warn` by default, `off` silences it; it never refuses) notes, in the main session only, a command or file write that puts throwaway output in the system temp directory or directly under `.act-local/`. It names `.act-local/tmp/<task-id>-<slug>/` or `.act-local/tmp/<YYYYMMDD>-<slug>/` instead ([`R-work-throwaway`](/agentic-coding-template-docs/reference/rules/#r-work-throwaway)).
+
+### act-local-tidy
+
+- `act-local-tidy` keeps `.act-local/` small. At session start, at most once a day and in a background process, it removes:
+  - `tmp/` entries and unknown entries directly under `.act-local/` (none that a template script creates) that are older than 7 days and whose name does not start with an open task's id,
+  - all but the newest 5 backups of `update`,
+  - compiled-module files under `.act-local/pyc/` that belong to another Python version than the running one and are older than 7 days.
+- The next session start reports count, size and kinds; it names only entries that could not be removed.
+- The first run in a project only reports what it would remove; removal starts on a later day, after a session start has shown that report.
+- `warn` only reports, `off` skips it. `act-local-keep` lists patterns relative to `.act-local/` (for example `exports, tmp/long-*`) that are never removed, or `none`.
+- `python .act/scripts/act_local_tidy.py` shows the plan without removing anything. The rule behind it is [`R-work-throwaway`](/agentic-coding-template-docs/reference/rules/#r-work-throwaway).
+
+## Commits and git
+
+- **`cd-git`** (`block` by default; `warn` or `off`; runs only when `tools` holds `claude-code`) refuses a Bash call that chains `cd` or `pushd` with `git`, because Claude Code asks you for approval each time for that combination. It names `git -C <folder> <command>` in a call of its own instead. `warn` names the way and lets the call pass.
+- **`commit-hashes`** (`warn` by default, `off` skips it; it never refuses) notes a commit hash in backticks that no repository knows, in a commit message or in a line added to a staged journal file. A template commit recorded in `.act-lock.json` counts as known, so the base-commit change an update journals gives no note.
+- **`commit-hashes-repos`** lists further repositories to look in (`none`, or comma-separated paths such as `../agentic-coding-template`), for a journal that names commits of another repository ([`R-work-evidence`](/agentic-coding-template-docs/reference/rules/#r-work-evidence)).
+
+## Checks of the doctor
+
+These run in `act-doctor` and never refuse; the second part of `own-rules-review` runs in `act-update`.
+
+- **`docs-order`** (`warn` by default) checks that the project docs stay findable under [`R-docs-order`](/agentic-coding-template-docs/reference/rules/#r-docs-order): every folder under `docs/project/` with five or more entries has a `README.md` with one line per file and subfolder.
+  - The doctor reports a missing or stale index line, a dead link and a concept that has already been decided.
+  - It also notes a `docs/project/` file of 300 lines or more (split it into a folder with a `README.md`) and a `docs/README.md` index line that points below a subfolder (it belongs in that folder's `README.md`).
+  - `move_doc.py` moves a document and pulls links and the index line along.
+- **`changelog-length`** (`warn` by default, `off` skips it) names an entry under `[Unreleased]` in `CHANGELOG.md` that is longer than 250 characters, with its first words.
+- **`own-rules-budget`** (default 6000 characters, `off` or `0` skips it) keeps your own rules short. The doctor warns when the "Own rules" sections of `docs/ai/local/rules.md` and `docs/project/coding_rules.md` together exceed it.
+  - It names the size and up to five lines that read like history (a date, an entry identifier, "formerly … since …").
+  - It hints to send what of them would help every project as feedback (`act-feedback`).
+  - The "Own rules" section of the `coding_rules.md` scaffold has a table of where each kind of rule belongs.
+- **`own-rules-review`** (`warn` by default, `off` skips it) has two parts.
+  - The doctor names a local skill that overrides a template skill of the same name until you keep it with `python .act/scripts/doctor.py --accept skill:<name>`. A kept one shows as stale when the template skill changes.
+  - After an update, `act-update` sets the new and changed rules and skills against your own rules, overrides and skills in one inbox question: drop, keep or adapt. Nothing is deleted.
+
+## Ignore files and what the checks are not
+
+- There is no `.claudeignore`: Claude Code skips such a file without a word.
+- Its Glob and Grep tools already leave out what `.gitignore` excludes, `node_modules` and build folders included, so the template adds no ignore file of its own.
+- `permissions.deny` with `Read(...)` rules reaches Claude Code's own file tools, but a shell command only where its sandbox is switched on.
+- A targeted, bounded look into a library's source (`grep -n … | head`) stays allowed. It is often how a bug in a dependency is found ([`R-work-bounded-output`](/agentic-coding-template-docs/reference/rules/#r-work-bounded-output)).
+- Secret files are refused by `secret-read`, in shell commands too, within the limits its rule names ([`R-safe-no-secret-read`](/agentic-coding-template-docs/reference/rules/#r-safe-no-secret-read)).
+- The checks are guard rails against mistakes, not a sandbox. Neither an ignore file nor a deny rule on its own keeps an agent, or text injected into its prompt, from reading a file through the shell.
+- That takes isolation outside the agent, such as a container or the tool's own sandbox. Which switches the tools offer for that, and where they stop, is in the [Isolation guide](/agentic-coding-template-docs/guides/isolation/).
+
+## Special cases
+
+- **Check without a row:** `outside-root` runs as `warn` in a project whose `config.md` has no row for it; add the row to get `block`.
+- **Time-out:** a check that can refuse refuses the call when it runs out of time (in `warn` mode it notes); run the command again, or lower the row with a reason.

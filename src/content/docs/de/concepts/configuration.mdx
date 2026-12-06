@@ -1,0 +1,84 @@
+---
+title: So funktioniert die Konfiguration
+description: docs/ai/config.md steuert den Arbeitsablauf - wie du eine Einstellung ansiehst und änderst, die Gruppen und was block, warn und off für Prüfungen bedeuten.
+sidebar:
+  order: 4
+sourceHash: 34d33e55eb153662c587bbf2ff9ca6c4dd7442b08594c87841c12613caf07be8
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Chat from '../../../../components/Chat.astro';
+
+`docs/ai/config.md` ist die Datei, die steuert, wie am Projekt gearbeitet wird: eine Reihe von Markdown-Tabellen, ein Abschnitt pro Thema. `init` trägt die Werte ein, die es erfragt oder erkannt hat; du änderst sie jederzeit. Nichts braucht einen Neuaufbau.
+
+Jeder Schlüssel mit seinen erlaubten Werten steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/). Diese Seite sagt, wofür die Gruppen da sind und was die Prüfungen mit dir machen.
+
+## Die Datei ändern
+
+Frag im KI-Chat; die Antwort kommt ohne Modell-Durchlauf.
+
+<Chat>/act-config</Chat>
+
+- `/act-config` listet jede Einstellung auf.
+- `/act-config <key>` zeigt eine mit ihren erlaubten Werten, ihrem Standard und dem Zeitpunkt, ab dem eine Änderung wirkt.
+- `/act-config <key> <value>` schreibt den Wert in genau diese eine Tabellenzelle. Nichts wird committet.
+
+Auch normale Worte gehen, zum Beispiel „Setze feedback auf manual“. Die Roles-Tabelle wird angezeigt, aber von Hand bearbeitet. Ein Update behält deine Werte, und `act-doctor` meldet einen ungültigen.
+
+## Gruppen
+
+| Gruppe | Was sie steuert | Referenz |
+| :--- | :--- | :--- |
+| Project | Name, Owner, Sprachen von Chat und Doku, Stack, Lint-/Test-Befehle, `tools`, `mode` | [Project](/agentic-coding-template-docs/de/reference/configuration/#project) |
+| Scope | welche Skills, Rollen und Regeln das Projekt behält; Arbeitsmethoden | [Scope](/agentic-coding-template-docs/de/reference/configuration/#scope) |
+| Board, Inbox | wohin das Board geht; wo eine offene Entscheidung wartet | [Board](/agentic-coding-template-docs/de/reference/configuration/#board), [Inbox](/agentic-coding-template-docs/de/reference/configuration/#inbox) |
+| Output depth, Session length | wie viel der Assistent schreibt; wann er `/clear` vorschlägt | [Output depth](/agentic-coding-template-docs/de/reference/configuration/#output-depth), [Session length](/agentic-coding-template-docs/de/reference/configuration/#session-length) |
+| Chat shortcuts | eigene Abkürzungen wie `chat:c` = `continue` | [Chat shortcuts](/agentic-coding-template-docs/de/reference/configuration/#chat-shortcuts) |
+| Dependencies, Docs audit | Erinnerungen, `act-deps` und `act-audit-docs` auszuführen | [Dependencies](/agentic-coding-template-docs/de/reference/configuration/#dependencies), [Docs audit](/agentic-coding-template-docs/de/reference/configuration/#docs-audit) |
+| Update, Packages | release oder latest, Warnmeldungen, Package-Updates | [Update](/agentic-coding-template-docs/de/reference/configuration/#update), [Packages](/agentic-coding-template-docs/de/reference/configuration/#packages) |
+| Archive, Formats | wann `act-compact` fällig ist; Wortlaut von Commit, Changelog, Release Notes und README | [Archive](/agentic-coding-template-docs/de/reference/configuration/#archive), [Formats](/agentic-coding-template-docs/de/reference/configuration/#formats) |
+| Git hosting, Logging | wohin Pull Requests gehen; ein Log jeder Agenten-Aktion | [Git hosting](/agentic-coding-template-docs/de/reference/configuration/#git-hosting), [Logging](/agentic-coding-template-docs/de/reference/configuration/#logging) |
+| Feedback, Tips | was an den Template-Autor geht; wie oft ein Tipp erscheint | [Feedback](/agentic-coding-template-docs/de/reference/configuration/#feedback), [Tips](/agentic-coding-template-docs/de/reference/configuration/#tips) |
+| Roles | Tier und Reasoning je Rolle oder Skill | [Tiers und Reasoning](/agentic-coding-template-docs/de/concepts/reasoning/) |
+| Checks | Wächter, die vor einer Aktion laufen | [Checks](#prüfungen-block-warn-off) |
+
+Zwei Entscheidungen zählen für die meisten am meisten:
+
+- `update-channel`: `release` bringt nur das neueste stabile Release, `latest` die Spitze des Default-Branch des Templates. Siehe [Update-Channel](/agentic-coding-template-docs/de/getting-started/update/#update-channel).
+- `feedback`: Neue Projekte starten mit `confirm`, also wird ohne dein Ja nichts gesendet. `local` sendet nie etwas. Siehe [Feedback](/agentic-coding-template-docs/de/guides/feedback/).
+
+Die Einzelheiten jeder Gruppe stehen auf der [Technik-Seite](/agentic-coding-template-docs/de/technical/how-it-works/configuration/).
+
+## Prüfungen: block, warn, off
+
+Jede Zeile der Checks-Tabelle benennt einen Wächter, der vor der Aktion läuft, die er beschreibt, zum Beispiel ein Commit, ein Schreibzugriff unter `.act/` oder ein Worker, der seinen Write Scope verlässt.
+
+| Wert | Wirkung |
+| :--- | :--- |
+| `block` | die Aktion wird verweigert |
+| `warn` | die Aktion läuft mit einem Hinweis weiter |
+| `off` | die Prüfung wird ganz übersprungen |
+
+Blockiert eine Prüfung, nennt die Meldung die Zeile, die sie abschaltet. Damit diese Art Aktion durchgeht, ändere ihre Zeile, zum Beispiel:
+
+<Chat>/act-config secret-scan warn</Chat>
+
+Eine Prüfung, die „never refuses“ ist, behandelt `block` wie `warn`. `security-check` ist anders: Sie nimmt `off`, `local`, `deps` oder `full`, siehe [Sicherheitsprüfung](/agentic-coding-template-docs/de/guides/security-check/).
+
+Eine abgelaufene Zeitgrenze oder ein Absturz ist nie ein Durchlass. Eine Prüfung, die verweigern kann, verweigert den Aufruf, wenn ihr die Zeit ausgeht oder sie abstürzt (in `warn` vermerkt sie es), und nennt die Zeile, die sie abschaltet; führe den Befehl erneut aus. Eine Prüfung, die nie verweigert, sagt „incomplete“, statt zu schweigen.
+
+<Aside type="caution">
+Eine Prüfung herunterzustellen ist deine Entscheidung. Prüfungen wie `secret-scan` oder `git-reset-hard` schützen vor Dingen, die sich nicht rückgängig machen lassen; senke sie nur mit Grund.
+</Aside>
+
+Die Prüfungen sind Leitplanken gegen Versehen, keine Sandbox. Die [Technik-Seite zu den Prüfungen](/agentic-coding-template-docs/de/technical/safety-and-isolation/checks/) beschreibt jede aufwendigere Prüfung, die Ignore-Dateien und die Grenzen.
+
+## Siehe auch
+
+- `/act-config`: zeigt und setzt eine Einstellung.
+- `/act-version`: die installierte Version und die neueste in deinem Channel.
+- `/act-doctor`: prüft das Projekt auf Abweichung vom Template, auch `config-value`.
+- [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/): jeder Schlüssel mit seinen Werten
+- [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/concepts/work-entries/): `mode`, Quick Capture und das Archiv
+- [Isolation](/agentic-coding-template-docs/de/guides/isolation/): was du ergänzt, wenn die Prüfungen nicht reichen
+- Technik: [Konfiguration im Detail](/agentic-coding-template-docs/de/technical/how-it-works/configuration/), [Die Prüfungen im Detail](/agentic-coding-template-docs/de/technical/safety-and-isolation/checks/)

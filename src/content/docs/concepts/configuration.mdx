@@ -1,0 +1,83 @@
+---
+title: How configuration works
+description: docs/ai/config.md steers the workflow - how you look at and change a setting, the groups, and what block, warn and off mean for checks.
+sidebar:
+  order: 4
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Chat from '../../../components/Chat.astro';
+
+`docs/ai/config.md` is the file that steers how the project is worked on: a set of Markdown tables, one section per topic. `init` fills in the values from what it asked or detected; you change them any time. Nothing needs a rebuild.
+
+Every key with its allowed values is in the [configuration reference](/agentic-coding-template-docs/reference/configuration/). This page says what the groups are for and what the checks do to you.
+
+## Changing the file
+
+Ask in the AI chat; the answer comes without a model turn.
+
+<Chat>/act-config</Chat>
+
+- `/act-config` lists every setting.
+- `/act-config <key>` shows one with its allowed values, its default and when a change takes effect.
+- `/act-config <key> <value>` writes the value into that one table cell. Nothing is committed.
+
+Plain words work too, for example "set feedback to manual". The Roles table is shown but edited by hand. An update keeps your values, and `act-doctor` reports an invalid one.
+
+## Groups
+
+| Group | What it steers | Reference |
+| :--- | :--- | :--- |
+| Project | name, owner, languages of chat and docs, stack, lint/test commands, `tools`, `mode` | [Project](/agentic-coding-template-docs/reference/configuration/#project) |
+| Scope | which skills, roles and rules the project keeps; working methods | [Scope](/agentic-coding-template-docs/reference/configuration/#scope) |
+| Board, Inbox | where the board goes; where an open decision waits | [Board](/agentic-coding-template-docs/reference/configuration/#board), [Inbox](/agentic-coding-template-docs/reference/configuration/#inbox) |
+| Output depth, Session length | how much the assistant writes; when it suggests `/clear` | [Output depth](/agentic-coding-template-docs/reference/configuration/#output-depth), [Session length](/agentic-coding-template-docs/reference/configuration/#session-length) |
+| Chat shortcuts | your own abbreviations such as `chat:c` = `continue` | [Chat shortcuts](/agentic-coding-template-docs/reference/configuration/#chat-shortcuts) |
+| Dependencies, Docs audit | reminders to run `act-deps` and `act-audit-docs` | [Dependencies](/agentic-coding-template-docs/reference/configuration/#dependencies), [Docs audit](/agentic-coding-template-docs/reference/configuration/#docs-audit) |
+| Update, Packages | release or latest, warnings, package updates | [Update](/agentic-coding-template-docs/reference/configuration/#update), [Packages](/agentic-coding-template-docs/reference/configuration/#packages) |
+| Archive, Formats | when `act-compact` is due; commit, changelog, release notes, README wording | [Archive](/agentic-coding-template-docs/reference/configuration/#archive), [Formats](/agentic-coding-template-docs/reference/configuration/#formats) |
+| Git hosting, Logging | where pull requests go; a log of every agent action | [Git hosting](/agentic-coding-template-docs/reference/configuration/#git-hosting), [Logging](/agentic-coding-template-docs/reference/configuration/#logging) |
+| Feedback, Tips | what is sent to the template author; how often a tip shows | [Feedback](/agentic-coding-template-docs/reference/configuration/#feedback), [Tips](/agentic-coding-template-docs/reference/configuration/#tips) |
+| Roles | tier and reasoning per role or skill | [Tiers and reasoning](/agentic-coding-template-docs/concepts/reasoning/) |
+| Checks | guards that run before an action | [Checks](#checks-block-warn-off) |
+
+Two choices matter most for most people:
+
+- `update-channel`: `release` brings only the newest stable release, `latest` the tip of the template's default branch. See [Update channel](/agentic-coding-template-docs/getting-started/update/#update-channel).
+- `feedback`: new projects start with `confirm`, so nothing is sent without your yes. `local` never sends anything. See [Sending feedback](/agentic-coding-template-docs/guides/feedback/).
+
+The details of each group are on the [technical page](/agentic-coding-template-docs/technical/how-it-works/configuration/).
+
+## Checks: block, warn, off
+
+Each row of the checks table names a guard that runs before the action it describes, for example a commit, a write under `.act/`, or a worker leaving its write scope.
+
+| Value | Effect |
+| :--- | :--- |
+| `block` | the action is refused |
+| `warn` | the action goes ahead with a note |
+| `off` | the check is skipped entirely |
+
+When a check blocks, the message names the row that switches it off. To let that kind of action through, change its row, for example:
+
+<Chat>/act-config secret-scan warn</Chat>
+
+A check that never refuses treats `block` as `warn`. `security-check` is different: it takes `off`, `local`, `deps` or `full`, see [The security check](/agentic-coding-template-docs/guides/security-check/).
+
+A spent time limit or a crash is never a pass. A check that can refuse refuses the call when it runs out of time or breaks (in `warn` mode it notes) and names the row that switches it off; run the command again. A check that never refuses says "incomplete" instead of staying silent.
+
+<Aside type="caution">
+Turning a check down is your decision. Checks such as `secret-scan` or `git-reset-hard` protect against things that cannot be undone; lower them only with a reason.
+</Aside>
+
+The checks are guard rails against mistakes, not a sandbox. The [technical page on checks](/agentic-coding-template-docs/technical/safety-and-isolation/checks/) describes each involved check, the ignore files and the limits.
+
+## Related
+
+- `/act-config`: shows and sets a setting.
+- `/act-version`: the installed version and the newest one in your channel.
+- `/act-doctor`: checks the project for drift from the template, `config-value` included.
+- [Configuration reference](/agentic-coding-template-docs/reference/configuration/): every key with its values
+- [Work entries](/agentic-coding-template-docs/concepts/work-entries/): `mode`, quick capture and the archive
+- [Isolation guide](/agentic-coding-template-docs/guides/isolation/): what to add when the checks are not enough
+- Technical details: [Configuration in detail](/agentic-coding-template-docs/technical/how-it-works/configuration/), [The checks in detail](/agentic-coding-template-docs/technical/safety-and-isolation/checks/)

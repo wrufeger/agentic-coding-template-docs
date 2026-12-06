@@ -3,7 +3,7 @@ title: Schichten und Overrides
 description: Wie Template-Schicht und Projekt-Schicht zusammenpassen und wie du eine Regel änderst, ohne sie beim Update zu verlieren.
 sidebar:
   order: 1
-sourceHash: ec3f36ac9ebc5562e5d16cf43496011d6bd95d9c8b67afc6aa718b2a09cf66ce
+sourceHash: d03573ba7a410871a47dc1326bc1d2bb8238c1ed300d74fafbca7683ad4673ea
 ---
 
 ## Zwei Schichten
@@ -13,7 +13,7 @@ sourceHash: ec3f36ac9ebc5562e5d16cf43496011d6bd95d9c8b67afc6aa718b2a09cf66ce
 | `.act/` | Regeln, Coding-Regelsätze, Arbeitsmethoden, Formate, Skills, Agent-Rollen, Hooks, Scripts, Tier-Tabelle | Ein Update ersetzt sie als Ganzes. Du bearbeitest sie nie. |
 | `docs/` | `ai/` (Config, Board, Inbox, Aufgaben, Journal und unter `local/` deine Regeln) und `project/` (deine Dokumentation) | Dir und dem Assistenten. Ein Update überschreibt deine Inhalte nie; es frischt unbearbeitete erzeugte Dateien auf, legt Befunde in der Inbox ab und führt Migrationen aus. |
 
-`.act-local/` bleibt auf deinem Rechner: lokaler Zustand und Caches (der Cache der kompilierten Hook-Module liegt in `.act-local/pyc/`, Wegwerfmaterial in `.act-local/tmp/`). Die Prüfung `act-local-tidy` beim Sitzungsstart räumt altes Wegwerfmaterial daraus weg (siehe [Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/)); `init` und `update` halten außerdem JetBrains und VS Code davon ab, den Ordner zu indizieren. Das erzeugte Board ist `docs/ai/board.md` (per gitignore ausgeschlossen) im Standardmodus `board: docs` und liegt nur im Modus `local` in `.act-local/`. In Claude Code blockiert ein Hook
+`.act-local/` bleibt auf deinem Rechner: lokaler Zustand und Caches (der Cache der kompilierten Hook-Module liegt in `.act-local/pyc/`, Wegwerfmaterial in `.act-local/tmp/`). Die Prüfung `act-local-tidy` beim Sitzungsstart räumt altes Wegwerfmaterial daraus weg (siehe [Die Prüfungen im Detail](/agentic-coding-template-docs/de/technical/safety-and-isolation/checks/#act-local-tidy)); `init` und `update` halten außerdem JetBrains und VS Code davon ab, den Ordner zu indizieren. Das erzeugte Board ist `docs/ai/board.md` (per gitignore ausgeschlossen) im Standardmodus `board: docs` und liegt nur im Modus `local` in `.act-local/`. In Claude Code blockiert ein Hook
 Schreibzugriffe nach `.act/`.
 
 ## Das Projekt gewinnt
@@ -24,7 +24,7 @@ relative Pfad wird dort vor `.act/` gesucht, sodass eine Regeldatei, ein Skill-O
 `docs/ai/local/` gehört dir: Der Assistent schreibt dort nur auf deine ausdrückliche Anweisung. Die Datei `docs/ai/local/rules.md` ist die Ausnahme von der Pfadregel: Sie ist deine Regeldatei (siehe unten), nie eine Überschreibung einer Datei unter `.act/`. Ein Skill oder
 Agent, den du mit `act-load-settings` hinzufügst, landet ebenfalls dort; einer, den du dort von Hand anlegst,
 bekommt seine Werkzeugkopien beim nächsten Sitzungsstart (Standard `session-start-refresh: block`) oder Update.
-Arbeitsmethoden gehen denselben Weg (`docs/ai/local/methods/<name>.md`). Die Formate für Commit-Nachricht, Changelog, Release Notes und README sind die eine Ausnahme: Eine Datei `docs/project/formats/<name>.md` ersetzt die gleichnamige Datei des Templates vollständig (`act-export-settings --with-formats` trägt sie in ein anderes Projekt, `act-load-settings` schreibt sie zurück), siehe [Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/).
+Arbeitsmethoden gehen denselben Weg (`docs/ai/local/methods/<name>.md`). Die Formate für Commit-Nachricht, Changelog, Release Notes und README sind die eine Ausnahme: Eine Datei `docs/project/formats/<name>.md` ersetzt die gleichnamige Datei des Templates vollständig (`act-export-settings --with-formats` trägt sie in ein anderes Projekt, `act-load-settings` schreibt sie zurück), siehe [Konfiguration im Detail](/agentic-coding-template-docs/de/technical/how-it-works/configuration/#formats).
 
 Ein Override, dessen Gegenstück unter `.act/` das Template umbenannt oder entfernt hat, wirkt stillschweigend nicht mehr. `act-doctor` meldet eine solche Datei unter `docs/ai/local/` mit dem ähnlichsten Namen unter `.act/` (Regel-Overrides, Rollen und eigene Skills bleiben außen vor); ein lokaler Skill mit dem Namen eines Template-Skills ist ebenfalls ein Befund, bis du ihn mit `python .act/scripts/doctor.py --accept skill:<name>` behältst (`own-rules-review`); `update.py` zeigt die Zeile im Bericht seines Doctor-Laufs.
 
