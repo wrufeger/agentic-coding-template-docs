@@ -1,0 +1,93 @@
+---
+title: Eigene Regeln, Skills und Rollen
+description: Regeln des Templates abschalten, eigene ergänzen, Dateien des Templates unter docs/ai/local/ überschreiben, Skills und Rollen hinzufügen und in ein anderes Projekt mitnehmen.
+sidebar:
+  order: 3
+sourceHash: 1ce2e0385d761d66c5333bebbc2bb965bd56082c3a2ba54a0838cdb16608c5a5
+---
+
+import Chat from '../../../../components/Chat.astro';
+
+Das Projekt überschreibt immer das Template. Du bearbeitest nie etwas unter `.act/`; ein Wächter (`template-write-guard`) verweigert dort Schreibzugriffe. Alles, was dir gehört, kommt nach `docs/ai/` und `docs/project/` und übersteht jedes Update.
+
+## Regeln
+
+`docs/ai/local/rules.md` listet die Regeldateien auf, die der Assistent lädt, jeder Import gefolgt von seinen Regeln als Kontrollkästchen:
+
+```markdown
+@../../../.act/rules/shared/20-code.md
+  - [x] `R-code-language`
+  - [ ] `R-code-encoding`
+```
+
+| Du willst | Du tust |
+| :--- | :--- |
+| Eine Regel abschalten | Entferne ihr Kreuz. Die Datei wird weiter ganz geladen, aber eine nicht angekreuzte Regel zählt als aus. |
+| Einen ganzen Bereich abschalten | Lösche seine `@`-Importzeile. |
+| Den Wortlaut einer Regel ersetzen | Ergänze unter `## Overrides` ``- replaces `R-...`: <deine Fassung>``. Sie gewinnt gegenüber dem Text des Templates, angekreuzt oder nicht. |
+| Eine eigene Regel ergänzen | Unter `## Own rules` ein Eintrag je Regel, auf eine Zeile beschränkt: ``- `R-x` — Text``. |
+| Das Template beschneiden | Setze `profile` und `exclude` im Abschnitt Scope von `docs/ai/config.md`; siehe [Scope](/agentic-coding-template-docs/de/reference/configuration/#scope). |
+
+- Ein Update trägt neue Regeln des Templates als Kontrollkästchen-Zeilen in die Datei ein. Dein eigener Text, nicht angekreuzte Kästchen und entfernte Zeilen bleiben, wie sie sind. Eine entfernte Zeile schaltet ihre Regel nicht ab: Entferne dazu das Kreuz.
+- Lass die Marken (`<!-- act:overrides -->`, `<!-- act:own-rules -->`) stehen, wo sie sind.
+- Berichte über Vorfälle und Belege gehören nicht in eine eigene Regel: Sie kommen in die Projektdoku, die nicht in jeder Sitzung geladen wird.
+- Regeln für Worker gehören in die Abschnitte Shared oder Coding oder unter `## Own rules`; die Regeldateien des Orchestrators, die unter „Orchestrator only“ importiert werden, erreichen sie nicht (anderer Text dort schon).
+- Coding-Regelsätze funktionieren genauso in `docs/project/coding_rules.md`.
+- Die Regel-IDs stehen in der [Regel-Referenz](/agentic-coding-template-docs/de/reference/rules/) und der [Coding-Regel-Referenz](/agentic-coding-template-docs/de/reference/coding-rules/).
+
+Die Mechanik (Importe, verschobene und neue Regeln, was ein Worker bekommt) steht auf der Technik-Seite.
+
+## Eine Datei überschreiben
+
+`docs/ai/local/` spiegelt `.act/`: Eine Datei mit demselben relativen Pfad gewinnt gegenüber der Fassung des Templates. Um eine Skill-Datei des Templates zu ändern, kopiere sie nach `docs/ai/local/skills/<name>/<file>` und bearbeite die Kopie. Der Ordner gehört dir, und der Assistent schreibt dort nur, wenn du es ihm sagst.
+
+- Eine Datei direkt in `docs/ai/local/` (etwa `rules.md`) gehört dir und ist nie ein Override; die einzige Ausnahme ist `tips.md`.
+- Benennt oder entfernt das Template eine Datei, die du überschreibst, hat die Überschreibung stillschweigend keine Wirkung. `act-doctor` meldet sie.
+- Auch die Texte, die der Assistent schreibt, haben Formate: Eine Datei `docs/project/formats/<name>.md` ersetzt das Format des Templates für dieses Thema vollständig. Die Schlüssel, die ein Preset wählen, stehen unter [Formats](/agentic-coding-template-docs/de/reference/configuration/#formats).
+- Optionale Arbeitsmethoden (`test-first`, `spec-first`, `simple-changes`) schaltet die Zeile `methods` im Abschnitt Scope von `docs/ai/config.md` ein; eine eigene Methode liegt unter `docs/ai/local/methods/<name>.md`. Siehe [Scope](/agentic-coding-template-docs/de/reference/configuration/#scope).
+- Auch optionale eigene Dateien liegen hier, zum Beispiel `reminders.md` und `security-accepted.md` (siehe [Sicherheitsprüfung](/agentic-coding-template-docs/de/guides/security-check/)).
+
+## Eigene Skills
+
+Ein Skill ist ein Verzeichnis mit einer `SKILL.md`: YAML-Frontmatter (`name`, `description`) und werkzeugneutrale Anweisungen. Lege deinen eigenen unter `docs/ai/local/skills/<name>/SKILL.md` ab.
+
+- Die Kopien, die die Werkzeuge lesen, werden für dich geschrieben; ändere also die Quelle, nie eine Kopie.
+- Bis die Kopie existiert, erreichst du den Skill als `/act <name>`.
+- Ein Name, den das Template schon mitbringt, ist ein Override dieses Skills, kein neuer; `act-doctor` meldet ihn, bis du ihn behältst oder löschst.
+- Schreibe die `description` zuerst als Auslöser („Use when ...“, 15 bis 55 Wörter, keine Liste von Schritten): Sie ist alles, was ein Agent sieht, bevor er den Skill lädt.
+- Ein langer Skill hält den Kernablauf in `SKILL.md` und legt Details in `references/<topic>.md` ab.
+
+Die mitgelieferten Skills stehen in der [Skills-Referenz](/agentic-coding-template-docs/de/reference/skills/).
+
+## Eigene Rollen
+
+Eine eigene Rolle ist eine Datei `docs/ai/local/agents/<name>.md`. Sie braucht Frontmatter (`name`, `description`, Tier und Reasoning, `tools`); die Werkzeugdatei unter `.claude/agents/` wird für sie angelegt. Tier und Reasoning lassen sich auch in der Tabelle Roles von `docs/ai/config.md` setzen (siehe [Tiers und Reasoning](/agentic-coding-template-docs/de/concepts/reasoning/)).
+
+Um etwas zu einer Rolle des **Templates** hinzuzufügen, nutze nicht `docs/ai/local/agents/`: Eine Datei dort mit dem Namen einer Template-Rolle (oder ihrer `-high`-Variante) wird übersprungen und nie gelesen. Setze die Ergänzung in den Text der Brücke der Rolle, `.claude/agents/<role>.md`, und in `<role>-high.md`, wo die Rolle eine hat. Updates frischen dort nur die Zeilen `model` und `effort` auf und ersetzen sonst nichts.
+
+Die eingebauten Rollen beschreibt [Rollen](/agentic-coding-template-docs/de/concepts/roles/).
+
+## Packages
+
+Ein Package ist ein zweiter Weg, Regeln, Coding-Sätze, Skills, Rollen, Topics, Scripts und Prüfungen in ein Projekt zu bringen, ohne `.act/` zu ändern; ohne Plan, Diff und dein Ja im Chat wird nichts installiert. Siehe [Pakete nutzen](/agentic-coding-template-docs/de/guides/packages/), um eines zu nutzen, und [Pakete bauen](/agentic-coding-template-docs/de/technical/packages/building/), um eines zu schreiben. Die Ladefolge der Regeln steht unter [Schichten](/agentic-coding-template-docs/de/concepts/layers/#packages).
+
+## In ein anderes Projekt mitnehmen
+
+Zwei Skills nehmen deine Abweichungen vom Template in ein anderes Projekt mit. Beide starten nur als getippte Slash-Befehle; eine Bitte in normalen Worten startet sie nicht.
+
+<Chat>/act-export-settings</Chat>
+
+Er schreibt alles, was du gegenüber dem Template geändert hast (eigene Regeln, abgeschaltete Regeln und Gruppen, `replaces`-Overrides), in eine `settings.md`, standardmäßig nach `.act-local/export/`. Nichts über das Projekt selbst kommt hinein. Zugangsdaten, Mailadressen, IP-Adressen, lokale Pfade und interne Hosts ersetzt ein sichtbarer Platzhalter `<setup:KIND>`; überfliege die Datei, bevor du sie irgendwohin schickst.
+
+<Chat>/act-load-settings</Chat>
+
+Er importiert eine solche Datei: zuerst der Plan, der nichts schreibt, dann das, was eindeutig ist. Überschneidungen mit deinen eigenen Regeln werden beurteilt, nicht stillschweigend angewendet, und alles Ungelöste landet in einem Inbox-Eintrag. Mitgelieferte Scripts, Skills und Rollen werden dir gezeigt, bevor sie geschrieben werden.
+
+Die Optionen des Exports, der Ordner, den der Import liest, und was er ablehnt, stehen auf der Technik-Seite.
+
+## Siehe auch
+
+- `/act-export-settings` und `/act-load-settings`: nehmen deine Einstellungen in ein anderes Projekt mit.
+- [Rollen und Worker](/agentic-coding-template-docs/de/concepts/roles/) und [Schichten](/agentic-coding-template-docs/de/concepts/layers/): was wann geladen wird.
+- [Pakete nutzen](/agentic-coding-template-docs/de/guides/packages/)
+- [Technik: eigene Regeln, Skills und Rollen](/agentic-coding-template-docs/de/technical/files-and-formats/own-skills-and-rules/)
