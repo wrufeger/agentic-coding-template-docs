@@ -10,65 +10,65 @@ import { Aside, FileTree } from '@astrojs/starlight/components';
 After setup, your project holds your own code next to a few folders the template adds. `docs/` is where you and the
 assistant work together; `.act/` belongs to the template and is replaced on every update.
 
-Every entry in the tree carries a colour and a word, so the mark reads without colour too:
+The names in the tree are coloured:
 
-- 🟢 **edit**: you work with it daily.
-- 🟠 **when needed**: you may edit it, but it is not daily work.
-- 🔴 **hands off**: read-only for you; template files, generated files and what the assistant writes.
+- <span class="mark-edit">Green, edit</span>: you work with it daily.
+- <span class="mark-when-needed">Orange, when needed</span>: you may edit it, but it is not daily work.
+- <span class="mark-hands-off">Red, hands off</span>: read-only for you; template files, generated files and what the assistant writes.
 
-A mark on a folder covers everything inside it, unless a line below says otherwise.
+Entries without a colour are folders with mixed contents or files you rarely need, such as the README files.
 
 <FileTree>
 
-- CLAUDE.md 🔴 hands off: for Claude Code, imports `docs/ai/local/rules.md`
-- GEMINI.md 🔴 hands off: for Gemini CLI, only with `gemini` in `tools`
-- AGENTS.md 🔴 hands off: for tools that read it by convention, such as GitHub Copilot; always created
-- README.md 🟢 edit: your project's readme, a starter text if the root had none
-- .gitignore 🟠 when needed: the template appends its lines, yours may follow
-- .gitattributes 🟠 when needed: the template appends its lines, yours may follow
-- .act-lock.json 🔴 hands off: what the template installed, with versions and hashes
-- .act/ 🔴 hands off: the template (rules, skills, roles, hooks, scripts), replaced on every update
-  - MANIFEST.json
-  - VERSION
-  - rules/
-  - skills/
-  - scripts/
-  - ...
-- .act-local/ 🟠 when needed: this machine only, never committed; private material belongs here
-  - identity.json 🔴 hands off: who you are in this project
-  - import/ 🟠 when needed: drop files here;  `act-load-settings` looks for settings to load
-  - tmp/ 🔴 hands off: throwaway material of the assistant, created when needed
-- .claude/ 🟠 when needed: Claude Code files the template writes
-  - settings.json 🟠 when needed: the template's hooks and status line, plus your own entries
-  - skills/ 🔴 hands off: copies of the skills
-  - agents/ 🟠 when needed: the worker roles; additions to a template role go into the body of its file
-- .agents/skills/ 🔴 hands off: copies of the skills for the other tools
-- .github/agents/ 🟠 when needed: the worker roles for GitHub Copilot; same rule as `.claude/agents/`
-- .github/hooks/act.json 🔴 hands off: the template's hooks for Copilot, only with `copilot` and without `claude-code`
+- <span class="mark-hands-off">CLAUDE.md</span> <span class="sr-only">(hands off)</span> for Claude Code, imports `docs/ai/local/rules.md`
+- <span class="mark-hands-off">GEMINI.md</span> <span class="sr-only">(hands off)</span> for Gemini CLI, only with `gemini` in `tools`
+- <span class="mark-hands-off">AGENTS.md</span> <span class="sr-only">(hands off)</span> for tools that read it by convention, such as GitHub Copilot; always created
+- README.md your project's readme, a starter text if the root had none
+- <span class="mark-when-needed">.gitignore</span> <span class="sr-only">(when needed)</span> the template appends its lines, yours may follow
+- <span class="mark-when-needed">.gitattributes</span> <span class="sr-only">(when needed)</span> the template appends its lines, yours may follow
+- <span class="mark-hands-off">.act-lock.json</span> <span class="sr-only">(hands off)</span> what the template installed, with versions and hashes
+- <span class="mark-hands-off">.act/</span> <span class="sr-only">(hands off)</span> the template (rules, skills, roles, hooks, scripts), replaced on every update
+  - <span class="mark-hands-off">MANIFEST.json</span> <span class="sr-only">(hands off)</span>
+  - <span class="mark-hands-off">VERSION</span> <span class="sr-only">(hands off)</span>
+  - <span class="mark-hands-off">rules/</span> <span class="sr-only">(hands off)</span>
+  - <span class="mark-hands-off">skills/</span> <span class="sr-only">(hands off)</span>
+  - <span class="mark-hands-off">scripts/</span> <span class="sr-only">(hands off)</span>
+  - <span class="mark-hands-off">...</span>
+- <span class="mark-when-needed">.act-local/</span> <span class="sr-only">(when needed)</span> this machine only, never committed; private material belongs here
+  - <span class="mark-hands-off">identity.json</span> <span class="sr-only">(hands off)</span> who you are in this project
+  - <span class="mark-when-needed">import/</span> <span class="sr-only">(when needed)</span> drop files here; `act-load-settings` looks for settings to load
+  - <span class="mark-hands-off">tmp/</span> <span class="sr-only">(hands off)</span> throwaway material of the assistant, created when needed
+- <span class="mark-when-needed">.claude/</span> <span class="sr-only">(when needed)</span> Claude Code files the template writes
+  - <span class="mark-when-needed">settings.json</span> <span class="sr-only">(when needed)</span> the template's hooks and status line, plus your own entries
+  - <span class="mark-hands-off">skills/</span> <span class="sr-only">(hands off)</span> copies of the skills
+  - <span class="mark-when-needed">agents/</span> <span class="sr-only">(when needed)</span> the worker roles; additions to a template role go into the body of its file
+- <span class="mark-hands-off">.agents/skills/</span> <span class="sr-only">(hands off)</span> copies of the skills for the other tools
+- <span class="mark-when-needed">.github/agents/</span> <span class="sr-only">(when needed)</span> the worker roles for GitHub Copilot; same rule as `.claude/agents/`
+- <span class="mark-hands-off">.github/hooks/act.json</span> <span class="sr-only">(hands off)</span> the template's hooks for Copilot, only with `copilot` and without `claude-code`
 - docs/
-  - README.md 🟢 edit: index of everything under `docs/`
+  - README.md index of everything under `docs/`
   - ai/ working area of you and the assistant
-    - config.md 🟠 when needed: project configuration, or change it with `/act-config`
-    - board.md 🔴 hands off: overview of what is open, generated, not committed by default
-    - README.md 🟠 when needed: rules for the whiteboards, a starter text that is never refreshed
-    - whiteboard-your-name.md 🟢 edit: your own ideas, bugs, notes and reminders; only you write in it
-    - inbox/ 🟢 edit: everything waiting for a person; answer it and add your own entries
-      - Q12-choose-database.md a question to you; you answer inside the file
-      - U7-add-api-key.md a todo only you can do
-      - report-20261206-1430-nightly-check.md a report from a template tool; read it
-    - work/ 🔴 hands off: the assistant writes here
-      - tasks/ open tasks
-      - backlog/ ideas and change requests not yet built
-      - ledger/ the journal, one file per step
-      - archive/ finished entries
-    - local/ 🟠 when needed: your changes to the template go here
-      - rules.md 🟠 when needed: which rules apply, plus your own AI working rules
-      - resources.md 🟠 when needed: your own reading list
-  - project/ 🟢 edit: the documentation of your project
-    - README.md 🟢 edit: one line per file
-    - coding_rules.md 🟠 when needed: which coding rule sets are on, plus your own coding rules
-    - glossary.md 🟢 edit: your project's own terms
-- src/ 🟢 edit: your code
+    - <span class="mark-when-needed">config.md</span> <span class="sr-only">(when needed)</span> project configuration, or change it with `/act-config`
+    - <span class="mark-hands-off">board.md</span> <span class="sr-only">(hands off)</span> overview of what is open, generated, not committed by default
+    - README.md rules for the whiteboards, a starter text that is never refreshed
+    - <span class="mark-edit">whiteboard-your-name.md</span> <span class="sr-only">(edit)</span> your own ideas, bugs, notes and reminders; only you write in it
+    - <span class="mark-edit">inbox/</span> <span class="sr-only">(edit)</span> everything waiting for a person; answer it and add your own entries
+      - <span class="mark-edit">Q12-choose-database.md</span> <span class="sr-only">(edit)</span> a question to you; you answer inside the file
+      - <span class="mark-edit">U7-add-api-key.md</span> <span class="sr-only">(edit)</span> a todo only you can do
+      - <span class="mark-edit">report-20261206-1430-nightly-check.md</span> <span class="sr-only">(edit)</span> a report from a template tool; read it
+    - <span class="mark-hands-off">work/</span> <span class="sr-only">(hands off)</span> the assistant writes here
+      - <span class="mark-hands-off">tasks/</span> <span class="sr-only">(hands off)</span> open tasks
+      - <span class="mark-hands-off">backlog/</span> <span class="sr-only">(hands off)</span> ideas and change requests not yet built
+      - <span class="mark-hands-off">ledger/</span> <span class="sr-only">(hands off)</span> the journal, one file per step
+      - <span class="mark-hands-off">archive/</span> <span class="sr-only">(hands off)</span> finished entries
+    - <span class="mark-when-needed">local/</span> <span class="sr-only">(when needed)</span> your changes to the template go here
+      - <span class="mark-when-needed">rules.md</span> <span class="sr-only">(when needed)</span> which rules apply, plus your own AI working rules
+      - <span class="mark-when-needed">resources.md</span> <span class="sr-only">(when needed)</span> your own reading list
+  - <span class="mark-edit">project/</span> <span class="sr-only">(edit)</span> the documentation of your project
+    - README.md one line per file
+    - <span class="mark-when-needed">coding_rules.md</span> <span class="sr-only">(when needed)</span> which coding rule sets are on, plus your own coding rules
+    - <span class="mark-edit">glossary.md</span> <span class="sr-only">(edit)</span> your project's own terms
+- <span class="mark-edit">src/</span> <span class="sr-only">(edit)</span> your code
 
 </FileTree>
 
@@ -80,7 +80,7 @@ and the generated files during setup and updates.
 An inbox file is named `Q<n>-<slug>.md` for a question and `U<n>-<slug>.md` for a todo; a report is named
 `report-<date>-<time>-<slug>.md`.
 
-## What the marks do not say
+## What the colours do not say
 
 | Place | Exception |
 | :--- | :--- |

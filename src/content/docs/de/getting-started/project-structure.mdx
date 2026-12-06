@@ -3,7 +3,7 @@ title: Projektstruktur
 description: Die Ordner und Dateien, die ein Projekt nach der Einrichtung hat, und welche davon du bearbeitest, liest oder in Ruhe lässt.
 sidebar:
   order: 3
-sourceHash: 88f5675922f34ac73f1cddc6752a8bddad071a37bd3c1022dd649085eac09752
+sourceHash: 397af8c19ce9518ede046d842f88e843813e968b607e54ac3f60f3182ced3ce5
 ---
 
 import { Aside, FileTree } from '@astrojs/starlight/components';
@@ -11,65 +11,65 @@ import { Aside, FileTree } from '@astrojs/starlight/components';
 Nach der Einrichtung enthält dein Projekt neben deinem eigenen Code ein paar Ordner, die das Template hinzufügt. In
 `docs/` arbeiten du und der Assistent zusammen; `.act/` gehört dem Template und wird bei jedem Update ersetzt.
 
-Jeder Eintrag im Baum trägt eine Farbe und ein Wort, die Markierung ist also auch ohne Farbe lesbar:
+Die Namen im Baum sind farbig:
 
-- 🟢 **bearbeiten**: du arbeitest täglich damit.
-- 🟠 **bei Bedarf**: du darfst es bearbeiten, es gehört aber nicht zur täglichen Arbeit.
-- 🔴 **nicht anfassen**: für dich nur lesbar; Dateien des Templates, generierte Dateien und was der Assistent schreibt.
+- <span class="mark-edit">Grün, bearbeiten</span>: du arbeitest täglich damit.
+- <span class="mark-when-needed">Orange, bei Bedarf</span>: du darfst es bearbeiten, es gehört aber nicht zur täglichen Arbeit.
+- <span class="mark-hands-off">Rot, nicht anfassen</span>: für dich nur lesbar; Dateien des Templates, generierte Dateien und was der Assistent schreibt.
 
-Die Markierung eines Ordners gilt für alles darin, sofern eine Zeile unten nichts anderes sagt.
+Einträge ohne Farbe sind Ordner mit gemischtem Inhalt oder Dateien, die du selten brauchst, etwa die README-Dateien.
 
 <FileTree>
 
-- CLAUDE.md 🔴 nicht anfassen: für Claude Code, importiert `docs/ai/local/rules.md`
-- GEMINI.md 🔴 nicht anfassen: für Gemini CLI, nur mit `gemini` in `tools`
-- AGENTS.md 🔴 nicht anfassen: für Tools, die sie per Konvention lesen, etwa GitHub Copilot; wird immer angelegt
-- README.md 🟢 bearbeiten: die Readme deines Projekts, ein Starttext, wenn das Projekt noch keine hatte
-- .gitignore 🟠 bei Bedarf: das Template hängt seine Zeilen an, deine können folgen
-- .gitattributes 🟠 bei Bedarf: das Template hängt seine Zeilen an, deine können folgen
-- .act-lock.json 🔴 nicht anfassen: was das Template installiert hat, mit Versionen und Hashes
-- .act/ 🔴 nicht anfassen: das Template (Regeln, Skills, Rollen, Hooks, Scripts), bei jedem Update ersetzt
-  - MANIFEST.json
-  - VERSION
-  - rules/
-  - skills/
-  - scripts/
-  - ...
-- .act-local/ 🟠 bei Bedarf: nur für diesen Rechner, nie committet; Privates gehört hierhin
-  - identity.json 🔴 nicht anfassen: wer du in diesem Projekt bist
-  - import/ 🟠 bei Bedarf: leg hier Dateien ab; wo `act-load-settings` nach Einstellungen zum Laden sucht
-  - tmp/ 🔴 nicht anfassen: Wegwerfmaterial des Assistenten, bei Bedarf angelegt
-- .claude/ 🟠 bei Bedarf: Dateien für Claude Code, die das Template schreibt
-  - settings.json 🟠 bei Bedarf: Hooks und Statuszeile des Templates, dazu deine eigenen Einträge
-  - skills/ 🔴 nicht anfassen: Kopien der Skills
-  - agents/ 🟠 bei Bedarf: die Worker-Rollen; Ergänzungen zu einer Template-Rolle kommen in den Text ihrer Datei
-- .agents/skills/ 🔴 nicht anfassen: Kopien der Skills für die anderen Tools
-- .github/agents/ 🟠 bei Bedarf: die Worker-Rollen für GitHub Copilot; gleiche Regel wie bei `.claude/agents/`
-- .github/hooks/act.json 🔴 nicht anfassen: die Hooks des Templates für Copilot, nur mit `copilot` und ohne `claude-code`
+- <span class="mark-hands-off">CLAUDE.md</span> <span class="sr-only">(nicht anfassen)</span> für Claude Code, importiert `docs/ai/local/rules.md`
+- <span class="mark-hands-off">GEMINI.md</span> <span class="sr-only">(nicht anfassen)</span> für Gemini CLI, nur mit `gemini` in `tools`
+- <span class="mark-hands-off">AGENTS.md</span> <span class="sr-only">(nicht anfassen)</span> für Tools, die sie per Konvention lesen, etwa GitHub Copilot; wird immer angelegt
+- README.md die Readme deines Projekts, ein Starttext, wenn das Projekt noch keine hatte
+- <span class="mark-when-needed">.gitignore</span> <span class="sr-only">(bei Bedarf)</span> das Template hängt seine Zeilen an, deine können folgen
+- <span class="mark-when-needed">.gitattributes</span> <span class="sr-only">(bei Bedarf)</span> das Template hängt seine Zeilen an, deine können folgen
+- <span class="mark-hands-off">.act-lock.json</span> <span class="sr-only">(nicht anfassen)</span> was das Template installiert hat, mit Versionen und Hashes
+- <span class="mark-hands-off">.act/</span> <span class="sr-only">(nicht anfassen)</span> das Template (Regeln, Skills, Rollen, Hooks, Scripts), bei jedem Update ersetzt
+  - <span class="mark-hands-off">MANIFEST.json</span> <span class="sr-only">(nicht anfassen)</span>
+  - <span class="mark-hands-off">VERSION</span> <span class="sr-only">(nicht anfassen)</span>
+  - <span class="mark-hands-off">rules/</span> <span class="sr-only">(nicht anfassen)</span>
+  - <span class="mark-hands-off">skills/</span> <span class="sr-only">(nicht anfassen)</span>
+  - <span class="mark-hands-off">scripts/</span> <span class="sr-only">(nicht anfassen)</span>
+  - <span class="mark-hands-off">...</span>
+- <span class="mark-when-needed">.act-local/</span> <span class="sr-only">(bei Bedarf)</span> nur für diesen Rechner, nie committet; Privates gehört hierhin
+  - <span class="mark-hands-off">identity.json</span> <span class="sr-only">(nicht anfassen)</span> wer du in diesem Projekt bist
+  - <span class="mark-when-needed">import/</span> <span class="sr-only">(bei Bedarf)</span> leg hier Dateien ab; wo `act-load-settings` nach Einstellungen zum Laden sucht
+  - <span class="mark-hands-off">tmp/</span> <span class="sr-only">(nicht anfassen)</span> Wegwerfmaterial des Assistenten, bei Bedarf angelegt
+- <span class="mark-when-needed">.claude/</span> <span class="sr-only">(bei Bedarf)</span> Dateien für Claude Code, die das Template schreibt
+  - <span class="mark-when-needed">settings.json</span> <span class="sr-only">(bei Bedarf)</span> Hooks und Statuszeile des Templates, dazu deine eigenen Einträge
+  - <span class="mark-hands-off">skills/</span> <span class="sr-only">(nicht anfassen)</span> Kopien der Skills
+  - <span class="mark-when-needed">agents/</span> <span class="sr-only">(bei Bedarf)</span> die Worker-Rollen; Ergänzungen zu einer Template-Rolle kommen in den Text ihrer Datei
+- <span class="mark-hands-off">.agents/skills/</span> <span class="sr-only">(nicht anfassen)</span> Kopien der Skills für die anderen Tools
+- <span class="mark-when-needed">.github/agents/</span> <span class="sr-only">(bei Bedarf)</span> die Worker-Rollen für GitHub Copilot; gleiche Regel wie bei `.claude/agents/`
+- <span class="mark-hands-off">.github/hooks/act.json</span> <span class="sr-only">(nicht anfassen)</span> die Hooks des Templates für Copilot, nur mit `copilot` und ohne `claude-code`
 - docs/
-  - README.md 🟢 bearbeiten: Verzeichnis von allem unter `docs/`
+  - README.md Verzeichnis von allem unter `docs/`
   - ai/ Arbeitsbereich von dir und dem Assistenten
-    - config.md 🟠 bei Bedarf: Projektkonfiguration, oder mit `/act-config` ändern
-    - board.md 🔴 nicht anfassen: Überblick über das Offene, generiert, standardmäßig nicht committet
-    - README.md 🟠 bei Bedarf: Regeln für die Whiteboards, ein Starttext, der nie erneuert wird
-    - whiteboard-dein-name.md 🟢 bearbeiten: deine eigenen Ideen, Bugs, Notizen und Erinnerungen; nur du schreibst darin
-    - inbox/ 🟢 bearbeiten: alles, was auf eine Person wartet; beantworte es und lege eigene Einträge an
-      - Q12-choose-database.md eine Frage an dich; du antwortest in der Datei
-      - U7-add-api-key.md ein Todo, das nur du erledigen kannst
-      - report-20261206-1430-nightly-check.md ein Report eines Template-Tools; lies ihn
-    - work/ 🔴 nicht anfassen: hier schreibt der Assistent
-      - tasks/ offene Aufgaben
-      - backlog/ Ideen und Änderungswünsche, noch nicht gebaut
-      - ledger/ das Journal, eine Datei pro Schritt
-      - archive/ erledigte Einträge
-    - local/ 🟠 bei Bedarf: hier landen deine Änderungen am Template
-      - rules.md 🟠 bei Bedarf: welche Regeln gelten, dazu deine eigenen KI-Arbeitsregeln
-      - resources.md 🟠 bei Bedarf: deine eigene Leseliste
-  - project/ 🟢 bearbeiten: die Dokumentation deines Projekts
-    - README.md 🟢 bearbeiten: eine Zeile pro Datei
-    - coding_rules.md 🟠 bei Bedarf: welche Coding-Regelsätze eingeschaltet sind, dazu deine eigenen Coding-Regeln
-    - glossary.md 🟢 bearbeiten: die eigenen Begriffe deines Projekts
-- src/ 🟢 bearbeiten: dein Code
+    - <span class="mark-when-needed">config.md</span> <span class="sr-only">(bei Bedarf)</span> Projektkonfiguration, oder mit `/act-config` ändern
+    - <span class="mark-hands-off">board.md</span> <span class="sr-only">(nicht anfassen)</span> Überblick über das Offene, generiert, standardmäßig nicht committet
+    - README.md Regeln für die Whiteboards, ein Starttext, der nie erneuert wird
+    - <span class="mark-edit">whiteboard-dein-name.md</span> <span class="sr-only">(bearbeiten)</span> deine eigenen Ideen, Bugs, Notizen und Erinnerungen; nur du schreibst darin
+    - <span class="mark-edit">inbox/</span> <span class="sr-only">(bearbeiten)</span> alles, was auf eine Person wartet; beantworte es und lege eigene Einträge an
+      - <span class="mark-edit">Q12-choose-database.md</span> <span class="sr-only">(bearbeiten)</span> eine Frage an dich; du antwortest in der Datei
+      - <span class="mark-edit">U7-add-api-key.md</span> <span class="sr-only">(bearbeiten)</span> ein Todo, das nur du erledigen kannst
+      - <span class="mark-edit">report-20261206-1430-nightly-check.md</span> <span class="sr-only">(bearbeiten)</span> ein Report eines Template-Tools; lies ihn
+    - <span class="mark-hands-off">work/</span> <span class="sr-only">(nicht anfassen)</span> hier schreibt der Assistent
+      - <span class="mark-hands-off">tasks/</span> <span class="sr-only">(nicht anfassen)</span> offene Aufgaben
+      - <span class="mark-hands-off">backlog/</span> <span class="sr-only">(nicht anfassen)</span> Ideen und Änderungswünsche, noch nicht gebaut
+      - <span class="mark-hands-off">ledger/</span> <span class="sr-only">(nicht anfassen)</span> das Journal, eine Datei pro Schritt
+      - <span class="mark-hands-off">archive/</span> <span class="sr-only">(nicht anfassen)</span> erledigte Einträge
+    - <span class="mark-when-needed">local/</span> <span class="sr-only">(bei Bedarf)</span> hier landen deine Änderungen am Template
+      - <span class="mark-when-needed">rules.md</span> <span class="sr-only">(bei Bedarf)</span> welche Regeln gelten, dazu deine eigenen KI-Arbeitsregeln
+      - <span class="mark-when-needed">resources.md</span> <span class="sr-only">(bei Bedarf)</span> deine eigene Leseliste
+  - <span class="mark-edit">project/</span> <span class="sr-only">(bearbeiten)</span> die Dokumentation deines Projekts
+    - README.md eine Zeile pro Datei
+    - <span class="mark-when-needed">coding_rules.md</span> <span class="sr-only">(bei Bedarf)</span> welche Coding-Regelsätze eingeschaltet sind, dazu deine eigenen Coding-Regeln
+    - <span class="mark-edit">glossary.md</span> <span class="sr-only">(bearbeiten)</span> die eigenen Begriffe deines Projekts
+- <span class="mark-edit">src/</span> <span class="sr-only">(bearbeiten)</span> dein Code
 
 </FileTree>
 
@@ -81,7 +81,7 @@ Die meisten Tool-Dateien gibt es nur für die Tools, die du gewählt hast; `AGEN
 Eine Inbox-Datei heißt `Q<n>-<slug>.md` für eine Frage und `U<n>-<slug>.md` für ein Todo; ein Report heißt
 `report-<Datum>-<Uhrzeit>-<slug>.md`.
 
-## Was die Markierungen nicht sagen
+## Was die Farben nicht sagen
 
 | Ort | Ausnahme |
 | :--- | :--- |

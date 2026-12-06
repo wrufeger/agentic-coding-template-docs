@@ -1,0 +1,28 @@
+/* Colour marks for names in the project structure tree: the base colours in the dark theme, darker ones in the
+   light theme, so that both stay readable and orange still reads as orange. */
+.mark-edit {
+	color: var(--sl-color-green);
+	font-weight: 600;
+}
+
+.mark-when-needed {
+	color: var(--sl-color-orange);
+	font-weight: 600;
+}
+
+.mark-hands-off {
+	color: var(--sl-color-red);
+	font-weight: 600;
+}
+
+:root[data-theme='light'] .mark-edit {
+	color: var(--sl-color-green-high);
+}
+
+:root[data-theme='light'] .mark-when-needed {
+	color: hsl(28, 90%, 32%);
+}
+
+:root[data-theme='light'] .mark-hands-off {
+	color: var(--sl-color-red-high);
+}
