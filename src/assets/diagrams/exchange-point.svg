@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400" role="img" aria-labelledby="exp-t exp-d">
+  <title id="exp-t">Path of a question through the exchange point</title>
+  <desc id="exp-d">Six steps: the project session files a question in the inbox and reports it to the exchange point; you answer in the browser and tell the session; the session fetches the answer, writes it into the file and confirms; the exchange point drops the row.</desc>
+  <style>
+    .exp text { font-family: var(--sl-font, system-ui, sans-serif); fill: var(--sl-color-gray-2, #353841); }
+    .exp .h { font-size: 15px; font-weight: 700; fill: var(--sl-color-white, #17181c); }
+    .exp .s { font-size: 12px; }
+    .exp .ln { fill: none; stroke: var(--sl-color-gray-3, #545861); stroke-width: 2; }
+    .exp .back { fill: none; stroke: var(--sl-color-gray-3, #545861); stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .exp .life { fill: none; stroke: var(--sl-color-gray-5, #c0c2c7); stroke-width: 1.5; stroke-dasharray: 2 4; }
+    .exp .tip { fill: var(--sl-color-gray-3, #545861); }
+    .exp .you { fill: var(--sl-color-orange-low, #fbe5cc); stroke: var(--sl-color-orange, #c4600a); stroke-width: 2; }
+    .exp .asst { fill: var(--sl-color-accent-low, #d9e1ff); stroke: var(--sl-color-accent, #4d4dd6); stroke-width: 2; }
+    .exp .wrk { fill: var(--sl-color-green-low, #cdeed8); stroke: var(--sl-color-green, #1f7a42); stroke-width: 2; }
+  </style>
+  <defs>
+    <marker id="exp-ar" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path class="tip" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+  <g class="exp">
+    <path class="life" d="M90 62 V392"/><path class="life" d="M360 62 V392"/><path class="life" d="M630 62 V392"/>
+    <rect class="asst" x="0" y="10" width="180" height="48" rx="10"/><text class="h" x="90" y="40" text-anchor="middle">Project session</text>
+    <rect class="wrk" x="270" y="10" width="180" height="48" rx="10"/><text class="h" x="360" y="40" text-anchor="middle">Exchange point</text>
+    <rect class="you" x="540" y="10" width="180" height="48" rx="10"/><text class="h" x="630" y="40" text-anchor="middle">You (browser)</text>
+    <text class="s" x="100" y="86">1 files the question in the inbox</text>
+    <path class="ln" d="M90 124 H354" marker-end="url(#exp-ar)"/>
+    <text class="s" x="100" y="116">2 reports the entry</text>
+    <path class="ln" d="M630 164 H366" marker-end="url(#exp-ar)"/>
+    <text class="s" x="372" y="156">3 you answer, the answer waits</text>
+    <path class="ln" d="M630 214 H96" marker-end="url(#exp-ar)"/>
+    <text class="s" x="372" y="206">4 you tell the session (chat)</text>
+    <path class="ln" d="M90 258 H354" marker-end="url(#exp-ar)"/>
+    <text class="s" x="100" y="250">5 fetches the answer</text>
+    <path class="back" d="M360 282 H96" marker-end="url(#exp-ar)"/>
+    <text class="s" x="100" y="276">the answer comes back as text</text>
+    <text class="s" x="100" y="300">writes it into the file,</text>
+    <text class="s" x="100" y="316">sets it answered</text>
+    <path class="ln" d="M90 340 H354" marker-end="url(#exp-ar)"/>
+    <text class="s" x="100" y="332">confirms what it fetched</text>
+    <text class="s" x="372" y="364">6 drops the row</text>
+  </g>
+</svg>
