@@ -1,0 +1,106 @@
+---
+title: Work entries
+description: What you meet in docs/ai/ - inbox, tasks, backlog, journal, whiteboard, the board and the status line.
+sidebar:
+  order: 3
+---
+
+import Chat from '../../../components/Chat.astro';
+
+`docs/ai/` is the shared working memory of you and the assistant. Everything in it is a plain file, one file per entry, versioned with the project. Overviews such as the board are generated from these files and never maintained by hand.
+
+| You meet | What it is | Who writes it |
+| :--- | :--- | :--- |
+| [Inbox](#inbox) | everything waiting on a person | you and the assistant |
+| [Whiteboard](#whiteboard) | your own place for ideas and notes | you |
+| [Tasks, backlog, journal](#tasks-backlog-journal) | what the assistant keeps | the assistant |
+| [Board and status line](#board-and-status-line) | the current state at a glance | generated |
+
+## Inbox
+
+The inbox is the one place where something waits for you. Each entry is one file, and there are four kinds:
+
+| Kind | Id | What it is | What you do |
+| :--- | :--- | :--- | :--- |
+| Question | `Q12` | a decision or question for you | answer it |
+| Todo | `U3` | a step only a person can take | do it, then say so |
+| Report | none | a tool's read-only report, for example from `doctor` | read it |
+| Note | none | your own note; the assistant replies below it | read the reply |
+
+Each entry says whom it is for: everyone, or one person.
+
+### Answer a question
+
+A question has two to five options, the recommended one first as a). You can answer in two ways:
+
+- Write the answer in the chat, for example `Q12 a`. A question with several parts reads `Q12 1a 2b`.
+- Or write it in the file, below the line `**Answer:**` (German projects: `**Antwort:**`).
+
+A question without sensible options takes free text. The assistant books the answer, then archives the question.
+
+### Add an entry
+
+A chat message that begins with `todo:`, `note:` or `idea:` is filed at once, without a model turn: it costs no tokens and does not interrupt a running task:
+
+<Chat>todo: Rotate the staging password on Friday</Chat>
+
+- `todo:` and `note:` become inbox entries; the assistant sorts them next: it decides whom a todo is for, turns it into a backlog item, or replies below a note.
+- `idea:` becomes a new section on your whiteboard (below).
+
+The switch is `quick-capture` (on by default). Without it, or where the hook does not run, the assistant files the message itself.
+
+A note gets a reply in at most three lines, below your words. Your own words are never edited or deleted, only commented on underneath.
+
+## Tasks, backlog, journal
+
+The assistant keeps these. You read them, you rarely write them.
+
+- **Tasks** (`T7`): one file per open task with the goal and the check criteria. The board shows whether it is running or waiting.
+- **Backlog** (`B5`): an idea or change request that is not built yet. It becomes a task when work on it starts.
+- **Journal**: one file per step the assistant took, named by date and topic, with no id.
+
+The assistant writes an entry right after the step that produced it. A finished entry is never deleted. It is archived under `docs/ai/work/archive/`, and when the archive grows large or old, the session start notes that `act-compact` is due; the assistant then merges old entries word for word into one file per month:
+
+<Chat>Compact the archive</Chat>
+
+The full text of every entry also stays in git, and your own words stay untouched here as everywhere. See [Configuration](/agentic-coding-template-docs/concepts/configuration/) for the key `archive-compact`.
+
+## Whiteboard
+
+Every person has their own file `docs/ai/whiteboard-<identity>.md`, where `<identity>` is your short name. Write each entry as its own section `## <kind>: <title>`, so two people never edit the same file. The kind is `Idea:` (also the default), `Bug:`, `Note:`, `Reminder <YYYY-MM-DD>:` or `Reminder after <event>:`.
+
+The next session start notices what is new or changed, or a reminder that is due, and has it processed once you say you are done writing; an entry still being written is left alone.
+
+- The assistant answers below the entry, only where something needs you, in at most three lines and at most three blocks per entry.
+- A heading with "Draft" gets only a short first reaction. Remove the word and the entry is analysed completely.
+- A decision only you can make becomes an inbox question; so does a proposal for a rule, a setting or a checklist.
+- A note is never processed or moved. A reminder on a date is named from that day on until it is processed; one on an event is named at every session start, to check whether the event has come.
+- A processed entry moves, word for word, into the backlog item, task or concept it became.
+
+## Board and status line
+
+The **board** is a generated snapshot: branch, recent journal entries, what is waiting for you, open tasks, open decisions and the backlog. It also lists a template update that waits to be installed, and a `critical` [advisory](/agentic-coding-template-docs/getting-started/update/#advisories) for your version. It is rewritten at session start and after git commands that change the checked-out state.
+
+The `board` key says where it goes; the default is `docs/ai/board.md`, which git ignores. A second generated file, `.act-local/inbox-<identity>.md`, collects the full text of every open entry addressed to you.
+
+The **status line** of Claude Code shows one line under the chat with only what is new:
+
+```text
+act · new: 1 question, 2 todos, /act-update · ctx 220k/180k
+```
+
+- every open question for you, until it is answered;
+- an open todo, during its first 24 hours;
+- `/act-update`, while a template update waits to be installed;
+- the context size against the `context-hint` limit.
+
+Tasks, reports, notes and older todos stay on the board. A started task counts as waiting when it has stalled for `task-wait-hours` or an open todo or question names it. To turn the status line off, set your own `statusLine` command in `.claude/settings.json`. The template never replaces an entry it did not generate.
+
+## Related
+
+- [Technical details](/agentic-coding-template-docs/technical/files-and-formats/work-entries/): header fields, status flow, archive and compacting, throwaway material, solo and team mode.
+- `/act-commit`: closes out an accepted task, archives it and writes the journal.
+- `/act-compact`: merges the archive into monthly files.
+- [Configuration](/agentic-coding-template-docs/concepts/configuration/): `quick-capture`, `board`, `inbox-decisions`, `archive-compact`, `task-wait-hours`.
+- [Working as a team](/agentic-coding-template-docs/guides/team/): ids and entries with several people.
+- [Project structure](/agentic-coding-template-docs/getting-started/project-structure/): where `docs/ai/` sits in the project.

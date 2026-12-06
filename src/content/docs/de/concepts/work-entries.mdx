@@ -1,0 +1,107 @@
+---
+title: Inbox, Aufgaben und Journal
+description: Was dir in docs/ai/ begegnet - Inbox, Aufgaben, Backlog, Journal, Whiteboard, das Board und die Statuszeile.
+sidebar:
+  order: 3
+sourceHash: 304c3a4196bcee330b8de31085e55444f4b3a7217620a5e6997997601b855c73
+---
+
+import Chat from '../../../../components/Chat.astro';
+
+`docs/ai/` ist das gemeinsame Arbeitsgedächtnis von dir und dem Assistenten. Alles darin ist eine einfache Datei, eine Datei pro Eintrag, versioniert mit dem Projekt. Übersichten wie das Board werden aus diesen Dateien erzeugt und nie von Hand gepflegt.
+
+| Dir begegnet | Was es ist | Wer schreibt es |
+| :--- | :--- | :--- |
+| [Inbox](#inbox) | alles, was auf einen Menschen wartet | du und der Assistent |
+| [Whiteboard](#whiteboard) | dein eigener Platz für Ideen und Notizen | du |
+| [Aufgaben, Backlog, Journal](#aufgaben-backlog-journal) | was der Assistent führt | der Assistent |
+| [Board und Statuszeile](#board-und-statuszeile) | der aktuelle Stand auf einen Blick | erzeugt |
+
+## Inbox
+
+Die Inbox ist der eine Ort, an dem etwas auf dich wartet. Jeder Eintrag ist eine Datei, und es gibt vier Arten:
+
+| Art | Id | Was es ist | Was du tust |
+| :--- | :--- | :--- | :--- |
+| Frage | `Q12` | eine Entscheidung oder Frage an dich | beantworten |
+| Todo | `U3` | ein Schritt, den nur ein Mensch tun kann | erledigen, dann Bescheid sagen |
+| Report | keine | der lesende Bericht eines Werkzeugs, zum Beispiel von `doctor` | lesen |
+| Notiz | keine | deine eigene Notiz; der Assistent antwortet darunter | die Antwort lesen |
+
+Jeder Eintrag sagt, für wen er ist: für alle oder für eine Person.
+
+### Eine Frage beantworten
+
+Eine Frage hat zwei bis fünf Optionen, die empfohlene steht zuerst als a). Du kannst auf zwei Wegen antworten:
+
+- Schreib die Antwort in den Chat, zum Beispiel `Q12 a`. Eine Frage mit mehreren Teilen lautet `Q12 1a 2b`.
+- Oder schreib sie in die Datei, unter die Zeile `**Answer:**` (deutsche Projekte: `**Antwort:**`).
+
+Eine Frage ohne sinnvolle Optionen nimmt freien Text. Der Assistent verbucht die Antwort und archiviert dann die Frage.
+
+### Einen Eintrag hinzufügen
+
+Eine Chat-Nachricht, die mit `todo:`, `note:` oder `idea:` beginnt, wird sofort abgelegt, ohne Modellaufruf: Das kostet keine Tokens und unterbricht keine laufende Aufgabe:
+
+<Chat>todo: Am Freitag das Staging-Passwort wechseln</Chat>
+
+- `todo:` und `note:` werden Inbox-Einträge; der Assistent sortiert sie als Nächstes: Er entscheidet, für wen ein Todo ist, macht daraus einen Backlog-Eintrag oder antwortet unter einer Notiz.
+- `idea:` wird ein neuer Abschnitt auf deinem Whiteboard (unten).
+
+Der Schalter ist `quick-capture` (standardmäßig an). Ohne ihn, oder wo der Hook nicht läuft, legt der Assistent die Nachricht selbst ab.
+
+Eine Notiz bekommt eine Antwort in höchstens drei Zeilen, unter deinen Worten. Deine eigenen Worte werden nie geändert oder gelöscht, nur darunter kommentiert.
+
+## Aufgaben, Backlog, Journal
+
+Der Assistent führt diese Einträge. Du liest sie, schreibst sie aber selten.
+
+- **Aufgaben** (`T7`): eine Datei pro offener Aufgabe mit Ziel und Prüfkriterien. Das Board zeigt, ob sie läuft oder wartet.
+- **Backlog** (`B5`): eine Idee oder ein Änderungswunsch, der noch nicht gebaut ist. Er wird eine Aufgabe, sobald die Arbeit daran beginnt.
+- **Journal**: eine Datei pro Schritt des Assistenten, benannt nach Datum und Thema, ohne Id.
+
+Der Assistent schreibt einen Eintrag direkt nach dem Schritt, der ihn erzeugt hat. Ein erledigter Eintrag wird nie gelöscht. Er wird unter `docs/ai/work/archive/` archiviert, und wird das Archiv groß oder alt, meldet der Sitzungsstart, dass `act-compact` fällig ist; der Assistent fasst dann alte Einträge wortgetreu zu einer Datei pro Monat zusammen:
+
+<Chat>Fasse das Archiv zusammen</Chat>
+
+Der volle Text jedes Eintrags bleibt außerdem in Git, und deine eigenen Worte bleiben hier unberührt wie überall. Für den Schlüssel `archive-compact` siehe [Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/).
+
+## Whiteboard
+
+Jede Person hat ihre eigene Datei `docs/ai/whiteboard-<identity>.md`, wobei `<identity>` dein Kurzname ist. Schreib jeden Eintrag als eigenen Abschnitt `## <Art>: <Titel>`, damit zwei Personen nie dieselbe Datei bearbeiten. Die Art ist `Idea:` (auch der Standard), `Bug:`, `Note:`, `Reminder <YYYY-MM-DD>:` oder `Reminder after <Ereignis>:`.
+
+Der nächste Sitzungsstart bemerkt, was neu oder geändert ist oder ein fälliger Reminder, und lässt es bearbeiten, sobald du sagst, dass du fertig geschrieben hast; ein Eintrag, an dem du noch schreibst, bleibt unberührt.
+
+- Der Assistent antwortet unter dem Eintrag, nur wo etwas von dir gebraucht wird, in höchstens drei Zeilen und höchstens drei Blöcken pro Eintrag.
+- Eine Überschrift mit „Draft“ bekommt nur eine kurze erste Reaktion. Entfernst du das Wort, wird der Eintrag vollständig analysiert.
+- Eine Entscheidung, die nur du treffen kannst, wird eine Inbox-Frage; ebenso ein Vorschlag für eine Regel, eine Einstellung oder eine Checkliste.
+- Eine Note wird nie bearbeitet oder verschoben. Ein Reminder mit Datum wird ab diesem Tag genannt, bis er bearbeitet ist; einer mit Ereignis bei jedem Sitzungsstart, um zu prüfen, ob das Ereignis eingetreten ist.
+- Ein bearbeiteter Eintrag wandert wortgetreu in den Backlog-Eintrag, die Aufgabe oder das Konzept, das daraus wurde.
+
+## Board und Statuszeile
+
+Das **Board** ist eine erzeugte Momentaufnahme: Branch, jüngste Journal-Einträge, was auf dich wartet, offene Aufgaben, offene Entscheidungen und der Backlog. Es nennt auch ein Template-Update, das auf die Installation wartet, und eine `critical`-[Warnmeldung](/agentic-coding-template-docs/de/getting-started/update/#warnmeldungen) für deine Version. Es wird beim Sitzungsstart neu geschrieben und nach Git-Befehlen, die den ausgecheckten Stand ändern.
+
+Der Schlüssel `board` bestimmt, wohin es geht; Standard ist `docs/ai/board.md`, das Git ignoriert. Eine zweite erzeugte Datei, `.act-local/inbox-<identity>.md`, sammelt den vollen Text jedes offenen Eintrags an dich.
+
+Die **Statuszeile** von Claude Code zeigt unter dem Chat eine Zeile mit nur dem, was neu ist:
+
+```text
+act · new: 1 question, 2 todos, /act-update · ctx 220k/180k
+```
+
+- jede offene Frage an dich, bis sie beantwortet ist;
+- ein offenes Todo, in seinen ersten 24 Stunden;
+- `/act-update`, solange ein Template-Update auf die Installation wartet;
+- die Kontextgröße gegen das Limit `context-hint`.
+
+Aufgaben, Reports, Notizen und ältere Todos bleiben auf dem Board. Eine gestartete Aufgabe zählt als wartend, wenn sie länger als `task-wait-hours` ruht oder ein offenes Todo oder eine offene Frage sie nennt. Um die Statuszeile auszuschalten, setz einen eigenen `statusLine`-Befehl in `.claude/settings.json`. Das Template ersetzt nie einen Eintrag, den es nicht erzeugt hat.
+
+## Siehe auch
+
+- [Technik](/agentic-coding-template-docs/de/technical/files-and-formats/work-entries/): Kopffelder, Statusablauf, Archiv und Compacting, Wegwerfmaterial, Solo- und Team-Modus.
+- `/act-commit`: schließt eine angenommene Aufgabe ab, archiviert sie und schreibt das Journal.
+- `/act-compact`: fasst das Archiv zu Monatsdateien zusammen.
+- [Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/): `quick-capture`, `board`, `inbox-decisions`, `archive-compact`, `task-wait-hours`.
+- [Im Team arbeiten](/agentic-coding-template-docs/de/guides/team/): Ids und Einträge mit mehreren Personen.
+- [Projektstruktur](/agentic-coding-template-docs/de/getting-started/project-structure/): wo `docs/ai/` im Projekt liegt.
