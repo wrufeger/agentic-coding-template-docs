@@ -1575,6 +1575,16 @@ def is_template_repo_url(url: str, lock_source: str = "") -> bool:
     return re.split(r"[/:\\]", cleaned)[-1] == TEMPLATE_REPO_NAME
 
 
+def has_default_mark(path: Path) -> bool:
+    """True when line 1 of the file at `path` is the `act:default` mark (scaffold text not yet translated or taken
+    over by the project). A file that is missing or cannot be read has no mark."""
+    try:
+        with path.open(encoding="utf-8") as handle:
+            return bool(_DEFAULT_MARK_RE.match(handle.readline()))
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
 def scaffold_default_files(root: Path) -> list[str]:
     """Every file under docs/ whose first line is the `act:default` mark — scaffold text as the
     template ships it, not yet translated or taken over by the project. Sorted, root-relative.
@@ -1686,6 +1696,18 @@ def translate_note_parts(
             "eine kurze Erklärung höchstens einmal im Text darunter. Danach die `act:default`-Zeile "
             "(Zeile 1) aus der Datei entfernen. `docs/ai/local/rules.md` gehört nicht dazu: sie bleibt "
             "Englisch, die Vorlage hält sie aktuell.",
+        ),
+    ]
+    lines += [
+        "",
+        localized(
+            language,
+            "In `docs/ai/README.md` the starting text of a new whiteboard (the block under the whiteboard start mark, `act:whiteboard-start`) "
+            "is the one code block that is translated too, as it is the text every new whiteboard starts with. Leave its "
+            "mark line, the `{identity}` placeholder and the `---` line unchanged.",
+            "In `docs/ai/README.md` ist der Starttext eines neuen Whiteboards (der Block unter "
+            "der Startmarke `act:whiteboard-start`) der einzige Codeblock, der ebenfalls übersetzt wird, denn mit ihm beginnt "
+            "jedes neue Whiteboard. Die Markenzeile, der Platzhalter `{identity}` und die `---`-Zeile bleiben unverändert.",
         ),
     ]
     lines += [
@@ -2530,6 +2552,9 @@ TOOL_ALIASES: dict[str, str] = {
     "codex-cli": "codex",
     "copilot-cli": "copilot",
     "gemini-cli": "gemini",
+    # Grok Build (formerly Cursor): the tool key stays `cursor`, the new name is accepted as an alias.
+    "grok": "cursor",
+    "grok-build": "cursor",
 }
 
 

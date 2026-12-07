@@ -576,7 +576,10 @@ the old one), a `ref changed` (a switch of HEAD's branch, a branch added, moved 
 `outside every running worker's Write scope` (paths under `.act-local/` and paths that match the `Write scope:` of any
 running worker are left out). The orchestrator gets the same facts with the worker's id and, for a `new commit` in the
 project repository, the way back (`git reset --soft <old id>` after looking at what the commit holds); for a `ref
-changed` it gets the old targets and ids and no such command. The incident log gets identifiers only. The worker must
+changed` it gets the old targets and ids and no such command. The incident log gets identifiers only: a certain finding
+(no other writer in the call's window) one row naming its kinds and counts, a finding marked `author uncertain` no row
+of its own but one count row `uncertain findings`, which the day's incident report shows as one line with the number.
+The note to the worker and the orchestrator is the same either way. The worker must
 not undo a commit or ref change itself and names it in its result. Time: the git calls of one event, and the loops that
 read the changed paths, share 3 s and never more than the hook has left; a time-out, a git error or a call whose
 snapshot is missing is reported as `comparison not possible` with the reason, never passed silently.
@@ -690,6 +693,19 @@ program's own text and an ambiguous abbreviation (counts as unknown) are not han
 a lookup that runs past about 4 seconds gives the line `[act] commit-hashes incomplete (time limit <n> s) …`, no refusal.
 A crash of the check (an exception, not a hash that is unknown) refuses a `git commit` of the main session, by the
 dispatcher, naming the check, the exception class, `commit-hashes: off` and `.act/scripts/doctor.py`.
+
+## `act-doctor` notes on open entries (no rule of its own)
+
+Two notes of `doctor.py` read the "Open" section of an open task or backlog item: the section `## Open` (`## Offen` in
+a German file) in the part after the last `---` line; an id in the history above it is not looked at. Neither blocks.
+
+- `entry-waits-done` — the section names an entry id (`T`, `B`, `Q` or `U` and a number) that is archived (any file
+  under `docs/ai/work/archive/`, monthly files included) or has `status: done`. The entry waits for something that is
+  finished: check whether it can go on, or reword what it waits for.
+- `decision-no-question` — the header says `decision: open` (a task always; a backlog item only with `inbox-decisions:
+  immediate`, the default) and the section names no inbox question (`Q<n>`) that exists in `docs/ai/inbox/` with
+  `status: open`. A decision that waits for the human is asked in the inbox (`R-human-ask`): file the question and name
+  its id in the section, or clear the header once it is decided.
 
 ## Packages — check modules, the source switch and the scan (no rule of its own)
 
