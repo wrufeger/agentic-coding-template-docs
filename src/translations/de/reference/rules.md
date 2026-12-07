@@ -314,9 +314,9 @@ Regeln gelten für die **tatsächlich installierte** Version einer Sprache, eine
 Bibliothek. Vor einer versionsabhängigen Regel wird die Version aus den Projektdateien geprüft.
 
 ## R-code-checks-intact
-<!-- source: b60d65c976d5e0f6 -->
+<!-- source: cbcace77b37bd35a -->
 Den Code korrigieren, nicht die Prüfung
-summary: den Code korrigieren, nie eine Prüfung schwächen; ein roter Test nur mit Zustimmung geändert; kein Commit, solange rot; Zeitüberschreitungen einmal wiederholt; zwei gescheiterte Fixes eskalieren
+summary: den Code korrigieren, nie eine Prüfung schwächen; ein roter Test nur mit Zustimmung oder nach einer entschiedenen Verhaltensänderung geändert; kein Commit, solange rot; Zeitüberschreitungen einmal wiederholt; zwei gescheiterte Fixes eskalieren
 
 Ein fehlschlagender Test, Lint- oder Typ-Check wird im geprüften Code zum Bestehen gebracht, nie dadurch, dass
 die Prüfung geschwächt wird: kein gelöschter oder übersprungener Test (`skip`, `xfail`, `.only`, `@Disabled` …),
@@ -328,7 +328,10 @@ seinen Prüfungen führt, keine Wegwerf-Probe. Eine Prüfung, die selbst falsch 
 benannt und in einem eigenen Schritt geändert, nie innerhalb der Korrektur, die sie grün haben musste. Ist ein Test
 einmal rot gelaufen, wird er nur mit der Zustimmung des Menschen für diesen Fall geändert oder dort, wo ein Auftrag,
 der vor dem ersten roten Lauf geschrieben wurde, diese Änderung nannte; eine Änderung, die erst nach dem roten Lauf
-genannt wird, braucht die Zustimmung, und ein Worker ohne beides gibt die Änderung mit seinem Ergebnis zurück. Ein
+genannt wird, braucht die Zustimmung, und ein Worker ohne beides gibt die Änderung mit seinem Ergebnis zurück. Ausnahme: Ein Test, der nach einer vom
+Menschen entschiedenen Verhaltensänderung rot gelaufen ist (der Auftrag nennt die Entscheidung), wird ohne Rückfrage
+angepasst, genauso streng wie vorher; der Grund und die Änderung gehen ins Journal, und der `reviewer` prüft beides;
+im Zweifel eine Frage; Aufweichen bleibt verboten. Ein
 neuer Test, der noch nicht aus dem Grund fehlschlägt, für den er geschrieben wurde (ein Tippfehler, ein fehlender
 Import), ist noch in Arbeit. Solange ein Prüflauf dafür rot ist, wird nichts committet oder gepusht, auch nicht mit
 einem Fehler, der als bekannt oder als ohne Bezug zur Änderung bezeichnet wird. Ein Fehler ist nur in einem Test

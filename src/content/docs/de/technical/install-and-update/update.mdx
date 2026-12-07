@@ -3,7 +3,7 @@ title: Update
 description: Die Scripts, Schritte und Sonderfälle hinter act-update.
 sidebar:
   order: 3
-sourceHash: ff352e2dda55b83d48ced28cfb47c0710c9a0e8f6c8f3fbc7536d0789296dbeb
+sourceHash: 7acdf3f409f046804089ec3b884fdf62ac332e2056842646c61abe2b115c5b6c
 ---
 
 import { Steps } from '@astrojs/starlight/components';
@@ -211,6 +211,7 @@ Commits, die Inbox oder Archiv berührten, höchstens 3 Kandidatendateien, etwa 
      verschiebt sie nichts, und der Sitzungsstart sagt `docs/ai/rules.md is still at its old place`, bis du sie von
      Hand zusammengeführt und die alte gelöscht hast.
    - `011-packages-section` ergänzt den Abschnitt `## Packages` in einer `docs/ai/config.md`, der er fehlt.
+   - `016-recurring` legt `docs/ai/recurring.md` (wiederkehrende Aufgaben mit Fälligkeitsdaten) an, wo sie fehlt.
    - Für weitere Einstellungen des Gerüsts `.act/skeleton/config.md`, die `docs/ai/config.md` fehlen, gibt es keine
      Migration. Der Plan nennt sie in einer eigenen Zeile unter `[8/10]` (`config.md lacks scaffold settings: …`),
      gefunden über Schlüssel und Marke (`<!-- act:... -->`), nicht über Wörter der Überschrift. `act-update` lässt sie

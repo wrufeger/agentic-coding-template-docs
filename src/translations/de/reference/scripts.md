@@ -139,6 +139,10 @@ Der statische Scan eines Package-Ordners: was darin über Text hinaus auf das Pr
 <!-- source: a7e403eca110eda1 -->
 Holt ein Package, liest es und macht es aktiv oder inaktiv: prüft einen Package-Ordner oder eine Zip gegen das Template und gibt aus, was eine Installation…
 
+## table:recurring.py
+<!-- source: 2c69ba21086ca0d2 -->
+Wiederkehrende Aufgaben mit Fälligkeitsdatum. Das Projekt führt sie in einer versionierten Datei, docs/ai/recurring.md: einer Markdown-Tabelle mit der Aufgabe, ihrem…
+
 ## table:rules.py
 <!-- source: 5c387e9b86e110f4 -->
 Liest die *wirksamen* Regeln — die Regelsätze des Templates, nachdem die Kästchen, Ersetzungen und Ergänzungen des Projekts angewendet wurden. Ein…

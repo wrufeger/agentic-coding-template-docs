@@ -17,6 +17,7 @@ This page adds the mechanics behind [Work entries](/agentic-coding-template-docs
 | `docs/ai/work/ledger/` | the journal, one entry per step | the assistant |
 | `docs/ai/work/archive/` | finished entries the project keeps | the assistant |
 | `docs/ai/whiteboard-<identity>.md` | one whiteboard per person | you |
+| `docs/ai/recurring.md` | recurring tasks with interval and next due date (`act-doctor` 14 days, `act-audit-docs` 30 days) | `recurring.py`, the skills |
 
 Workers (sub-agents) never write to `docs/ai/`; only the main assistant does (see [Roles](/agentic-coding-template-docs/concepts/roles/)).
 

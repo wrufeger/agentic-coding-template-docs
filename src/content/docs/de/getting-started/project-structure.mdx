@@ -3,7 +3,7 @@ title: Projektstruktur
 description: Die Ordner und Dateien, die ein Projekt nach der Einrichtung hat, und welche davon du bearbeitest, liest oder in Ruhe lässt.
 sidebar:
   order: 3
-sourceHash: 397af8c19ce9518ede046d842f88e843813e968b607e54ac3f60f3182ced3ce5
+sourceHash: 0b3db50aa5a0b797ec8bcb29a969ac7b3e8befa614a613e939b0b0b58f059323
 ---
 
 import { Aside, FileTree } from '@astrojs/starlight/components';
@@ -51,6 +51,7 @@ Einträge ohne Farbe sind Ordner mit gemischtem Inhalt oder Dateien, die du selt
   - ai/ Arbeitsbereich von dir und dem Assistenten
     - <span class="mark-when-needed">config.md</span> <span class="sr-only">(bei Bedarf)</span> Projektkonfiguration, oder mit `/act-config` ändern
     - <span class="mark-hands-off">board.md</span> <span class="sr-only">(nicht anfassen)</span> Überblick über das Offene, generiert, standardmäßig nicht committet
+    - <span class="mark-when-needed">recurring.md</span> <span class="sr-only">(bei Bedarf)</span> wiederkehrende Aufgaben mit Intervall und nächstem Fälligkeitsdatum; verwaltet mit `recurring.py`
     - README.md Regeln für die Whiteboards, ein Starttext, der nie erneuert wird
     - <span class="mark-edit">whiteboard-dein-name.md</span> <span class="sr-only">(bearbeiten)</span> deine eigenen Ideen, Bugs, Notizen und Erinnerungen; nur du schreibst darin
     - <span class="mark-edit">inbox/</span> <span class="sr-only">(bearbeiten)</span> alles, was auf eine Person wartet; beantworte es und lege eigene Einträge an

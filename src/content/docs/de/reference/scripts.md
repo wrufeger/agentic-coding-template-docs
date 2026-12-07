@@ -9,8 +9,6 @@ sidebar:
 
 :::note
 Erzeugt aus dem Template-Stand [`56a0b9c`](https://github.com/wrufeger/agentic-coding-template/commit/56a0b9c7cf5578f57530fc2028d196ccee28b0a7).
-
-Einzelne Einträge dieser Seite sind noch nicht übersetzt oder veraltet; sie stehen auf Englisch da und sind mit _(noch nicht übersetzt)_ markiert.
 :::
 
 Eine Zeile je Script unter `.act/scripts/`; die Abschnitte je Script weiter unten sind jeweils die eigene `--help`-Ausgabe des Scripts, nicht von Hand abgetippt. Neu erzeugen mit `python .act/scripts/script_docs.py`, nachdem die Argumente eines Scripts geändert wurden — `--check` erkennt Abweichungen, und `doctor.py` meldet sie als Befund.
@@ -51,7 +49,7 @@ Eine Zeile je Script unter `.act/scripts/`; die Abschnitte je Script weiter unte
 | `package_load.py` | Laden der aktiven Packages (der Eintrag `packages` im Lock, Ordner unter .act-local/packages/): was ein Package mitbringt, wirkt in… | library |
 | [`package_scan.py`](#package_scanpy) | Der statische Scan eines Package-Ordners: was darin über Text hinaus auf das Projekt wirken kann. Er liest den Ordner nur - er importiert nie, führt nie aus oder… | direct (reads the folder only, runs nothing in it) |
 | [`packages.py`](#packagespy) | Holt ein Package, liest es und macht es aktiv oder inaktiv: prüft einen Package-Ordner oder eine Zip gegen das Template und gibt aus, was eine Installation… | direct (`plan`, `list`, `index`, `settings` without pairs and `add`/`remove` without `--yes` write nothing into the project; `settings <id> <key>=<value>` writes `docs/ai/config.md` only; `fetch` writes `.act-local/packages/<id>-<version>.zip` and `.zip.sig` only; `add --yes` also runs the package's `install.py`) |
-| [`recurring.py`](#recurringpy) | Recurring tasks with a due date. The project keeps them in one versioned file, docs/ai/recurring.md: a Markdown table with the task, its… | direct (reads and writes only `docs/ai/recurring.md`; session start names what is due, skills `act-doctor` and `act-audit-docs` end with `done`) |
+| [`recurring.py`](#recurringpy) | Wiederkehrende Aufgaben mit Fälligkeitsdatum. Das Projekt führt sie in einer versionierten Datei, docs/ai/recurring.md: einer Markdown-Tabelle mit der Aufgabe, ihrem… | direct (reads and writes only `docs/ai/recurring.md`; session start names what is due, skills `act-doctor` and `act-audit-docs` end with `done`) |
 | [`rules.py`](#rulespy) | Liest die *wirksamen* Regeln — die Regelsätze des Templates, nachdem die Kästchen, Ersetzungen und Ergänzungen des Projekts angewendet wurden. Ein… | direct |
 | [`script_docs.py`](#script_docspy) | Erzeugt .act/scripts/README.md — eine Referenz für jedes Script unter .act/scripts/, gebaut aus der eigenen `--help`-Ausgabe jedes Scripts plus einem… | direct |
 | [`security_deep.py`](#security_deeppy) | Sicherheitsprüfung „Art C“: ein tiefer, sprachübergreifender Scan mit Semgrep über die Dateien, die seit einem Ref (Standard: das neueste Tag) geändert wurden, oder das ganze… | direct (used by skill `act-release` with `security-check: full`) |
