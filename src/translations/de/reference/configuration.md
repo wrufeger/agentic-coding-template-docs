@@ -238,15 +238,19 @@ Frage nennt ihre ID (Berichte und Notizen zählen nicht). Ein fehlender oder feh
 `never` tut keines von beidem — der Skill selbst läuft in jedem Fall weiterhin auf ausdrückliche Anforderung.
 
 ## Docs audit
-<!-- source: 6ba9bfc48adc8f43 -->
+<!-- source: a608cbc87cb22f31 -->
 | Schlüssel | Wert |
 | :--- | :--- |
 | `docs-audit-due` | 30d/100c |
+| `docs-audit-exclude` | none |
 
 `<n>d/<n>c` \| `off`. Beim Sitzungsstart ein Hinweis (höchstens einmal am Tag), wenn der letzte vollständige
 `act-audit-docs`-Durchlauf (ein Journal-Eintrag mit dem Titel `act-audit-docs: ...`) älter als so viele Tage
 *oder* so viele Commits ist, oder nur einmalig, wenn es noch keinen gibt — nie eine Sperre, und nur, solange
 `docs/project/` existiert. Ein fehlender oder fehlerhafter Wert zählt als `30d/100c`.
+
+`docs-audit-exclude`: `none` oder eine Komma-Liste von Mustern relativ zum Projekt-Root (`*` innerhalb eines Namens,
+`**` für jede Tiefe), die `act-audit-docs` auslässt, etwa Ordner mit Ergebnisdaten oder erzeugte Dateien.
 
 ## Git hosting
 <!-- source: 0464af45ac916d67 -->

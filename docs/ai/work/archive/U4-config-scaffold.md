@@ -2,8 +2,9 @@
 id: U4
 kind: todo
 for: all
-status: open
+status: done
 created: 2026-12-07T07:47:48
+archived: 2026-12-07
 ---
 
 # Add missing settings to docs/ai/config.md
