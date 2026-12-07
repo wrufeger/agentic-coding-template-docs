@@ -50,7 +50,7 @@ This page adds the mechanics behind the checks of [How configuration works](/age
 - `worker-run-watch` (`warn` by default, `off` skips it; it never refuses) reports when a script, a program, Python or Node inline code (`-c`, `-e`) or a program from standard input that a worker started committed, moved a ref or wrote a file outside the `Write scope:` of every running worker.
 - The worker is told, and the orchestrator too, with the worker's id and, for a new commit, the way back ([`R-role-worker`](/agentic-coding-template-docs/reference/rules/#r-role-worker)).
 - The sibling check `worker-git-write` also refuses a worker's `git update-ref` and a writing `git symbolic-ref`, `git tag` or `git config`.
-- An uncertain finding is only counted in the incident log (one row with a number per day); a certain one is reported as above.
+- An uncertain finding is only counted in the incident log (one row with a number per day). It reaches the day's inbox report only when a certain finding opens that report or the report is already open; uncertain rows alone open none. A certain finding is reported as above.
 
 ## Places
 

@@ -3,7 +3,7 @@ title: Die Prüfungen im Detail
 description: Wie sich die Prüfungen verhalten, was die aufwendigeren einzeln tun, Ignore-Dateien und warum die Prüfungen keine Sandbox sind.
 sidebar:
   order: 1
-sourceHash: 0df038c060c5b211a0135f3de29a24e7f107ae7143503ed094b2ee5a1a35e4e9
+sourceHash: e0f98be6ff02e91d5b003c4275fb386255c0934ff465f5d1f6e0589567d6b68e
 ---
 
 Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/#prüfungen-block-warn-off): Zeitgrenzen, die aufwendigeren Prüfungen einzeln und was die Prüfungen nicht sind. Die ganze Tabelle der Prüfungen mit ihren Standards steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#checks).
@@ -50,7 +50,7 @@ Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die
 
 - `worker-run-watch` (standardmäßig `warn`, `off` überspringt sie; sie verweigert nie) meldet, wenn ein Skript, ein Programm, Python- oder Node-Inline-Code (`-c`, `-e`) oder ein Programm von der Standardeingabe, das ein Worker gestartet hat, committet, eine Ref bewegt oder eine Datei außerhalb des `Write scope:` jedes laufenden Workers geschrieben hat.
 - Der Worker wird informiert, ebenso der Orchestrator, mit der ID des Workers und bei einem neuen Commit mit dem Weg zurück ([`R-role-worker`](/agentic-coding-template-docs/de/reference/rules/#r-role-worker)).
-- Ein unsicherer Befund wird nur im Vorfallsprotokoll gezählt (eine Zeile mit einer Zahl je Tag); ein sicherer wird wie oben gemeldet.
+- Ein unsicherer Befund wird nur im Vorfallsprotokoll gezählt (eine Zeile mit einer Zahl je Tag). In den Inbox-Bericht des Tages kommt er nur, wenn ein sicherer Befund diesen Bericht öffnet oder der Bericht schon offen ist; unsichere Zeilen allein öffnen keinen. Ein sicherer Befund wird wie oben gemeldet.
 - Die Schwesterprüfung `worker-git-write` verweigert außerdem das `git update-ref` eines Workers und ein schreibendes `git symbolic-ref`, `git tag` oder `git config`.
 
 ## Orte
