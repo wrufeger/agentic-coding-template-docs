@@ -12,8 +12,9 @@
 // has no prev/next and is hard to find). Every dist/**/index.html counts, the German fallback pages under dist/de/
 // too (they use the German sidebar). Exempt, because they belong in no sidebar group:
 //   - the landing pages (dist/index.html, dist/de/index.html): reached through the site title, not the sidebar;
-//   - redirect stubs (a <meta http-equiv="refresh"> page, e.g. the start/walkthrough redirect in astro.config.mjs):
-//     the target page is the one that needs an entry;
+//   - the redirect stubs, exactly the source paths listed under `redirects` in astro.config.mjs (e.g.
+//     /start/walkthrough): the target page is the one that needs an entry; any other page with a
+//     <meta http-equiv="refresh"> still needs one;
 //   - dist/404.html (not an index.html, never enumerated) and the build folders _astro and pagefind (no pages).
 //
 // Prints one summary line, "check:sidebar: <n> anchors, <p> prev/next links, <m> dead, <k> missing"; exit 1 and the
@@ -114,6 +115,13 @@ function pages(dir, out = []) {
   }
   return out;
 }
+// the source paths of `redirects` in astro.config.mjs, without leading and trailing "/" ('' if none)
+const redirectSources = new Set();
+const config = fs.readFileSync(path.join(root, 'astro.config.mjs'), 'utf8');
+const redirectBlock = /redirects:\s*\{([\s\S]*?)\}/.exec(config);
+if (redirectBlock) {
+  for (const m of redirectBlock[1].matchAll(/['"]([^'"]+)['"]\s*:/g)) redirectSources.add(m[1].replace(/^\/+|\/+$/g, ''));
+}
 const linked = {};
 for (const { lang, page } of starts) {
   const html = fs.readFileSync(path.join(dist, page), 'utf8');
@@ -126,7 +134,7 @@ for (const file of pages(dist)) {
   const rel = path.relative(dist, path.dirname(file)).split(path.sep).join('/'); // '' = site root
   const lang = rel === 'de' || rel.startsWith('de/') ? 'de' : 'en';
   if (rel === '' || rel === 'de') continue; // landing pages
-  if (/<meta\s[^>]*http-equiv="refresh"/i.test(fs.readFileSync(file, 'utf8'))) continue; // redirect stub
+  if (redirectSources.has(rel)) continue; // redirect stub from astro.config.mjs
   if (!linked[lang].has(`${base}${rel}/`)) missing.push(`${lang}: ${rel}/ (no entry in the ${lang} sidebar)`);
 }
 console.log(

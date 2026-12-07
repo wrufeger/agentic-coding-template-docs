@@ -142,7 +142,9 @@ import Diagram from '../../../components/Diagram.astro';
 ## German pages
 
 - Translate from the new English in the same step: same structure, wording after `german-glossary.md`.
-- Then run `npm run stamp:translations`; `npm run check:translations` must report 0 stale, 0 missing.
+- Then stamp it: `npm run stamp:translations` stamps only pages that carry no stamp yet; a German page that had one
+  and was brought up to date needs `node scripts/check-translations.mjs --stamp <de-file>`. `npm run
+  check:translations` must report 0 stale, 0 missing.
 
 ## Before a commit
 
