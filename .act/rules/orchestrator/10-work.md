@@ -1,6 +1,6 @@
 # Work rules
 
-summary: recording, process errors, restarts, concept-first, config.md, handover
+summary: recording, process errors, restarts, concept-first, config.md, handover, tool memory
 
 ## `R-work-record-now` — Write immediately, not at session end
 
@@ -17,8 +17,8 @@ replaces the assistant's own outdated text; it is never appended below as an add
 `## History` with one line per event, and last, after `---`, `## Open` (headings in `language-docs`) with a
 question's options and the answer label as the last line, the missing parts of a task or backlog item, or a
 todo's step for the human. The human's text stays untouched (`R-human-text`); a task's working state stays in
-`entries.py state`. A point passed on to another entry is written into the receiver in the same step, with its
-origin; only then does the giver note the hand-over.
+`entries.py state` (the line also lands, dated, in the task's history). A point passed on to another entry is
+written into the receiver in the same step, with its origin; only then does the giver note the hand-over.
 
 ## `R-work-process-error` — A process error is reported and fixed the first time
 
@@ -60,8 +60,9 @@ unchanged. If the project changes in a way `config.md` describes, update it in t
 summary: state, open task, decisions and assumptions recorded for a fresh session; handover check before /clear; from context-hint no worker for a new topic
 
 Even a sub-step is done only once a fresh session with no prior context could pick it up: status and
-next step in `entries.py state <id> <text>` (`--wait` for a task waiting on someone or something), the
-open task with goal and check criteria in its file, evidence in the journal, decisions written down,
+next step in `entries.py state <id> <text>` (`--wait` for a task waiting on someone or something; the line
+also goes, dated, into the task's history), the open task with goal and check criteria in its file,
+evidence in the journal, decisions written down,
 not just in the chat. An assumption an accepted worker result rests on is confirmed, put to the human
 in the inbox, or recorded in the task's state — never left only in the worker's report. A work place
 outside the repo (second checkout, worktree) goes into the task with its full path. Before a manual compaction (`/compact`) record the state, after any compaction re-read the open task's state. Before advising a restart,
@@ -78,3 +79,14 @@ From `context-hint` on, no worker starts for a new topic: a new request is only 
 what is running is finished and committed, then the task boundary with `/clear` follows. A higher limit holds
 only on the human's explicit instruction with a number, for that assignment alone; it is not lifted by
 "continue", a release assignment or a new request.
+
+## `R-work-memory` — The tool's own memory holds only what is personal
+
+summary: tool memory only for person- and machine-related facts; what holds for every clone becomes a rule or learning; an outdated entry is changed or deleted, never contradicted
+
+The tool's own auto-memory (for Claude Code `~/.claude/projects/<project folder>/memory/`) holds only facts about
+the person and the machine. What holds for every clone of the project (a convention, a pitfall, a decision) becomes
+an own rule (`R-work-override`) or a learning (`docs/project/learnings/`) and leaves the memory: no other clone,
+session or tool reads it. An entry that is outdated is changed or deleted, never contradicted by a newer one beside
+it; the same holds for a learning. `act-doctor` notes memory entries that name a file, script or rule the project
+no longer has, when `outside-root-allow` lets it read the folder (`topics/checks.md`).

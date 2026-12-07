@@ -39,10 +39,10 @@
   },
   "template": {
     "version": "2.8.0",
-    "commit": "83513a35704f5ef4ce7b6424a3e98d095f0f5c1e",
+    "commit": "54a544e407c27e9e4c3b89cd436dfa74ba574165",
     "source": "D:/dev/rufeger/agentic-coding-template",
     "ref": "main",
-    "manifest_sha256": "9f35e9489a08eddd7594a6d726ab20ee700ea1fe6e9c39d45963d5dea725b0bf",
+    "manifest_sha256": "41ee47227efa7ff415ff4de83c45c392348cb1438803354561a9ea41207ed2e7",
     "source_fingerprint": ""
   },
   "copies": {
@@ -60,11 +60,11 @@
     },
     ".claude/skills/act-bug/SKILL.md": {
       "source": ".act/skills/act-bug/SKILL.md",
-      "sha256": "21f0c85400ce4503240d131ec4fb6dc4465bde9f0b29a66a72256e54a1617637"
+      "sha256": "d8db10751708f34e2b6660b6e7684fd568ba43868a992e47a5cc99270e222b5d"
     },
     ".claude/skills/act-commit/SKILL.md": {
       "source": ".act/skills/act-commit/SKILL.md",
-      "sha256": "41ae5731ffeba74ad3071708242fbd00fa8234924fc57e23ba07ef35f5d963fb"
+      "sha256": "9fc60a68d11b6663158f93c21a387f1badec41d3b324255a720e1fbfd03f815d"
     },
     ".claude/skills/act-deps/SKILL.md": {
       "source": ".act/skills/act-deps/SKILL.md",
@@ -120,7 +120,7 @@
     },
     ".claude/skills/act-prepare/SKILL.md": {
       "source": ".act/skills/act-prepare/SKILL.md",
-      "sha256": "0f93d1c5a2aec81d092049e95ae4d00ce175002d5df27058bc86b1c56c72a166"
+      "sha256": "c1a7273de3bbe79bd4ece46b7dd211d5895a0f12fe0a94e25fdc11f0e1fa250d"
     },
     ".claude/skills/act-refactor/SKILL.md": {
       "source": ".act/skills/act-refactor/SKILL.md",
@@ -152,7 +152,7 @@
     },
     ".claude/skills/act-handover/SKILL.md": {
       "source": ".act/skills/act-handover/SKILL.md",
-      "sha256": "929195a23a7444683c8e4141cb77a7f3bb51404a1e07dccdb678f3ee1d2a7625"
+      "sha256": "52a9c6195424743d8bf6157e3fa9f1d26ca255ac0cbda86c88f3882dbdec3149"
     },
     ".claude/skills/act-integrations/references/catalog.md": {
       "source": ".act/skills/act-integrations/references/catalog.md",
@@ -232,7 +232,7 @@
     },
     ".claude/skills/act-packages/SKILL.md": {
       "source": ".act/skills/act-packages/SKILL.md",
-      "sha256": "e1182a82ed9cf5fdf80769685c7cee2843b9633aeab96de4a1d93b6e6a097469"
+      "sha256": "ee300213316157172b572ecb8304cc3c712578fddb82f7fdb7d39da7f8e8462b"
     }
   },
   "removed_by_user": [],
@@ -310,7 +310,8 @@
       "R-work-session-start",
       "R-work-idea-first",
       "R-work-config",
-      "R-work-handover"
+      "R-work-handover",
+      "R-work-memory"
     ],
     ".act/rules/orchestrator/20-human.md": [
       "R-human-inbox-first",
@@ -338,7 +339,7 @@
   "generated": {
     "AGENTS.md": "01accc97efd3a7840e7a55ba3381dc4e64772a7ebba8a740b155de57ebc7b400",
     "CLAUDE.md": "d465fefedc310e9d3a72e68c656ba61a2120a7362ee367948c11835154c7ef56",
-    "docs/ai/local/rules.md": "2dd570281b2c3b85bece62a88ff41ab5caf40260d3e0ae5fd31a5633028a6d4a",
+    "docs/ai/local/rules.md": "9a2ca73bf6a68a9efcfbe8a742340dfe1395045bcd1d35b7fbf723678557aaf8",
     "docs/project/coding_rules.md": "db256cc0165091c9a4a1ca71b0603c2db4c3b4d23f15d255af9c285390c8479f"
   }
 }
