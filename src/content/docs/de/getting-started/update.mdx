@@ -3,7 +3,7 @@ title: Update
 description: Einen neueren Stand des Templates mit act-update in ein Projekt holen.
 sidebar:
   order: 4
-sourceHash: 8e41deae67ccf5cbcf33d630081f3cdaf4ec02fb42045d66f0ec7492d8af3f4b
+sourceHash: db88e0886bd1042615c4559ca6c44cb165af7a539549af1b2ca01e531f842a11
 ---
 
 import Chat from '../../../../components/Chat.astro';
@@ -43,6 +43,9 @@ Nimm `release`, außer du willst der Entwicklung des Templates folgen.
   Assistent eine Inbox-Frage an; nichts wird gelöscht.
 - **Packages.** Für jedes installierte Package mit neuerer Version zeigt der Assistent den Plan und fragt noch einmal,
   bevor er etwas ändert.
+- **Neue Einstellungen.** Hat das neue Template Einstellungen, die deiner `docs/ai/config.md` fehlen, nennt der Plan
+  sie. Der Assistent trägt sie mit ihren Standardwerten in deiner Doku-Sprache ein, zeigt dir den Diff und committet ihn
+  für sich.
 - **Bricht das Update ab,** nennt die Meldung die Ursache und den Ausweg. Behebe sie und bitte erneut darum. Die
   [Technik-Seite zum Update](/agentic-coding-template-docs/de/technical/install-and-update/update/#bevor-du-anfängst) listet die Ursachen eines Abbruchs
   und die Sonderfälle.
