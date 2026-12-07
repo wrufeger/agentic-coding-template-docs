@@ -156,7 +156,9 @@ The status line shows one line with only what is new, for example `act · new: 1
 - a `critical` advisory for the installed version first, right after `act`, as `⚠ A<n>`;
 - tasks, reports, notes and older todos stay on the board.
 
-A started task counts as waiting, and the board marks it "(waiting)", when its last state line was written with `entries.py state <id> --wait`, is older than `task-wait-hours`, or an open todo or question names it. The current working state itself lives in the gitignored `.act-local/state/`, not in the task file. The keys are in the [configuration reference](/agentic-coding-template-docs/reference/configuration/#status-line).
+A started task counts as waiting, and the board marks it "(waiting)", when its last state line was written with `entries.py state <id> --wait`, is older than `task-wait-hours`, or an open todo or question names it. The keys are in the [configuration reference](/agentic-coding-template-docs/reference/configuration/#status-line).
+
+The current working state itself lives in the gitignored `.act-local/state/`, not in the task file; `entries.py state` also appends the line, dated, to the task's `## History` (`## Verlauf`), creating the section when it is missing.
 
 ## Throwaway material
 

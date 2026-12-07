@@ -3,7 +3,7 @@ title: Die Prüfungen im Detail
 description: Wie sich die Prüfungen verhalten, was die aufwendigeren einzeln tun, Ignore-Dateien und warum die Prüfungen keine Sandbox sind.
 sidebar:
   order: 1
-sourceHash: aaac1dd354e445bb50a7a46a7063bbe21dcf2f9abc169a119f06a2b8a2a4f979
+sourceHash: 0df038c060c5b211a0135f3de29a24e7f107ae7143503ed094b2ee5a1a35e4e9
 ---
 
 Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/#prüfungen-block-warn-off): Zeitgrenzen, die aufwendigeren Prüfungen einzeln und was die Prüfungen nicht sind. Die ganze Tabelle der Prüfungen mit ihren Standards steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#checks).
@@ -102,6 +102,10 @@ Diese laufen in `act-doctor` und verweigern nie; der zweite Teil von `own-rules-
   - Der Doctor nennt einen lokalen Skill, der einen gleichnamigen Template-Skill überschreibt, bis du ihn mit `python .act/scripts/doctor.py --accept skill:<name>` behältst. Ein behaltener erscheint als veraltet, wenn sich der Template-Skill ändert.
   - Nach einem Update hält `act-update` die neuen und geänderten Regeln und Skills gegen deine eigenen Regeln, Overrides und Skills in einer Inbox-Frage: verwerfen, behalten oder anpassen. Nichts wird gelöscht.
 - **`entry-waits-done`** und **`decision-no-question`** sind Vermerke des Doctors zu Arbeitseinträgen: eine offene Aufgabe oder ein Backlog-Eintrag, dessen Abschnitt `## Open` einen erledigten Eintrag nennt, und ein Kopf `decision: open` ohne genannte offene Frage.
+- **Sperren im Auto-Modus:** Mit `--inbox` fragt der Doctor außerdem, wenn der Auto-Modus Aufrufe 3-mal innerhalb von 7 Tagen sperrt (gezählt je Tag, Rolle und Werkzeugname, nur Zahlen). Die Optionen sind, den Aufruf zu erlauben, den Ablauf zu ändern oder nichts zu tun; er fragt höchstens einmal in 7 Tagen.
+- **`memory-dead-ref`** und **`memory-size`** sind Vermerke zum eigenen Gedächtnis des Werkzeugs (`~/.claude/projects/<project folder>/memory/`) nach [`R-work-memory`](/agentic-coding-template-docs/de/reference/rules/#r-work-memory): Dieses Gedächtnis hält nur Fakten über dich und deinen Rechner, und was für jeden Klon gilt, wird zur eigenen Regel oder zu einem Learning.
+  - `memory-dead-ref` nennt einen Eintrag, der eine Datei, ein Script oder eine Regel anführt, die das Projekt nicht mehr hat; `memory-size` nennt ein Gedächtnis mit mehr als 50 Einträgen.
+  - Der Doctor liest den Ordner nur, wenn `outside-root-allow` `~/.claude/projects` abdeckt, überspringt ihn sonst ohne ein Wort und schreibt dort nie.
 
 ## Ignore-Dateien und was die Prüfungen nicht sind
 

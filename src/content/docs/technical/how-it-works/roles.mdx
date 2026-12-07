@@ -177,6 +177,7 @@ After accepting, reworking, or escalating a result, the orchestrator records the
 - Only outcomes without a reason or with `worker` count toward the window below, since `assignment`, `edge-case` and `decision` are the orchestrator's own.
 - `doctor.py --inbox` looks at the last 30 outcomes of a role at a tier. Once 30 are recorded and at least 60 % were reworked or escalated, it files a proposal for a higher tier as a short inbox question (recommended first: look at the cases first), with the numbers in an inbox report of its own.
 - A filed proposal does not return, even the same day, until 30 more outcomes, and you decide (details: [Tiers and reasoning](/agentic-coding-template-docs/concepts/reasoning/#caps)).
+- Separately, `doctor.py --inbox` asks when a role gets the same rework reason 3 times within 7 days: turn it into a check, make it a rule, or do nothing. Only the reasons `edge-case`, `assignment` and `decision` count here, not `worker` (that one feeds the tier window above). It counts silently and asks at most once in 7 days.
 
 ## Usage measurements
 

@@ -3,7 +3,7 @@ title: Pakete nutzen
 description: Packages aus dem allgemeinen Package-Repository finden, installieren, aktualisieren und entfernen, oder ein eigenes oder fremdes Package hinzufügen.
 sidebar:
   order: 8
-sourceHash: ca5df164816b562b6b741e7a396bf2559a8966fea2b529941f9374e506c943e9
+sourceHash: e27203633f13ad85c925ff84f6309db03255ce02122d06b8e4a19813f4a76844
 ---
 
 import { Steps } from '@astrojs/starlight/components';
@@ -21,7 +21,9 @@ Die Package-Schicht (der Skill `/act-packages`) gehört ab v2.7.0 zum Template; 
 
 <Chat>/act-packages</Chat>
 
-Der Assistent zeigt eine Tabelle aller verfügbaren Packages: ID, neueste Version, ihr Stand, eine Zeile zum Inhalt und die Tools. Der Stand ist einer von nicht installiert, aktiv (mit der Version), neuer als das aktive oder ruhend (heruntergeladen, nicht installiert).
+Der Assistent zeigt zuerst eine Tabelle der installierten und der verfügbaren Packages: installierte Version und Tag, neueste Version, ob ein Update wartet, und die Herkunft.
+
+Danach listet er alle verfügbaren Packages: ID, neueste Version, ihr Stand, eine Zeile zum Inhalt und die Tools. Der Stand ist einer von nicht installiert, aktiv (mit der Version), neuer als das aktive oder ruhend (heruntergeladen, nicht installiert).
 
 Die Liste beschränkt sich auf Packages, die zu Stack und Tools deines Projekts passen; der Assistent sagt, wie viele andere es gibt, und verbirgt nie ein installiertes.
 
@@ -29,11 +31,11 @@ Die [Package-Übersicht](/agentic-coding-template-docs/de/packages/) auf dieser 
 
 ### Installieren
 
-<Chat>/act-packages add teach</Chat>
+<Chat>/act-packages install teach</Chat>
 
 <Steps>
 
-1. **Holen.** Der Assistent lädt das Package-Zip und seine Signatur nach `.act-local/packages/` und nennt dir die Herkunft. Noch wird nichts entpackt oder aktiviert.
+1. **Holen.** Der Assistent lädt das Package-Zip und seine Signatur nach `.act-local/packages/` und nennt dir die Herkunft. Ein Ordner oder Zip, den du selbst in `.act-local/packages/` gelegt hast, wird statt des Downloads genommen, und der Assistent sagt es. Noch wird nichts entpackt oder aktiviert.
 2. **Plan und Diff.** Der Assistent zeigt, was das Package hinzufügt, ersetzt oder erweitert, welche Config-Zeilen es setzt, ob es Code enthält und welche Projektdateien sich ändern, mit einem Diff jeder davon (auf die ersten Zeilen gekürzt). Noch wird nichts geschrieben.
 3. **Dein Ja.** Der Assistent fragt „Install `<id> <version>` as shown?“ und wartet. Das Ja gehört dir, im Chat zu genau diesem Plan gegeben; ein Plan wird nie in einem Schritt gezeigt und ausgeführt. Ändert sich das Package nach dem Plan, siehst du einen neuen Plan und antwortest erneut.
 4. **Installation.** Das Package wird entpackt, in `.act-lock.json` verzeichnet und geladen. Geht unterwegs etwas schief, wird alles zurückgesetzt. Regeln, Skills und Rollen werden ab der nächsten Sitzung vollständig gelesen.
@@ -52,11 +54,13 @@ Beispiel: Das Package `teach` fragt nach `teach-lessons` (`local` oder `docs`). 
 
 ### Aktualisieren
 
-Nach `act-update` zeigt der Assistent beim Standard `packages-update: ask` den Diff jedes installierten Packages, dessen Quelle eine neuere Version hat, und fragt nach. Du kannst es selbst starten:
+Nach `act-update` zeigt der Assistent beim Standard `packages-update: ask` einen Plan und Diff für alle installierten Packages, deren Quelle eine neuere Version hat, und fragt einmal nach. Du kannst es selbst starten:
 
-<Chat>/act-packages update teach</Chat>
+<Chat>/act-packages update</Chat>
 
-Es holt das Package und zeigt bei einer höheren Version den Plan als `update <old> → <new>`, einschließlich der Einheiten, die die neue Version weglässt, und wartet auf dein Ja. Mit `packages-update: off` werden Packages in Ruhe gelassen.
+Jedes Package im Plan steht als `update <old> → <new>`, mit den Einheiten, die die neue Version weglässt. Dein eines Ja gilt für die ganze Menge; die Packages werden dann nacheinander installiert.
+
+Schlägt eines fehl, wird es zurückgesetzt, und der Lauf hört auf mit einem Vermerk, was installiert wurde und was nicht. Mit `packages-update: off` werden Packages in Ruhe gelassen. Um ein einzelnes Package zu aktualisieren, sag `/act-packages install <id>`.
 
 ### Entfernen
 
@@ -114,8 +118,9 @@ Prüfe den Plan sorgfältig, bevor du Ja sagst, bei einem Package von anderswo e
 ## Siehe auch
 
 - `/act-packages`: alle verfügbaren Packages mit ihrem Stand auflisten.
-- `/act-packages add <id>` oder `/act-packages add <path>`: ein Package holen oder übernehmen, den Plan sehen und nach deinem Ja installieren.
-- `/act-packages update <id>` und `/act-packages remove <id>`: eines aktualisieren oder entfernen.
+- `/act-packages install <id>`: ein Package holen, den Plan sehen und nach deinem Ja installieren. `/act-packages add <path>` tut dasselbe für ein Zip oder einen Ordner, den du nennst.
+- `/act-packages update`: jedes Package mit einer neueren Version aktualisieren, mit einem Plan und einem Ja.
+- `/act-packages remove <id>`: eines entfernen.
 - [Package-Übersicht](/agentic-coding-template-docs/de/packages/): die Packages des neuesten Releases.
 - [Package-Format](/agentic-coding-template-docs/de/reference/package-format/): das vollständige Format eines Packages.
 - [Technik](/agentic-coding-template-docs/de/technical/packages/building/): die Konsolenaufrufe, ein Package bauen, einreichen.

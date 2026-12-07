@@ -418,12 +418,12 @@ Abfragen, `test-writer` schreibt Tests (sonst `builder`), `debugger` findet Ursa
 `act-bug`), `optimizer` poliert frischen Code, `expert-solver` übernimmt nur Eskalationen.
 
 ## rules/orchestrator/10-work.md
-<!-- source: b66b8cc04c76df83 -->
+<!-- source: 127293c5f4dd1de2 -->
 Arbeitsregeln
-summary: festhalten, Prozessfehler, Neustarts, erst das Konzept, config.md, Übergabe
+summary: festhalten, Prozessfehler, Neustarts, erst das Konzept, config.md, Übergabe, Gedächtnis des Werkzeugs
 
 ## R-work-record-now
-<!-- source: 85d00e996f3923ca -->
+<!-- source: 7b82c690d45c2bf4 -->
 Sofort schreiben, nicht erst am Sitzungsende
 summary: Journal, Aufgabenstatus und Inbox-Einträge direkt nach jedem Schritt aktualisieren, berührte offene Einträge im selben Schritt; Ergänzungen in ihren Abschnitt eingearbeitet, der offene Teil zuletzt; eine Übergabe zuerst beim Empfänger geschrieben
 
@@ -438,9 +438,9 @@ den sie ändert, und ersetzt den veralteten eigenen Text des Assistenten; sie wi
 angehängt. Reihenfolge: die Information, `## History` mit einer Zeile je Ereignis und zuletzt, nach `---`, `## Open`
 (Überschriften in `language-docs`) mit den Optionen einer Frage und dem Antwort-Label als letzter Zeile, den
 fehlenden Teilen einer Aufgabe oder eines Backlog-Eintrags oder dem Schritt eines Todos für den Menschen. Der Text des
-Menschen bleibt unberührt (`R-human-text`); der Arbeitsstand einer Aufgabe bleibt in `entries.py state`. Ein Punkt,
-der an einen anderen Eintrag weitergegeben wird, wird im selben Schritt mit seiner Herkunft beim Empfänger
-geschrieben; erst dann vermerkt der Abgebende die Übergabe.
+Menschen bleibt unberührt (`R-human-text`); der Arbeitsstand einer Aufgabe bleibt in `entries.py state` (die Zeile
+landet auch, mit Datum, in der History der Aufgabe). Ein Punkt, der an einen anderen Eintrag weitergegeben wird, wird
+im selben Schritt mit seiner Herkunft beim Empfänger geschrieben; erst dann vermerkt der Abgebende die Übergabe.
 
 ## R-work-process-error
 <!-- source: 81cba647dbae03e3 -->
@@ -484,14 +484,14 @@ unverändert. Ändert sich das Projekt in einer Weise, die `config.md` beschreib
 aktualisiert.
 
 ## R-work-handover
-<!-- source: f44bd30c10bdccd5 -->
+<!-- source: 01be08dffd67794e -->
 Jeder Schritt endet übergabebereit
 summary: Stand, offene Aufgabe, Entscheidungen und Annahmen für eine frische Sitzung festgehalten; vor /clear die Übergabe geprüft; ab context-hint kein Worker für ein neues Thema
 
 Auch ein Teilschritt ist erst erledigt, wenn eine frische Sitzung ohne Vorwissen daran anknüpfen könnte: Stand
 und nächster Schritt in `entries.py state <id> <text>` (`--wait` für eine Aufgabe, die auf jemanden oder etwas
-wartet), die offene Aufgabe mit Ziel und Prüfkriterien in ihrer Datei, der Beleg im Journal, Entscheidungen
-aufgeschrieben, nicht nur im Chat. Eine Annahme, auf der das Ergebnis eines akzeptierten Workers beruht, wird
+wartet; die Zeile geht auch, mit Datum, in die History der Aufgabe), die offene Aufgabe mit Ziel und Prüfkriterien in
+ihrer Datei, der Beleg im Journal, Entscheidungen aufgeschrieben, nicht nur im Chat. Eine Annahme, auf der das Ergebnis eines akzeptierten Workers beruht, wird
 bestätigt, dem Menschen in der Inbox vorgelegt oder im Stand der Aufgabe festgehalten — nie nur im Bericht des
 Workers belassen. Ein Arbeitsplatz außerhalb des Repos (zweiter Checkout, Worktree) kommt mit vollem Pfad in die
 Aufgabe. Vor einer manuellen Verdichtung (`/compact`) wird der Stand festgehalten, nach jeder Verdichtung der
@@ -509,6 +509,19 @@ Ab `context-hint` startet kein Worker mehr für ein neues Thema: Eine neue Anfra
 Inbox), was läuft, wird fertig und committet, dann folgt die Aufgabengrenze mit `/clear`. Ein höheres Limit gilt nur
 auf ausdrückliche Anweisung des Menschen mit einer Zahl, allein für diesen Auftrag; „weiter“, ein Release-Auftrag
 oder eine neue Anfrage heben es nicht an.
+
+## R-work-memory
+<!-- source: f08f9f4b26a2a69f -->
+Das eigene Gedächtnis des Werkzeugs hält nur Persönliches
+summary: Gedächtnis des Werkzeugs nur für Fakten zu Person und Rechner; was für jeden Klon gilt, wird Regel oder Learning; ein veralteter Eintrag wird geändert oder gelöscht, nie widersprochen
+
+Das eigene automatische Gedächtnis des Werkzeugs (bei Claude Code `~/.claude/projects/<project folder>/memory/`) hält
+nur Fakten über die Person und den Rechner. Was für jeden Klon des Projekts gilt (eine Konvention, eine Falle, eine
+Entscheidung), wird eine eigene Regel (`R-work-override`) oder ein Learning (`docs/project/learnings/`) und verlässt das
+Gedächtnis: kein anderer Klon, keine andere Sitzung und kein anderes Werkzeug liest es. Ein veralteter Eintrag wird
+geändert oder gelöscht, nie durch einen neueren daneben widersprochen; dasselbe gilt für ein Learning. `act-doctor`
+nennt Einträge im Gedächtnis, die eine Datei, ein Script oder eine Regel nennen, die das Projekt nicht mehr hat, wenn
+`outside-root-allow` ihm das Lesen des Ordners erlaubt (`topics/checks.md`).
 
 ## rules/orchestrator/20-human.md
 <!-- source: 60666aafbf02b51a -->

@@ -3,7 +3,7 @@ title: Update
 description: Die Scripts, Schritte und Sonderfälle hinter act-update.
 sidebar:
   order: 3
-sourceHash: 7acdf3f409f046804089ec3b884fdf62ac332e2056842646c61abe2b115c5b6c
+sourceHash: 492c6f4b3758816b02857d61261d067d9ec167e8a1daf8e42ac5ad19a1b7b4ec
 ---
 
 import { Steps } from '@astrojs/starlight/components';
@@ -216,7 +216,11 @@ Commits, die Inbox oder Archiv berührten, höchstens 3 Kandidatendateien, etwa 
      Migration. Der Plan nennt sie in einer eigenen Zeile unter `[8/10]` (`config.md lacks scaffold settings: …`),
      gefunden über Schlüssel und Marke (`<!-- act:... -->`), nicht über Wörter der Überschrift. `act-update` lässt sie
      dann vom Assistenten in `language-docs` eintragen, mit ihren Standardwerten, als eigenen Commit.
-   - Die Abschnitte Packages und Archive des Gerüsts tragen die Marken `<!-- act:section-packages -->` und `<!-- act:section-archive -->`; eine übersetzte Überschrift wird über ihre Marke gefunden.
+   - Die Abschnitte Packages und Archive des Gerüsts tragen die Marken `<!-- act:section-packages -->` und
+     `<!-- act:section-archive -->`; eine übersetzte Überschrift wird über ihre Marke gefunden.
+   - Ein Gerüst-Dokument, dessen Projektkopie die Marke `act:default` noch trägt und der installierten Template-Datei
+     gleicht, wird durch die neue Fassung ersetzt, und `--plan` nennt es unter `[8/10]`. Nicht beim ersten Update
+     von einer Template-Version ohne diese Funktion: das ersetzt nichts und legt nur die Todos an.
 
 9. **Brücken und Doctor.**
    - Unbearbeitete erzeugte Brücken (`CLAUDE.md`, `AGENTS.md`, `docs/ai/local/rules.md`) werden aufgefrischt. Steht
@@ -230,7 +234,9 @@ Commits, die Inbox oder Archiv berührten, höchstens 3 Kandidatendateien, etwa 
        `python .act/scripts/doctor.py --accept skill:<name>` behältst oder löschst (`own-rules-review`).
      - Einstellungen des Gerüsts `config.md`, die `docs/ai/config.md` fehlen (`config-scaffold`): ein Todo je Stand des
        Gerüsts listet sie mit ihren Standardwerten.
-     - ein geändertes Gerüst-Dokument, dessen Projektkopie übersetzt ist (ohne Marke `act:default`): `act-update` legt ein Todo mit dem Gerüst-Diff an; die Kopie selbst wird nie überschrieben.
+     - ein geändertes Gerüst-Dokument, dessen Projektkopie übersetzt ist (ohne Marke `act:default`) oder die Marke
+       trägt, aber bearbeitet wurde: `act-update` legt ein Todo mit dem Gerüst-Diff an; die Kopie selbst wird nie
+       überschrieben.
    - Ein Tier-Vorschlag wird als eigene Inbox-Frage angelegt, erst wenn eine Rolle auf einem Tier 30 erfasste Ergebnisse
      hat und mindestens 60 % der letzten 30 nachgearbeitet oder eskaliert wurden.
      - Er empfiehlt, zuerst die Fälle anzusehen; seine Zahlen stehen in einem eigenen Bericht
@@ -257,10 +263,14 @@ Commits, die Inbox oder Archiv berührten, höchstens 3 Kandidatendateien, etwa 
   und Skills deinen eigenen Regeln, Overrides und Skills gegenüber. Findet es Überschneidungen, stellt es eine
   Inbox-Frage: verwerfen, behalten oder anpassen; nichts wird gelöscht.
 - **Packages.** Mit `packages-update: ask` (der Standard, [Packages](/agentic-coding-template-docs/de/reference/configuration/#packages))
-  holt `act-update` jedes aktive Package (`python .act/scripts/packages.py fetch <id>`).
-  - Für jedes, dessen geholte Version neuer ist, führt es `/act-packages update <id>` aus ([Skill `act-packages`](/agentic-coding-template-docs/de/reference/skills/#act-packages)): Plan und Diff, dein Ja zu diesem Plan, erst dann die Änderung; ein Ja je Package, nie eines für alle.
-  - Eine Quelle, die nichts liefern kann, wird genannt und übersprungen. `packages-update: off` oder kein aktives Package überspringt den Schritt.
-  - `update.py` selbst nennt nur ein Package, dessen `requires-template` das neue Template nicht mehr erfüllt oder dessen neuere Zip schon da ist.
+  führt `act-update` einmal `/act-packages update` aus ([Skill `act-packages`](/agentic-coding-template-docs/de/reference/skills/#act-packages)).
+  - Es zeigt einen Plan und Diff über alle aktiven Packages mit einer neueren Version (zuerst eine lokale Quelle,
+    sonst aus den Quellen geholt), holt dein Ja zu diesem Plan und macht erst dann die Änderung; ein Ja gilt für die
+    ganze Menge.
+  - Eine Quelle, die nichts liefern kann, wird genannt und übersprungen. `packages-update: off` oder kein aktives
+    Package überspringt den Schritt.
+  - `update.py` selbst nennt nur ein Package, dessen `requires-template` das neue Template nicht mehr erfüllt oder
+    dessen neuere Zip schon da ist.
 - Danach ergänzt der Assistent eine Journalzeile mit der Änderung des Basis-Commits und der Zahl der Befunde.
 
 Hat das Template keinen neueren Stand, melden `--plan` und der echte Lauf „nothing to update“. Eine Brückendatei, deren

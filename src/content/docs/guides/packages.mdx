@@ -20,7 +20,9 @@ The package layer (the skill `/act-packages`) is part of the template from v2.7.
 
 <Chat>/act-packages</Chat>
 
-The assistant shows one table of every available package: id, newest version, its state, a line on what it contains, and its tools. The state is one of not installed, active (with the version), newer than active, or resting (downloaded, not installed).
+The assistant first shows a table of the installed and the available packages: installed version and day, newest version, whether an update is waiting, and the origin.
+
+It then lists every available package: id, newest version, its state, a line on what it contains, and its tools. The state is one of not installed, active (with the version), newer than active, or resting (downloaded, not installed).
 
 The list keeps to packages that fit your project's stack and tools; the assistant says how many others there are and never hides one that is installed.
 
@@ -28,11 +30,11 @@ The [package overview](/agentic-coding-template-docs/packages/) on this site and
 
 ### Installing
 
-<Chat>/act-packages add teach</Chat>
+<Chat>/act-packages install teach</Chat>
 
 <Steps>
 
-1. **Fetch.** The assistant downloads the package zip and its signature into `.act-local/packages/` and tells you its origin. Nothing is unpacked or activated yet.
+1. **Fetch.** The assistant downloads the package zip and its signature into `.act-local/packages/` and tells you its origin. A folder or zip you put into `.act-local/packages/` yourself is used instead of the download, and the assistant says so. Nothing is unpacked or activated yet.
 2. **Plan and diff.** The assistant shows what the package adds, replaces or extends, the config lines it sets, whether it contains code, and every project file that changes, with a diff of each (cut to its first lines). Nothing is written yet.
 3. **Your yes.** The assistant asks "Install `<id> <version>` as shown?" and waits. The yes is yours, given in the chat to exactly this plan; a plan is never shown and carried out in one step. If the package changes after the plan, you see a new plan and answer again.
 4. **Install.** The package is unpacked, recorded in `.act-lock.json` and loaded. If something fails on the way, everything is put back. Rules, skills and roles are read in full from the next session.
@@ -51,11 +53,13 @@ Example: the package `teach` asks for `teach-lessons` (`local` or `docs`). To re
 
 ### Updating
 
-After `act-update`, with the default `packages-update: ask`, the assistant shows the diff of every installed package whose source has a newer version and asks. You can start it yourself:
+After `act-update`, with the default `packages-update: ask`, the assistant shows one plan and diff for every installed package whose source has a newer version, and asks once. You can start it yourself:
 
-<Chat>/act-packages update teach</Chat>
+<Chat>/act-packages update</Chat>
 
-It fetches the package and, for a higher version, shows the plan as `update <old> → <new>`, including the units the new version drops, and waits for your yes. With `packages-update: off` packages are left alone.
+Each package in the plan reads `update <old> → <new>`, with the units the new version drops. Your one yes covers the whole set; the packages are then installed one after another.
+
+If one fails, it is put back and the run stops with a note of what was installed and what was not. With `packages-update: off` packages are left alone. To update a single package, say `/act-packages install <id>`.
 
 ### Removing
 
@@ -113,8 +117,9 @@ Check the plan carefully before you say yes, for a package from elsewhere above 
 ## Related
 
 - `/act-packages`: list every available package with its state.
-- `/act-packages add <id>` or `/act-packages add <path>`: fetch or take a package, see the plan and install after your yes.
-- `/act-packages update <id>` and `/act-packages remove <id>`: update or remove one.
+- `/act-packages install <id>`: fetch a package, see the plan and install after your yes. `/act-packages add <path>` does the same for a zip or folder you name.
+- `/act-packages update`: update every package that has a newer version, with one plan and one yes.
+- `/act-packages remove <id>`: remove one.
 - [Package overview](/agentic-coding-template-docs/packages/): the packages of the latest release.
 - [Package format](/agentic-coding-template-docs/reference/package-format/): the complete format of a package.
 - [Technical details](/agentic-coding-template-docs/technical/packages/building/): the console calls, building a package, submitting it.

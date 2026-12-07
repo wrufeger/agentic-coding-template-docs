@@ -140,7 +140,7 @@
     },
     ".claude/skills/act-update/SKILL.md": {
       "source": "docs/ai/local/skills/act-update/SKILL.md",
-      "sha256": "634bcad4a3012a6d9ba028ac709a5ae710e3167694abbe46e0dc79ec203ea492"
+      "sha256": "d1a5c9b2bce967761790c368eab6fc5dd0a3e28f8a53a33de7c20c0bb9cd5a66"
     },
     ".claude/skills/act-check-translations/SKILL.md": {
       "source": ".act/skills/act-check-translations/SKILL.md",
@@ -334,7 +334,7 @@
     ]
   },
   "overrides": {
-    "skill:act-update": "26084b3639c8df3d3cdd9dcab385019dedc56e9bd0b85302d2e74b117e47a6f0"
+    "skill:act-update": "9cffd726155f34676f055b4bf7568b84a1fd7d2d18e923b093666f31a13fe18c"
   },
   "generated": {
     "AGENTS.md": "01accc97efd3a7840e7a55ba3381dc4e64772a7ebba8a740b155de57ebc7b400",

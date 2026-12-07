@@ -3,7 +3,7 @@ title: Pakete bauen
 description: Ein Package erstellen, lokal prüfen, aus einer eigenen Quelle nutzen und beim allgemeinen Package-Repository einreichen; die Konsolenaufrufe hinter den Chat-Befehlen.
 sidebar:
   order: 1
-sourceHash: 7bf7efea0cb179fb7fc278a535acc546b000cae12340b621982865de2f894878
+sourceHash: e174b44ccd45a1391838a51d6ec064b94ac2a5ec3f2baa8697f2c78fb8433b2d
 ---
 
 Diese Seite ergänzt, wie du ein eigenes Package baust, wie du es teilst und welche Konsolenaufrufe hinter `/act-packages` stehen. Zum Finden, Installieren und Entfernen von Packages beginne mit [Pakete nutzen](/agentic-coding-template-docs/de/guides/packages/).
@@ -82,7 +82,7 @@ Jeder Chat-Befehl des Skills `act-packages` führt einen dieser Aufrufe aus. Nut
 ```sh title="Konsole"
 # die Packages der ersten Quelle auflisten, die antwortet (--json für JSON)
 python .act/scripts/packages.py index
-# die aktiven Packages und die ruhenden Ordner auflisten
+# Tabelle der installierten und verfügbaren Packages, mit Update und Herkunft
 python .act/scripts/packages.py list
 # Zip und Signatur herunterladen; nichts wird entpackt
 python .act/scripts/packages.py fetch <id>
@@ -90,15 +90,22 @@ python .act/scripts/packages.py fetch <id>
 python .act/scripts/packages.py add <id>
 # genau den gezeigten Plan installieren, mit dem Code aus seinen letzten Zeilen
 python .act/scripts/packages.py add <id> --yes <code>
+# in einem Ablauf holen und hinzufügen; --yes <code> wie bei add
+python .act/scripts/packages.py install <id>
+# ein Plan und ein Code für jedes Package mit einer neueren Version
+python .act/scripts/packages.py update
+python .act/scripts/packages.py update --yes <code>
 ```
 
 Was sie tun:
 
 - **index:** gibt eine Zeile je Package aus: ID, Version, eine Markierung (`active <version>`, `broken`, `newer in the index` oder ein Ordner, der in `.act-local/packages/` ruht) und, wo der Index sie hat, Inhalt, `tools`, `stack` und `RED <reason>`.
-- **list:** nennt ein defektes Package (sein Ordner fehlt oder eine Datei weicht vom Lock ab) mit der Abhilfe: erneut `add <id>` oder `remove <id>`.
+- **list:** eine Tabelle mit einer Zeile je installiertem oder verfügbarem Package: installiert (Version und Tag), verfügbar, Update und Herkunft (`local`, `release`, `verified`, `unverified`). Sie nennt ein defektes Package (sein Ordner fehlt oder eine Datei weicht vom Lock ab) mit der Abhilfe: erneut `add <id>` oder `remove <id>`, und listet die ruhenden Ordner. Der Lock hält je Package `installed` und `from` fest.
 - **add ohne `--yes`:** zeigt den Plan, die Herkunft, ob das Package Code enthält, die geänderten Projektdateien mit einem Diff jeder davon und die Zeile `install exactly this: python .act/scripts/packages.py add <source> --yes <code>`.
 - **Der Code:** Er deckt jedes Byte des Packages ab. Ändert sich nach dem Zeigen des Plans irgendetwas, wird der alte Code abgelehnt.
 - **add mit `--yes <code>`:** entpackt, schreibt den Lock-Eintrag und lädt das Package. Geht etwas schief, wird alles zurückgesetzt.
+- **install:** Eine lokale Quelle gewinnt (ein Ordner oder ein Zip in `.act-local/packages/`, das `fetch` nicht geschrieben hat, oder eines, das mit `--source` genannt wird; Herkunft `local`); sonst wird das Zip aus `packages-sources` geholt (Herkunft `release` bei einer `https://`-Quelle). Danach plant und installiert es wie `add`.
+- **update:** plant jedes installierte Package mit einer neueren Version in einem Lauf, mit einem Code für den Satz. Ist nichts neuer, gibt es `all packages up to date` aus. Die Packages werden nacheinander in ID-Reihenfolge installiert; schlägt eines fehl, wird es zurückgesetzt, und der Lauf hört auf und nennt, was installiert wurde und was nicht.
 
 Entfernen und Einstellungen:
 

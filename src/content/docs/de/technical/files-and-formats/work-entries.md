@@ -3,7 +3,7 @@ title: Inbox, Aufgaben und Journal
 description: Ordner, Kopffelder, Statusablauf, Archiv, Compacting und Id-Vergabe hinter den Einträgen unter docs/ai/.
 sidebar:
   order: 1
-sourceHash: 1210b2b492a63c4e14f8606a40d86a3775c050c0da1761dc74d382ffddfc56cb
+sourceHash: 602c4e910888ce510d19de7d8acdfd7e96dacd7cd8f5bdbdcddd2c7ce4bc8f50
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/concepts/work-entries/): die Dateien und ihre Kopffelder, den Statusablauf, wie Archiv und Compacting arbeiten und wann ein Eintrag seine Id bekommt.
@@ -159,7 +159,9 @@ Die Statuszeile zeigt eine Zeile mit nur dem, was neu ist, zum Beispiel `act · 
 - eine `critical`-Warnmeldung für die installierte Version zuerst, direkt nach `act`, als `⚠ A<n>`;
 - Aufgaben, Reports, Notizen und ältere Todos bleiben auf dem Board.
 
-Eine gestartete Aufgabe zählt als wartend, und das Board markiert sie mit „(waiting)“, wenn ihre letzte Statuszeile mit `entries.py state <id> --wait` geschrieben wurde, älter als `task-wait-hours` ist oder ein offenes Todo oder eine offene Frage sie nennt. Der aktuelle Arbeitsstand selbst liegt im von Git ignorierten `.act-local/state/`, nicht in der Aufgabendatei. Die Schlüssel stehen in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#status-line).
+Eine gestartete Aufgabe zählt als wartend, und das Board markiert sie mit „(waiting)“, wenn ihre letzte Statuszeile mit `entries.py state <id> --wait` geschrieben wurde, älter als `task-wait-hours` ist oder ein offenes Todo oder eine offene Frage sie nennt. Die Schlüssel stehen in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#status-line).
+
+Der aktuelle Arbeitsstand selbst liegt im von Git ignorierten `.act-local/state/`, nicht in der Aufgabendatei; `entries.py state` hängt die Zeile außerdem mit Datum an den Abschnitt `## History` (`## Verlauf`) der Aufgabe an und legt ihn an, wenn er fehlt.
 
 ## Wegwerfmaterial
 

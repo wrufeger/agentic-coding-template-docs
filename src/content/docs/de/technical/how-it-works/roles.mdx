@@ -3,7 +3,7 @@ title: Rollen und Worker
 description: Caps, Write Scope, Prüfungen, Regeln, Git-Zugriff und Messwerte hinter den Rollen und Workern.
 sidebar:
   order: 3
-sourceHash: 3de137ec06b7a248db407b8fba2b2abcea544f4b44529b1cbf68396198e62153
+sourceHash: a7866c5c13c779604c9c7bd9f4888d02405ffc2294e9745c5f5db46ef8108481
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Rollen und Worker](/agentic-coding-template-docs/de/concepts/roles/): wie ein Auftrag abgegrenzt wird, was die Prüfungen ablehnen und was gemessen wird.
@@ -178,6 +178,7 @@ Nach dem Annehmen, Nacharbeiten oder Eskalieren eines Ergebnisses hält der Orch
 - Nur Ergebnisse ohne Grund oder mit `worker` zählen für das folgende Fenster, denn `assignment`, `edge-case` und `decision` gehen auf den Orchestrator zurück.
 - `doctor.py --inbox` betrachtet die letzten 30 Ergebnisse einer Rolle bei einem Tier. Sobald 30 vorliegen und mindestens 60 % nachgearbeitet oder eskaliert wurden, legt es einen Vorschlag für ein höheres Tier als kurze Inbox-Frage an (die Empfehlung steht vorn: erst die Fälle ansehen), die Zahlen in einem eigenen Inbox-Report.
 - Ein angelegter Vorschlag kommt auch am selben Tag nicht wieder, bis 30 weitere Ergebnisse vorliegen, und du entscheidest (Einzelheiten: [Tiers und Reasoning](/agentic-coding-template-docs/de/concepts/reasoning/#caps)).
+- Davon getrennt fragt `doctor.py --inbox`, wenn eine Rolle denselben Nacharbeitsgrund 3-mal innerhalb von 7 Tagen bekommt: eine Prüfung daraus machen, eine Regel daraus machen oder nichts tun. Nur die Gründe `edge-case`, `assignment` und `decision` zählen hier, nicht `worker` (der speist das Tier-Fenster oben). Es zählt still und fragt höchstens einmal in 7 Tagen.
 
 ## Nutzungsmessung
 

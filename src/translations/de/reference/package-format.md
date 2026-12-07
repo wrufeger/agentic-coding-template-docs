@@ -164,7 +164,7 @@ Zeile je Datei `pre|post|root <path> -> <effect>` (`adds skill …`, `replaces r
 Config-Zeile. Ein abgelehntes Package gibt jeden Grund aus, nicht nur den ersten, und endet mit Exit 1.
 
 ## Zip, signature and fetch
-<!-- source: cd4b5a45656fa624 -->
+<!-- source: d00b2155095f7b6f -->
 Zip, Signatur und Fetch
 
 Ein Zip hat `package.md` an seiner Wurzel oder in genau einem obersten Ordner. Abgelehnt werden ein absoluter Pfad, ein
@@ -200,7 +200,9 @@ unbekannter Wert gilt als `block`.
 ```
 
 Dateinamen sind schlichte Namen ohne Pfadteil. Fetch schreibt `.act-local/packages/<id>-<version>.zip` und dessen `.sig`,
-gibt die Herkunft aus und entpackt oder aktiviert nie etwas.
+gibt die Herkunft aus und entpackt oder aktiviert nie etwas. Es verzeichnet außerdem je Zip-Namen die Quelle, den sha256
+des Zips und den Tag in `.act-local/packages/fetched.json`: Ein Zip oder Ordner, der dort nicht mit demselben sha256
+steht, ist **local**, ein verzeichneter eine **release**-Datei.
 
 Ein Eintrag kann außerdem optionale Felder tragen, die einen Leser nur informieren und nie zum Holen verwendet werden:
 `contents` (der Text des Abschnitts `## Contents` des Packages), `tools` und `stack` (eine Kommaliste oder eine Liste von
@@ -218,7 +220,7 @@ kein `packages`-Objekt hat, eine ID auflistet, die keine Package-ID ist, oder ei
 oder ein optionales Feld der falschen Art hat. `--json` gibt dieselben Felder als JSON aus. Es schreibt nichts.
 
 ## Installing and removing
-<!-- source: f59410b21c6d6590 -->
+<!-- source: f238cd5abf757d74 -->
 Installieren und Entfernen
 
 `packages.py add <zip|folder|id>` nimmt ein Zip (mit seinem `.sig` daneben), einen Package-Ordner oder eine Package-ID:
@@ -263,8 +265,31 @@ der Lock nicht verzeichnet, wird nichts geladen. Es funktioniert, wenn der Ordne
 Lock-Eintrag wird auf dieselbe Weise gelöscht, zusammen mit den Zips, die `fetch` dafür behalten hat. Bei einem aktiven Package nennt der Plan zuerst unter `uses:`, als `path:line`, wo das Projekt (außerhalb von `.act/`, `.act-local/` und der Gesprächsdateien von `docs/ai/`) und die Ordner anderer aktiver Packages seine Regel-IDs, Skills, Rollen, Coding-Sets, Topics, Scripts, Prüfmodule oder Einstellungsschlüssel nennen; seine in `docs/ai/config.md` gesetzten Einstellungen werden nur genannt. `--yes` wird abgelehnt, solange eine solche Stelle steht oder solange diese Suche nicht laufen konnte, es sei denn, `--despite-uses` ist angegeben; das Package-Format hat kein Feld `requires`, eine in anderen Worten geschriebene Abhängigkeit wird also nicht gefunden. Bei einer ID ohne Lock-Eintrag und ohne Ordner nennt `remove <id>` die
 Dateien, die `fetch` dafür behalten hat (`<id>-X.Y.Z.zip` und `.zip.sig` in `.act-local/packages/`), und `--yes <id>`
 löscht sie. `add` gefolgt von `remove` lässt das Projekt Byte für Byte so, wie es war.
-`packages.py list` zeigt die Packages des Locks und die ruhenden Ordner und nennt ein defektes Package (sein Ordner fehlt
-oder eine Datei weicht vom Lock ab) mit der Abhilfe: erneut `add <id>` oder `remove <id>`.
+`packages.py list [--source <place>]` gibt eine Tabelle mit einer Zeile je Package aus: package, installed (Version und
+Tag), available, update (`yes`, wenn die verfügbare Version neuer ist) und origin. Installed kommt aus dem Lock (ein
+älterer Eintrag ohne `installed` nimmt den Tag des ältesten Commits von `.act-lock.json`, der die ID nennt, `?` ohne Git
+oder ohne Treffer); available aus dem `index.json` der Quellen (ein kurzes Time-out: Eine Quelle, die nicht antwortet,
+lässt es leer und fügt eine Hinweiszeile hinzu, der Exit bleibt 0) und aus lokalen Quellen, und ein Package, das
+verfügbar, aber nicht installiert ist, wird auch aufgelistet. Origin: Ein installiertes Package ist `local`, wenn es aus
+einer lokalen Quelle kam, sonst gilt die Prüfung des Locks; eines, das nicht installiert ist, `local` oder `release`. Ein
+defektes Package (sein Ordner fehlt oder eine Datei weicht vom Lock ab) bekommt die Abhilfe unter seiner Zeile: erneut
+`add <id>` oder `remove <id>`; die in `.act-local/packages/` ruhenden Ordner werden nach der Tabelle aufgelistet.
+
+`packages.py install <id> [--source <place>]` ist Fetch und Add in einem Ablauf. Eine lokale Quelle geht vor dem
+Release: der ruhende Ordner `.act-local/packages/<id>/` oder das neueste Zip `<id>-X.Y.Z.zip` dort, das `fetch` nicht
+geschrieben hat, oder `--source`, ein Package-Zip oder -Ordner, den der Besitzer nennt (ein Ordner mit einem `index.json`
+oder eine `https://`-Adresse ist stattdessen eine Quelle zum Holen). Sonst wird das Zip aus `packages-sources` geholt.
+Ohne `--yes` schreibt es nichts außer dem geholten Zip und seiner Signatur und gibt den Plan von `add` aus mit der Zeile
+`install exactly this: ... install <id> --yes <code>`; `--yes <code>` installiert genau dieses Package. Für ein
+installiertes Package ist es dasselbe wie `update` für dieses eine Package.
+
+`packages.py update` macht einen Plan und einen Diff über jedes installierte Package mit einer neueren Version, zuerst
+ein lokales Zip, sonst eines aus den Quellen geholt, und einen Code über die Menge: die ersten 12 Hex-Ziffern des sha256
+über die sortierten Zeilen `<id>:<package hash over the raw bytes>`, jede mit einem Zeilenvorschub beendet. Ohne `--yes`
+wird nichts geschrieben außer den geholten Zips und Signaturen. `--yes <code>` installiert genau diese Menge, ein Package
+nach dem anderen in ID-Reihenfolge mit den Schreibvorgängen von `add --yes`; ein Package, das fehlschlägt, wird
+zurückgesetzt, der Lauf hält an, die Meldung nennt die installierten und die nicht installierten Packages, und der Exit
+ist 1. Nichts Neueres: `all packages up to date`, Exit 0. Ein Package, das abgelehnt wird, lehnt die ganze Menge ab.
 
 ## Settings
 <!-- source: 26a274490e70708e -->
@@ -294,16 +319,30 @@ Leerzeile davor), sodass `add`, `settings` und `remove` `docs/ai/config.md` Byte
 Einstellungen eines Packages sind keine Geheimnisse: Die Datei ist versioniert.
 
 ## Lock
-<!-- source: 1e75f8e77f7eba28 -->
+<!-- source: 05db867b3cba9a00 -->
 Lock
 
 Der Lock (`.act-lock.json`) verzeichnet installierte Packages unter `packages`, je ID:
 
 ```json
 {"<id>": {"version": "1.0.0", "source": "...", "sha256": "...", "check": "verified",
+          "installed": "2026-12-07", "from": "release",
           "files": {"<path in the package>": "<sha256>"}, "units": ["skill:<id>-x", "rule:R-<id>-y"],
           "extends": ["role:reviewer"], "config": ["<check>: <value>"]}}
 ```
+
+Die Felder:
+
+- `version`: die installierte Version (`X.Y.Z`).
+- `source`: der Zip-Dateiname oder `folder <name>`, aus dem es kam.
+- `sha256`: der Package-Hash, unten.
+- `check`: die Herkunft zum Zeitpunkt der Installation (`verified` oder `unverified`).
+- `installed`: der Tag des Add (`YYYY-MM-DD`); ein Eintrag, der vor diesem Feld geschrieben wurde, hat keines.
+- `from`: `release` für ein Zip, das `fetch` geschrieben hat, `local` für jedes andere Zip oder jeden Ordner (auch einen,
+  den der Besitzer genannt hat); ein älterer Eintrag hat keines und gilt als local, wenn sein `source` mit `folder `
+  beginnt.
+- `files`: der Hash jeder Datei des Packages, `units` und `extends`: die Namen, die es mitbringt, `config`: die
+  Prüfzeilen, die es setzt.
 
 `source` nennt das Zip oder den Ordner, aus dem es kam, `check` die Herkunft zum Zeitpunkt der Installation. `sha256` ist
 der SHA-256 über die sortierten Zeilen `<path>`, ein NUL-Byte, `<file sha256>`, ein Zeilenumbruch, eine je Datei des

@@ -101,6 +101,10 @@ These run in `act-doctor` and never refuse; the second part of `own-rules-review
   - The doctor names a local skill that overrides a template skill of the same name until you keep it with `python .act/scripts/doctor.py --accept skill:<name>`. A kept one shows as stale when the template skill changes.
   - After an update, `act-update` sets the new and changed rules and skills against your own rules, overrides and skills in one inbox question: drop, keep or adapt. Nothing is deleted.
 - **`entry-waits-done`** and **`decision-no-question`** are notes of the doctor on work entries: an open task or backlog item whose `## Open` section names a finished entry, and a header `decision: open` without a named open question.
+- **Auto-mode blocks:** with `--inbox` the doctor also asks when auto mode blocks calls 3 times within 7 days (counted per day, role and tool name, numbers only). The options are to allow the call, to change the procedure, or to do nothing; it asks at most once in 7 days.
+- **`memory-dead-ref`** and **`memory-size`** are notes on the tool's own memory (`~/.claude/projects/<project folder>/memory/`), under [`R-work-memory`](/agentic-coding-template-docs/reference/rules/#r-work-memory): that memory holds only facts about you and your machine, and what holds for every clone becomes an own rule or a learning.
+  - `memory-dead-ref` names an entry that cites a file, script or rule the project no longer has; `memory-size` names a memory of more than 50 entries.
+  - The doctor reads the folder only when `outside-root-allow` covers `~/.claude/projects`, skips it silently otherwise, and never writes there.
 
 ## Ignore files and what the checks are not
 

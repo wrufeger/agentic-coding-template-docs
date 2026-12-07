@@ -207,7 +207,11 @@ files, about 4 seconds.
      names them in a line of its own under `[8/10]` (`config.md lacks scaffold settings: …`), found by key and mark
      (`<!-- act:... -->`), not by heading words. `act-update` then has the assistant add them in `language-docs`,
      with their default values, as a commit of its own.
-   - The sections Packages and Archive of the scaffold carry the marks `<!-- act:section-packages -->` and `<!-- act:section-archive -->`; a translated heading is found by its mark.
+   - The sections Packages and Archive of the scaffold carry the marks `<!-- act:section-packages -->` and
+     `<!-- act:section-archive -->`; a translated heading is found by its mark.
+   - A scaffold document whose project copy still carries the `act:default` mark and equals the installed template
+     file is replaced by the new version, and `--plan` names it under `[8/10]`. Not on the first update coming from a
+     template version without this feature: that one replaces nothing and only files the todos.
 
 9. **Bridges and doctor.**
    - Unedited generated bridges (`CLAUDE.md`, `AGENTS.md`, `docs/ai/local/rules.md`) are refreshed. With
@@ -221,7 +225,8 @@ files, about 4 seconds.
        `python .act/scripts/doctor.py --accept skill:<name>` or delete it (`own-rules-review`).
      - settings of the scaffold `config.md` that `docs/ai/config.md` lacks (`config-scaffold`): one todo per scaffold
        state lists them with their default values.
-     - a changed scaffold document whose project copy is translated (no `act:default` mark): `act-update` files a todo with the scaffold diff; the copy itself is never overwritten.
+     - a changed scaffold document whose project copy is translated (no `act:default` mark) or carries the mark but
+       was edited: `act-update` files a todo with the scaffold diff; the copy itself is never overwritten.
    - A tier proposal is filed as an inbox question of its own, only once a role has 30 recorded outcomes at a tier and
      at least 60 % of the last 30 were reworked or escalated.
      - It recommends looking at the cases first; its numbers are in a separate report `report-<date>-<time>-tier-numbers-<role>-<tier>.md`.
@@ -246,10 +251,13 @@ files, about 4 seconds.
   your own rules, overrides and skills. Where it finds overlaps, it asks one inbox question: drop, keep or adapt;
   nothing is deleted.
 - **Packages.** With `packages-update: ask` (the default, [Packages](/agentic-coding-template-docs/reference/configuration/#packages))
-  `act-update` fetches each active package (`python .act/scripts/packages.py fetch <id>`).
-  - For each one whose fetched version is newer it runs `/act-packages update <id>` ([skill `act-packages`](/agentic-coding-template-docs/reference/skills/#act-packages)): its plan and diff, your yes to that plan, only then the change; one yes per package, never one for all.
+  `act-update` runs `/act-packages update`
+  ([skill `act-packages`](/agentic-coding-template-docs/reference/skills/#act-packages)) once.
+  - It shows one plan and diff over every active package with a newer version (a local source first, else fetched
+    from the sources), takes your yes to that plan, and only then makes the change; one yes covers the whole set.
   - A source that cannot deliver is named and skipped. `packages-update: off`, or no active package, skips the step.
-  - `update.py` itself only names a package whose `requires-template` the new template no longer meets or whose newer zip is already there.
+  - `update.py` itself only names a package whose `requires-template` the new template no longer meets or whose
+    newer zip is already there.
 - The assistant then adds a journal line with the base-commit change and the number of findings.
 
 If the template has no newer state, `--plan` and the real run both say "nothing to update". A bridge file whose content

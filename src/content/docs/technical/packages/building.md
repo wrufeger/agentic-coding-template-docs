@@ -81,7 +81,7 @@ Each chat command of the skill `act-packages` runs one of these calls. Use them 
 ```sh title="Console"
 # list the packages of the first source that answers (--json for JSON)
 python .act/scripts/packages.py index
-# list the active packages and the resting folders
+# table of installed and available packages, with update and origin
 python .act/scripts/packages.py list
 # download the zip and its signature; nothing is unpacked
 python .act/scripts/packages.py fetch <id>
@@ -89,15 +89,22 @@ python .act/scripts/packages.py fetch <id>
 python .act/scripts/packages.py add <id>
 # install exactly the plan shown, with the code from its last lines
 python .act/scripts/packages.py add <id> --yes <code>
+# fetch and add in one flow; --yes <code> as for add
+python .act/scripts/packages.py install <id>
+# one plan and one code for every package with a newer version
+python .act/scripts/packages.py update
+python .act/scripts/packages.py update --yes <code>
 ```
 
 What they do:
 
 - **index:** prints one line per package: id, version, a mark (`active <version>`, `broken`, `newer in the index`, or a folder resting in `.act-local/packages/`) and, where the index has them, contents, `tools`, `stack` and `RED <reason>`.
-- **list:** names a broken package (its folder is missing or a file differs from the lock) with the fix: `add <id>` again, or `remove <id>`.
+- **list:** a table with one row per installed or available package: installed (version and day), available, update and origin (`local`, `release`, `verified`, `unverified`). It names a broken package (its folder is missing or a file differs from the lock) with the fix: `add <id>` again, or `remove <id>`, and lists the resting folders. The lock records `installed` and `from` for each package.
 - **add without `--yes`:** shows the plan, the origin, whether the package contains code, the changed project files with a diff of each, and the line `install exactly this: python .act/scripts/packages.py add <source> --yes <code>`.
 - **The code:** it covers every byte of the package. If anything changes after the plan was shown, the old code is refused.
 - **add with `--yes <code>`:** unpacks, writes the lock entry and loads the package. If something fails, everything is put back.
+- **install:** a local source wins (a folder or a zip in `.act-local/packages/` that `fetch` did not write, or one named with `--source`; origin `local`); otherwise the zip is fetched from `packages-sources` (origin `release` for an `https://` source). Then it plans and installs as `add` does.
+- **update:** plans every installed package with a newer version in one run, with one code for the set. Nothing newer prints `all packages up to date`. The packages are installed one after another in id order; if one fails it is put back and the run stops, naming what was installed and what was not.
 
 Removing and settings:
 
