@@ -272,9 +272,9 @@ festhält, gilt nur für diese Installation als Anweisung des Menschen; eine Fre
 sie nicht.
 
 ## rules/shared/20-code.md
-<!-- source: f409fd1b9a82d9ae -->
+<!-- source: a8d4b718a3ac5c7f -->
 Code-Regeln
-summary: englische Bezeichner, Encoding, installierte Werkzeuge und Versionen, Prüfungen unangetastet, Ordnung der Projektdoku
+summary: englische Bezeichner, Encoding, installierte Werkzeuge und Versionen, Prüfungen unangetastet, Teststufen, Ordnung der Projektdoku
 
 ## R-code-language
 <!-- source: 367553f575c2949f -->
@@ -338,15 +338,27 @@ wiederholt, allein, wenn er neben anderen lief; eine zweite ist ein Fehlschlag w
 erfolglosen Fix-Versuchen geht der Fehler mit beiden Versuchen und ihrer Ausgabe an die Expertenrolle
 (`R-role-escalate`); bleibt er auch dann rot, wird er zu einer Inbox-Frage an den Menschen (`R-human-ask`).
 
+## R-code-test-level
+<!-- source: d848b0768ee01b09 -->
+Auf der günstigsten Ebene testen, einmal
+summary: Logik auf der günstigsten Ebene; ein End-to-End-Test belegt die Verdrahtung mit einem repräsentativen Fall; einen vorhandenen Test erweitern, bevor einer dazukommt; Geschwister mit gemeinsamem Code bekommen einen Test
+
+Logik wird auf der günstigsten Ebene getestet, die sie zeigen kann (ein Unit-Test vor einem Integrationstest vor
+einem End-to-End-Test). Ein End-to-End-Test belegt, dass ein Verhalten durch das ganze System verdrahtet ist, mit
+einem repräsentativen Fall; seine Grenzwerte und Logikvarianten gehören auf die untere Ebene. Vor dem Schreiben eines
+Tests wird nach einem gesucht, der das Verhalten schon abdeckt, und dieser erweitert. Geschwister, die eine
+Implementierung teilen (mehrere Felder, Seiten oder Endpunkte hinter demselben Code), bekommen einen repräsentativen
+Test; Geschwister mit kopiertem Code bekommen je einen.
+
 ## R-docs-order
-<!-- source: 27974ee23a41d1a2 -->
+<!-- source: 4a9b56b02a96b3ab -->
 Projektdoku bleibt auffindbar
-summary: README ab fünf Einträgen im Ordner; ein Thema je Datei; Konzepte archiviert, sobald entschieden oder gebaut; mechanisch geprüft
+summary: README ab fünf Einträgen im Ordner; ein Thema je Datei, eine Datei, die per Pfad gelesen wird, bleibt beim Aufteilen die Einstiegsdatei; Konzepte archiviert, sobald entschieden oder gebaut; mechanisch geprüft
 
 Jeder Ordner unter `docs/project/` mit fünf oder mehr Einträgen hat eine `README.md`, die jede Datei und jeden
 Unterordner in einer Zeile mit ihrem Stand nennt (ein kleinerer braucht keine; `docs/README.md` nennt nur Ordner
 und Dateien der obersten Ebene); wer ein Dokument anlegt, verschiebt oder abschließt, ändert diese Zeile im selben
-Schritt. Ein Thema je Datei; ab etwa 300 Zeilen wird daraus ein Ordner mit einer `README.md` und Teilen. Nummern in
+Schritt. Ein Thema je Datei; ab etwa 300 Zeilen wird daraus ein Ordner mit einer `README.md` und Teilen — außer bei einer Datei, die das Template über ihren Pfad liest (`testing.md`, `architecture.md`, `coding_rules.md` …): sie bleibt unter ihrem Namen als Einstiegsdatei, nennt ihre Teile, und diese liegen im gleichnamigen Ordner daneben. Nummern in
 Dateinamen nur für eine Reihe mit Lesereihenfolge, in einem eigenen Ordner. Ein Konzept lebt nur, solange es offen
 ist: Ist es entschieden, kommt der Bau in seinen Backlog-Eintrag oder seine Aufgabe und die Begründung in einen
 ADR; ist es gebaut, steht das Ergebnis in Code, Journal, Projektdoku oder einem Learning. Dann wird es mit
@@ -553,7 +565,7 @@ Inbox-README, der Text des Menschen wird nie geändert, und `status: answered`. 
 entfernt.
 
 ## R-human-chat
-<!-- source: 4fa3168b78db570f -->
+<!-- source: dcc591d54eb7ef2e -->
 Einmal, kurz und erst, wenn die Antwort feststeht, antworten
 summary: keine Zwischenberichte, kurze Abschlusszusammenfassung, knapper Stil, Stufen von output-depth
 
@@ -566,7 +578,7 @@ Zwischenbericht. Fragt der Mensch zwischendurch etwas, sagt die Antwort, dass
 sie auf dem Stand vor den Ergebnissen der Worker beruht, und gibt nie ein Teilergebnis weiter. Eine `[act] tip:`-Zeile
 des Sitzungsstarts kommt, im Text unverändert, als eine Zeile in die erste Antwort der Sitzung, bei jedem
 `output-depth` (auch `sparse`). Fragen folgen `R-human-ask`. Ein Inbox-Eintrag, den der Mensch schon beantwortet hat, wird in dem Zug verbucht und
-archiviert, in dem die Antwort auffällt (`entries.py archive <id>`), und nie offen gelassen. Den Abschluss bildet
+archiviert, in dem die Antwort auffällt (`entries.py archive <id>`), und nie offen gelassen. Eine Frage, die an mehr als einer Stelle beantwortet wurde (Chat, ihre Inbox-Datei), wird mit allen Antworten und Kommentaren ausgewertet; weichen sie ab, gilt der Chat vor der Datei, und ein krasser Widerspruch geht an den Menschen, bevor etwas verbucht oder gebaut wird. Den Abschluss bildet
 eine kurze Zusammenfassung — erledigt · nächstes · Probleme · zu besprechen — ohne etwas Wichtiges wegzulassen;
 neue Fragen und Aufgaben werden zusammen in einer Schlusszeile genannt („Neue Fragen: Q12–Q14, neue Aufgabe T7“).
 Einzelheiten nur auf Nachfrage.
@@ -677,7 +689,7 @@ scheitert, wird einmal wiederholt und gemeldet, ein zweites Scheitern ist rot; d
 letzten Builder.
 
 ## R-cost-wait
-<!-- source: 70946d91f4c631e5 -->
+<!-- source: 67767773570b26b2 -->
 Einen gestarteten Worker fertig werden lassen
 summary: einen gestarteten Worker fertig werden lassen; erst nach Überschreiten der Schätzung nachsehen; kein Warten auf beendete Hintergrundarbeit
 
@@ -686,7 +698,7 @@ ihn nicht. Ihn starten, dann entweder an etwas Unabhängigem arbeiten oder warte
 Laufzeit die Schätzung deutlich überschreitet. Mechanisch geprüft durch `status-poll`. Eine Ergänzung des
 Menschen, die den laufenden Auftrag betrifft, wartet nicht bis zu dessen Ende (`R-cost-amend`). Ein Worker,
 dessen letzte Nachricht nur ankündigt, dass er auf eigene, schon beendete Hintergrundarbeit wartet, meldet sich nicht
-mehr: Der Orchestrator prüft sein Ergebnis direkt. Details: `topics/checks.md`.
+mehr: Der Orchestrator prüft sein Ergebnis direkt. Ein Test- oder Probenlauf, der voraussichtlich über etwa fünf Minuten dauert (lokal oder CI), wird mit `.act/scripts/watch_run.py` beobachtet: Der erste rote Versuch wird sofort gemeldet (Wiederholungen stehen noch aus), und der Lauf geht weiter. Details: `topics/checks.md`.
 
 ## R-cost-amend
 <!-- source: 0373cd0d92a4226e -->

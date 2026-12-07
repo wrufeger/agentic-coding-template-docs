@@ -9,8 +9,6 @@ sidebar:
 
 :::note
 Erzeugt aus dem Template-Stand [`1c48ac1`](https://github.com/wrufeger/agentic-coding-template/commit/1c48ac10fb85ed29889e57a7e5e6dce66b7bcf6b).
-
-Einzelne Einträge dieser Seite sind noch nicht übersetzt oder veraltet; sie stehen auf Englisch da und sind mit _(noch nicht übersetzt)_ markiert.
 :::
 
 22 Regelsätze mit 84 Gruppen. Ein Projekt schaltet einen Satz in `docs/project/coding_rules.md` ein; Gruppen-IDs `CR-<set>-<name>` sind stabil.
@@ -210,28 +208,27 @@ Kurzfassung: Secrets über Secret Store und Umgebung, maskiert, nie ausgegeben, 
 
 ### CR-ci-runtime
 
-**Caching, concurrency, timeouts**
+**Caching, Concurrency, Timeouts**
 
-Kurzfassung: lockfile-keyed caches, concurrency groups, job timeouts, the same checks as local
+Kurzfassung: Caches nach Lockfile benannt, Concurrency-Gruppen, Job-Timeouts, dieselben Prüfungen wie lokal
 
-- Key a cache on the lockfile hash (`hashFiles('**/package-lock.json')`, GitLab `cache:key:files`),
-  never on a fixed string; cache downloaded dependencies, not build output of untrusted branches.
-- Set `concurrency:` with `cancel-in-progress: true` for pull request checks; never cancel a running
-  deploy or release — give those a group without cancellation. GitLab: `resource_group` for
-  deploys.
-- GitLab: mark the jobs of branch pipelines `interruptible: true`, so a newer commit on the same ref cancels the
-  superseded run; never a deploy job.
-- Run the tests marked critical in a fast stage first, so a red there ends the pipeline early; stop after N
-  failures (`--max-failures`/`-x`, `--maxfail`, `--bail`) only where the project wants it: it hides further failures.
-- Watch a long test job (past about five minutes) with `.act/scripts/watch_run.py`: GitLab `glab ci trace <job> |
-  python .act/scripts/watch_run.py --runner <runner>`; GitHub has no documented live log stream.
-- Set `timeout-minutes:` (GitLab `timeout:`) on every job; the platform default is hours.
-- CI runs the same commands the project documents for local use (`docs/ai/config.md`, `R-code-tools`)
-  — no check that exists only in the pipeline. A failing check is fixed in the code, not skipped or
-  set to `continue-on-error` (`R-code-checks-intact`).
-- GitLab: use `rules:`, not the deprecated `only:`/`except:`.
-
-_(noch nicht übersetzt)_
+- Einen Cache über den Hash der Lockfile schlüsseln (`hashFiles('**/package-lock.json')`, GitLab
+  `cache:key:files`), nie über einen festen String; heruntergeladene Abhängigkeiten cachen, nicht die
+  Build-Ausgabe nicht vertrauenswürdiger Branches.
+- `concurrency:` mit `cancel-in-progress: true` für Pull-Request-Prüfungen setzen; nie einen laufenden Deploy
+  oder Release abbrechen — dafür eine Gruppe ohne Abbruch vergeben. GitLab: `resource_group` für Deploys.
+- GitLab: die Jobs von Branch-Pipelines mit `interruptible: true` markieren, damit ein neuerer Commit auf derselben
+  Ref den überholten Lauf abbricht; nie einen Deploy-Job.
+- Die als kritisch markierten Tests zuerst in einer schnellen Stage laufen lassen, damit ein Rot dort die Pipeline
+  früh beendet; nach N Fehlschlägen (`--max-failures`/`-x`, `--maxfail`, `--bail`) nur dort abbrechen, wo das
+  Projekt es will: es verbirgt weitere Fehlschläge.
+- Einen langen Test-Job (über etwa fünf Minuten) mit `.act/scripts/watch_run.py` beobachten: GitLab `glab ci trace
+  <job> | python .act/scripts/watch_run.py --runner <runner>`; GitHub hat keinen dokumentierten Live-Log-Stream.
+- `timeout-minutes:` (GitLab `timeout:`) an jedem Job setzen; der Standard der Plattform liegt bei Stunden.
+- CI führt dieselben Befehle aus, die das Projekt für die lokale Nutzung dokumentiert (`docs/ai/config.md`,
+  `R-code-tools`) — keine Prüfung, die nur in der Pipeline existiert. Eine fehlschlagende Prüfung wird im
+  Code behoben, nicht übersprungen oder auf `continue-on-error` gesetzt (`R-code-checks-intact`).
+- GitLab: `rules:` verwenden, nicht das veraltete `only:`/`except:`.
 
 ## cpp
 
@@ -712,28 +709,31 @@ Kurzfassung: jedes Promise erwartet, zurückgegeben oder abgefangen; unbehandelt
 
 ### CR-javascript-toolchain
 
-**Node version, lint, format, tests**
+**Node-Version, Lint, Format, Tests**
 
-Kurzfassung: Node version pinned, ESLint 9+ flat config, Prettier, node:test or Vitest, lockfile
+Kurzfassung: Node-Version gepinnt, ESLint 9+ Flat Config, Prettier, node:test oder Vitest, Lockfile
 
-- Pin the Node.js version: `engines.node` in `package.json` plus `.nvmrc` (or `.node-version`), and use
-  the same version in CI. Use an active LTS line; check the installed version (`R-code-version`).
-- ESLint from v9 reads only the flat config `eslint.config.js`; `.eslintrc*` is legacy and not used
-  unless the project still runs ESLint 8. Run what the project has configured (`R-code-tools`).
-- Prettier is the template's usual formatter; ESLint covers correctness only, with
-  `eslint-config-prettier` where both run — not a second style guide.
-- Tests: the built-in `node:test` runner (`node --test`) or Vitest, whichever the project has set up.
-- Commit the package manager's lockfile and install in CI from it, frozen: `npm ci`, `pnpm install
-  --frozen-lockfile` or `yarn install --immutable`, never a plain install. With pnpm, `pnpm update` and
-  `pnpm why <package>` replace `npm update` / `npm ls`; script arguments go without `--` (`pnpm run test -t name`).
-- Own script options never take the name of a Node option (`--env-file`, `--env-file-if-exists`, `--require`,
-  `--import`). An env file whose content must not change the process environment is read by the script itself with
-  `util.parseEnv` (the content parsed into an object, not `process.loadEnvFile`, which writes into `process.env`);
-  Node also applies `NODE_OPTIONS` from a file given by `--env-file`. `util.parseEnv` needs Node v20.12.0 or
-  v21.7.0 or later; check the installed version (`R-code-version`).
-- A failing lint or test is fixed in the code, not silenced with `eslint-disable` (`R-code-checks-intact`).
-
-_(noch nicht übersetzt)_
+- Die Node.js-Version pinnen: `engines.node` in `package.json` plus `.nvmrc` (oder `.node-version`), und in
+  der CI dieselbe Version verwenden. Eine aktive LTS-Linie verwenden; die installierte Version prüfen
+  (`R-code-version`).
+- ESLint ab v9 liest nur die Flat Config `eslint.config.js`; `.eslintrc*` ist Legacy und wird nicht
+  verwendet, solange das Projekt nicht noch ESLint 8 betreibt. Ausführen, was das Projekt konfiguriert hat
+  (`R-code-tools`).
+- Prettier ist der übliche Formatter des Templates; ESLint deckt nur Korrektheit ab, mit
+  `eslint-config-prettier`, wo beide laufen — kein zweiter Styleguide.
+- Tests: der eingebaute Runner `node:test` (`node --test`) oder Vitest, je nachdem, was das Projekt
+  eingerichtet hat.
+- Die Lockfile des Paketmanagers committen und in der CI daraus installieren, eingefroren: `npm ci`,
+  `pnpm install --frozen-lockfile` oder `yarn install --immutable`, nie eine schlichte Installation. Mit pnpm
+  ersetzen `pnpm update` und `pnpm why <package>` die Befehle `npm update` / `npm ls`; Script-Argumente
+  gehen ohne `--` (`pnpm run test -t name`).
+- Eigene Script-Optionen tragen nie den Namen einer Node-Option (`--env-file`, `--env-file-if-exists`, `--require`,
+  `--import`). Eine Env-Datei, deren Inhalt die Prozessumgebung nicht ändern darf, liest das Script selbst mit
+  `util.parseEnv` (der Inhalt wird in ein Objekt geparst, nicht `process.loadEnvFile`, das in `process.env`
+  schreibt); Node wendet außerdem `NODE_OPTIONS` aus einer mit `--env-file` angegebenen Datei an. `util.parseEnv`
+  braucht Node v20.12.0 oder v21.7.0 oder neuer; die installierte Version prüfen (`R-code-version`).
+- Ein fehlschlagendes Lint oder ein fehlschlagender Test wird im Code behoben, nicht mit `eslint-disable`
+  zum Schweigen gebracht (`R-code-checks-intact`).
 
 ## kotlin
 
@@ -998,41 +998,45 @@ Kurzfassung: ESLint mit `@nuxt/eslint` plus Prettier, oder was das Projekt einge
 
 ### CR-nuxt-tests
 
-**Unit and end-to-end tests**
+**Unit- und End-to-End-Tests**
 
-Kurzfassung: vitest/Playwright by default, but whichever suite the project runs must pass; anchored locators, isolated parallel test servers, typecheck with its own `buildDir`
+Kurzfassung: standardmäßig vitest/Playwright, aber die Suite, die das Projekt ausführt, muss bestehen; verankerte Locators, isolierte parallele Testserver, Typecheck mit eigenem `buildDir`
 
-- `vitest` (`vitest.config.ts`) for unit and component tests, `@playwright/test`
-  (`playwright.config.ts`) for end-to-end tests — the template's usual choice; if the project has a
-  different test runner installed and configured (e.g. Selenium, Nightwatch, Cypress), use that one
-  instead (see `R-code-tools`).
-- Whichever test suites the project actually has exist and run; a change that breaks them is not done.
-- After a red run, rerun the last failed tests first (Playwright `--last-failed`, Vitest `--lastFailed`), then
-  everything. Tests that depend on another group (a setup or login project) must not drop silently after a failure:
-  run the dependent group once more without the dependency and merge the reports. Stop after N failures (Playwright
-  `--max-failures`/`-x`, Vitest `--bail`) only where the project wants it; it hides every further failure.
-- Watch a long run (past about five minutes) with `.act/scripts/watch_run.py --runner playwright|vitest`, so the
-  first red test is seen while the run goes on.
-- Anchor a role-and-name locator fully: a required field may carry `*` in its accessible name, so `/^Name/` matches
-  several fields and Playwright's strict mode fails; use `/^Name\*?$/`.
-- Take a UI library's built-in labels (pagination, close buttons) from its locale files instead of writing the text
-  into the test: a library may start following the app's i18n language on update (reported for `@nuxt/ui` 4.12 with
-  `@nuxtjs/i18n`).
-- Parallel test builds or test servers run under the throwaway folder (`R-work-throwaway`); lint, the formatter and
-  file watchers must exclude it as a whole: add `.act-local/` to their ignores (`ignores` in `eslint.config`,
-  `.prettierignore`, `ignore` in `nuxt.config`) where they do not skip it already. Each test server gets its own
-  `buildDir`, Nitro output dir and Vite `cacheDir` (absolute: Vite resolves a relative one against `app/`), all
-  three from an environment variable that `nuxt.config` reads, plus its own port. Reported for the Nuxt 5 CLI:
-  `nuxt dev` locks its `buildDir` and refuses a second dev server on it, and on the same port a non-interactive
-  `nuxt dev` ends a non-interactive holder, so a test runner on the owner's port can stop the owner's server
-  (`R-safe-dev-server`). A stale lock file in a test server's own `buildDir` may be removed before start only when
-  its process is gone or its PID now belongs to another process, never by its age.
-- `nuxt typecheck` writes generated files (tsconfig, the types of the server imports, the ESLint config, build info)
-  into the default `buildDir`, even while the owner's dev server runs; a build may be redirected elsewhere, but
-  this command has no such detour. Run it with the same environment variable for the own `buildDir` as the build and the test servers, and name
-  that variable in every builder assignment that includes a typecheck (`R-safe-dev-server`).
-
-_(noch nicht übersetzt)_
+- `vitest` (`vitest.config.ts`) für Unit- und Komponententests, `@playwright/test`
+  (`playwright.config.ts`) für End-to-End-Tests — die übliche Wahl des Templates; hat das Projekt einen
+  anderen Test Runner installiert und konfiguriert (z. B. Selenium, Nightwatch, Cypress), stattdessen diesen
+  verwenden (siehe `R-code-tools`).
+- Welche Test-Suiten das Projekt tatsächlich hat, die existieren und laufen; eine Änderung, die sie bricht,
+  ist nicht fertig.
+- Nach einem roten Lauf zuerst die zuletzt fehlgeschlagenen Tests erneut ausführen (Playwright `--last-failed`,
+  Vitest `--lastFailed`), dann alles. Tests, die von einer anderen Gruppe abhängen (ein Setup- oder Login-Projekt),
+  dürfen nach einem Fehlschlag nicht stillschweigend wegfallen: die abhängige Gruppe noch einmal ohne die
+  Abhängigkeit ausführen und die Berichte zusammenführen. Nach N Fehlschlägen (Playwright `--max-failures`/`-x`,
+  Vitest `--bail`) nur dort abbrechen, wo das Projekt es will; es verbirgt jeden weiteren Fehlschlag.
+- Einen langen Lauf (über etwa fünf Minuten) mit `.act/scripts/watch_run.py --runner playwright|vitest`
+  beobachten, damit der erste rote Test sichtbar wird, während der Lauf weitergeht.
+- Einen Locator aus Rolle und Name vollständig verankern: Ein Pflichtfeld kann `*` in seinem zugänglichen Namen
+  tragen, sodass `/^Name/` auf mehrere Felder passt und der Strict Mode von Playwright fehlschlägt; `/^Name\*?$/`
+  verwenden.
+- Die eingebauten Beschriftungen einer UI-Bibliothek (Paginierung, Schließen-Buttons) aus ihren Locale-Dateien
+  nehmen, statt den Text in den Test zu schreiben: Eine Bibliothek kann bei einem Update anfangen, der i18n-Sprache
+  der App zu folgen (gemeldet für `@nuxt/ui` 4.12 mit `@nuxtjs/i18n`).
+- Parallele Test-Builds oder Testserver laufen unter dem Wegwerf-Ordner (`R-work-throwaway`); Lint, Formatter und
+  File Watcher müssen ihn als Ganzes ausnehmen: `.act-local/` in ihre Ignore-Listen aufnehmen (`ignores` in
+  `eslint.config`, `.prettierignore`, `ignore` in `nuxt.config`), wo sie ihn nicht schon überspringen. Jeder
+  Testserver bekommt ein eigenes `buildDir`, ein eigenes Nitro-Ausgabeverzeichnis und ein eigenes Vite-`cacheDir`
+  (absolut: Vite löst ein relatives gegen `app/` auf), alle drei aus einer Umgebungsvariable, die `nuxt.config`
+  liest, dazu einen eigenen Port. Gemeldet für die CLI von Nuxt 5: `nuxt dev` sperrt sein `buildDir` und verweigert
+  einen zweiten Dev-Server darauf, und auf demselben Port beendet ein nicht interaktives `nuxt dev` einen nicht
+  interaktiven Inhaber, sodass ein Test Runner auf dem Port des Eigentümers dessen Server stoppen kann
+  (`R-safe-dev-server`). Eine veraltete Lock-Datei im eigenen `buildDir` eines Testservers darf vor dem Start nur
+  entfernt werden, wenn ihr Prozess nicht mehr läuft oder ihre PID inzwischen einem anderen Prozess gehört, nie nach
+  ihrem Alter.
+- `nuxt typecheck` schreibt erzeugte Dateien (tsconfig, die Typen der Server-Imports, die ESLint-Konfiguration,
+  Build-Infos) in das Standard-`buildDir`, auch während der Dev-Server des Eigentümers läuft; ein Build lässt sich
+  umleiten, dieser Befehl hat keinen solchen Umweg. Ihn mit derselben Umgebungsvariable für das eigene `buildDir`
+  ausführen wie Build und Testserver, und diese Variable in jedem Builder-Auftrag nennen, der einen Typecheck
+  einschließt (`R-safe-dev-server`).
 
 ## nuxt5
 
@@ -1495,18 +1499,17 @@ Kurzfassung: standardmäßig ruff für Lint und Formatierung, oder was das Proje
 
 ### CR-python-tests
 
-**Unit tests**
+**Unit-Tests**
 
-Kurzfassung: pytest by default, or the test runner the project has set up
+Kurzfassung: standardmäßig pytest, oder der Test Runner, den das Projekt eingerichtet hat
 
-- `pytest` is the template's usual choice, with fixtures instead of repeating setup code in every
-  test module; use the test runner the project actually has configured (see `R-code-tools`).
-- After a red run, rerun the last failed tests first (`--lf`), then everything. Stop after N failures
-  (`-x`, `--maxfail=N`) only where the project wants it; it hides every further failure.
-- Watch a long run (past about five minutes) with `.act/scripts/watch_run.py --runner pytest` on `-v` output, so the
-  first red test is seen while the run goes on.
-
-_(noch nicht übersetzt)_
+- `pytest` ist die übliche Wahl des Templates, mit Fixtures statt wiederholtem Setup-Code in jedem
+  Testmodul; den Test Runner verwenden, den das Projekt tatsächlich konfiguriert hat (siehe `R-code-tools`).
+- Nach einem roten Lauf zuerst die zuletzt fehlgeschlagenen Tests erneut ausführen (`--lf`), dann alles. Nach N
+  Fehlschlägen (`-x`, `--maxfail=N`) nur dort abbrechen, wo das Projekt es will; es verbirgt jeden weiteren
+  Fehlschlag.
+- Einen langen Lauf (über etwa fünf Minuten) mit `.act/scripts/watch_run.py --runner pytest` auf `-v`-Ausgabe
+  beobachten, damit der erste rote Test sichtbar wird, während der Lauf weitergeht.
 
 ## react
 
@@ -1750,19 +1753,18 @@ Kurzfassung: snake_case, Tabellen im Plural, Spalten im Singular
 
 ### CR-sql-migrations
 
-**Migration discipline**
+**Migrationsdisziplin**
 
-Kurzfassung: versioned naming, idempotent, reversible, one tool
+Kurzfassung: versionierte Benennung, idempotent, umkehrbar, ein Werkzeug
 
-- Name migrations with a version (sequence number or timestamp) plus a description; one file per change.
-- Write migrations idempotently (`IF NOT EXISTS` or an existence check) — running an already-migrated
-  state again must not fail.
-- Ship a down-migration with every migration where the migration tool supports it.
-- A migration that has run anywhere outside your own development database is never edited; a fix is a new
-  migration.
-- Use one migration tool consistently (e.g. Flyway, Prisma Migrate, Alembic); don't mix.
-
-_(noch nicht übersetzt)_
+- Migrationen mit einer Version (laufende Nummer oder Zeitstempel) plus Beschreibung benennen; eine Datei
+  pro Änderung.
+- Migrationen idempotent schreiben (`IF NOT EXISTS` oder eine Existenzprüfung) — ein erneuter Lauf über
+  einen bereits migrierten Stand darf nicht fehlschlagen.
+- Zu jeder Migration eine Down-Migration mitliefern, wo das Migrationswerkzeug das unterstützt.
+- Eine Migration, die irgendwo außerhalb der eigenen Entwicklungsdatenbank gelaufen ist, wird nie bearbeitet; eine
+  Korrektur ist eine neue Migration.
+- Ein Migrationswerkzeug konsequent verwenden (z. B. Flyway, Prisma Migrate, Alembic); nicht mischen.
 
 ### CR-sql-mariadb
 

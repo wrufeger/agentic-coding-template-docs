@@ -3,7 +3,7 @@ title: Eigene Regeln, Skills und Rollen
 description: Regeldatei, Overrides, Skill-Kopien, Rollen-Brücken sowie Export und Import von Einstellungen hinter den eigenen Ergänzungen eines Projekts.
 sidebar:
   order: 2
-sourceHash: 14b00eaa778f6d14ee91ce188c65012f6a22af0905e550c041960b85a94ebaba
+sourceHash: c682ff73af54f9721c9965ed23e046cc489f672ac1687c7c06feacd433b6f2bd
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Eigene Regeln, Skills und Rollen](/agentic-coding-template-docs/de/guides/own-skills-and-rules/): wie die Regeldatei gelesen und aktuell gehalten wird, wo ein Override gesucht wird, wie Skill-Kopien und Rollen-Brücken entstehen und welche Optionen Export und Import von Einstellungen haben.
@@ -30,7 +30,7 @@ Importe in `docs/ai/local/rules.md` werden relativ zu `docs/ai/local/` aufgelös
   - Eine eingerückte Liste direkt unter einer eigenen Regel (oder einer `replaces`-Zeile) gehört zu ihr und wird als Teil ihres Textes gelesen.
   - Halte jede eigene Regel auf einer Zeile: Vorfall, Beleg und Kennungen gehören in die Projektdoku, die nicht in jeder Sitzung geladen wird.
   - Der Abschnitt „Own rules“ des Gerüsts von `coding_rules.md` hat eine Tabelle, wohin welche Art Regel gehört (eine eigene Regel, eine pfadgebundene Regeldatei unter `.claude/rules/`, ein eigener Regelsatz, die Projektdoku oder nirgends).
-  - `act-doctor` warnt, wenn die Abschnitte „Own rules“ von `docs/ai/local/rules.md` und `docs/project/coding_rules.md` zusammen `own-rules-budget` überschreiten (Default 6000 Zeichen, `off` oder `0` schaltet es ab), und nennt bis zu fünf Zeilen, die wie Verlauf klingen; es blockiert nie. Siehe [Checks](/agentic-coding-template-docs/de/reference/configuration/#checks).
+  - `act-doctor` warnt, wenn die Abschnitte „Own rules“ von `docs/ai/local/rules.md` und `docs/project/coding_rules.md` samt den mit `@` eingebundenen Dateien (auch verschachtelte, so tief wie Claude Code sie lädt, jede einmal; nicht die unter `.act/` oder außerhalb des Projekts) zusammen `own-rules-budget` überschreiten (Default 6000 Zeichen, `off` oder `0` schaltet es ab), und nennt bis zu fünf Zeilen, die wie Verlauf klingen; es blockiert nie. Siehe [Checks](/agentic-coding-template-docs/de/reference/configuration/#checks).
 
 ### Was ein Worker bekommt
 

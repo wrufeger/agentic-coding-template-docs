@@ -9,8 +9,6 @@ sidebar:
 
 :::note
 Erzeugt aus dem Template-Stand [`1c48ac1`](https://github.com/wrufeger/agentic-coding-template/commit/1c48ac10fb85ed29889e57a7e5e6dce66b7bcf6b).
-
-Einzelne Einträge dieser Seite sind noch nicht übersetzt oder veraltet; sie stehen auf Englisch da und sind mit _(noch nicht übersetzt)_ markiert.
 :::
 
 Eine Zeile je Script unter `.act/scripts/`; die Abschnitte je Script weiter unten sind jeweils die eigene `--help`-Ausgabe des Scripts, nicht von Hand abgetippt. Neu erzeugen mit `python .act/scripts/script_docs.py`, nachdem die Argumente eines Scripts geändert wurden — `--check` erkennt Abweichungen, und `doctor.py` meldet sie als Befund.
@@ -66,7 +64,7 @@ Eine Zeile je Script unter `.act/scripts/`; die Abschnitte je Script weiter unte
 | [`unit_copies.py`](#unit_copiespy) | Werkzeugkopien für die eigenen Skills und Rollen eines Projekts — ein von Hand unter docs/ai/local/skills/&lt;name>/ geschriebener Skill bekommt seine Kopien unter… | direct (session start and update.py call it; run by hand to create the copies at once) |
 | [`update.py`](#updatepy) | Holt einen neueren Stand des Templates in ein bereits initialisiertes Projekt. Zehn Schritte, immer in derselben Reihenfolge: das Template in ein temporäres Verzeichnis holen… | skill `act-update` (`--plan` and `--versions` alone are direct (skill `act-version`); names each active package's `requires-template` and a newer zip, fetches no package and runs no package code) |
 | [`usage.py`](#usagepy) | Lokaler Nutzungszähler — wie oft jede Rolle startet, mit welchem Tier/Modell; wie oft jeder Skill, Slash-Befehl, jedes Script und jede Checkliste genutzt wird… | direct |
-| [`watch_run.py`](#watch_runpy) | Watches a test or probe run while it is still going and reports the first red line at once, instead of leaving the failure unnoticed until… | direct (for a test or probe run expected to take longer than about five minutes; `R-cost-wait`) |
+| [`watch_run.py`](#watch_runpy) | Beobachtet einen Test- oder Probenlauf, während er noch läuft, und meldet die erste rote Zeile sofort, statt den Fehler bis… | direct (for a test or probe run expected to take longer than about five minutes; `R-cost-wait`) |
 | [`whiteboard.py`](#whiteboardpy) | Das Whiteboard je Person `docs/ai/whiteboard-<identity>.md` — eine versionierte Datei für jede Person eines Projekts, von dieser Person geschrieben als… | direct (session start and init call it; run by hand to record entries as processed) |
 | [`worker_scopes.py`](#worker_scopespy) | Gibt den festgehaltenen Write Scope eines Workers DIESER Sitzung frei, der nachweislich beendet ist. Der Agent/Task-Start des Orchestrators hält einen Eintrag fest… | direct (the overlap refusal names it; `--free` only with a transcript proof that the worker ended) |
 

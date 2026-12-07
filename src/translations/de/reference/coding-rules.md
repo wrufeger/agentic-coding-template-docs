@@ -179,7 +179,7 @@ summary: Secrets über Secret Store und Umgebung, maskiert, nie ausgegeben, nie 
   gelöscht.
 
 ## CR-ci-runtime
-<!-- source: e5dff1267d4372a6 -->
+<!-- source: daadf8d81c053ccb -->
 Caching, Concurrency, Timeouts
 summary: Caches nach Lockfile benannt, Concurrency-Gruppen, Job-Timeouts, dieselben Prüfungen wie lokal
 
@@ -187,8 +187,14 @@ summary: Caches nach Lockfile benannt, Concurrency-Gruppen, Job-Timeouts, diesel
   `cache:key:files`), nie über einen festen String; heruntergeladene Abhängigkeiten cachen, nicht die
   Build-Ausgabe nicht vertrauenswürdiger Branches.
 - `concurrency:` mit `cancel-in-progress: true` für Pull-Request-Prüfungen setzen; nie einen laufenden Deploy
-  oder Release abbrechen — dafür eine Gruppe ohne Abbruch vergeben. GitLab: `interruptible: true` und
-  `resource_group` für Deploys.
+  oder Release abbrechen — dafür eine Gruppe ohne Abbruch vergeben. GitLab: `resource_group` für Deploys.
+- GitLab: die Jobs von Branch-Pipelines mit `interruptible: true` markieren, damit ein neuerer Commit auf derselben
+  Ref den überholten Lauf abbricht; nie einen Deploy-Job.
+- Die als kritisch markierten Tests zuerst in einer schnellen Stage laufen lassen, damit ein Rot dort die Pipeline
+  früh beendet; nach N Fehlschlägen (`--max-failures`/`-x`, `--maxfail`, `--bail`) nur dort abbrechen, wo das
+  Projekt es will: es verbirgt weitere Fehlschläge.
+- Einen langen Test-Job (über etwa fünf Minuten) mit `.act/scripts/watch_run.py` beobachten: GitLab `glab ci trace
+  <job> | python .act/scripts/watch_run.py --runner <runner>`; GitHub hat keinen dokumentierten Live-Log-Stream.
 - `timeout-minutes:` (GitLab `timeout:`) an jedem Job setzen; der Standard der Plattform liegt bei Stunden.
 - CI führt dieselben Befehle aus, die das Projekt für die lokale Nutzung dokumentiert (`docs/ai/config.md`,
   `R-code-tools`) — keine Prüfung, die nur in der Pipeline existiert. Eine fehlschlagende Prüfung wird im
@@ -627,7 +633,7 @@ summary: jedes Promise erwartet, zurückgegeben oder abgefangen; unbehandelte Re
   der loggt und mit Fehlercode beendet.
 
 ## CR-javascript-toolchain
-<!-- source: a0f0841e71ef53ba -->
+<!-- source: 7f48376c5e5e0a96 -->
 Node-Version, Lint, Format, Tests
 summary: Node-Version gepinnt, ESLint 9+ Flat Config, Prettier, node:test oder Vitest, Lockfile
 
@@ -645,6 +651,11 @@ summary: Node-Version gepinnt, ESLint 9+ Flat Config, Prettier, node:test oder V
   `pnpm install --frozen-lockfile` oder `yarn install --immutable`, nie eine schlichte Installation. Mit pnpm
   ersetzen `pnpm update` und `pnpm why <package>` die Befehle `npm update` / `npm ls`; Script-Argumente
   gehen ohne `--` (`pnpm run test -t name`).
+- Eigene Script-Optionen tragen nie den Namen einer Node-Option (`--env-file`, `--env-file-if-exists`, `--require`,
+  `--import`). Eine Env-Datei, deren Inhalt die Prozessumgebung nicht ändern darf, liest das Script selbst mit
+  `util.parseEnv` (der Inhalt wird in ein Objekt geparst, nicht `process.loadEnvFile`, das in `process.env`
+  schreibt); Node wendet außerdem `NODE_OPTIONS` aus einer mit `--env-file` angegebenen Datei an. `util.parseEnv`
+  braucht Node v20.12.0 oder v21.7.0 oder neuer; die installierte Version prüfen (`R-code-version`).
 - Ein fehlschlagendes Lint oder ein fehlschlagender Test wird im Code behoben, nicht mit `eslint-disable`
   zum Schweigen gebracht (`R-code-checks-intact`).
 
@@ -896,7 +907,7 @@ summary: ESLint mit `@nuxt/eslint` plus Prettier, oder was das Projekt eingerich
   (siehe `R-code-tools`).
 
 ## CR-nuxt-tests
-<!-- source: 937bacfc63bf8cbe -->
+<!-- source: eae9c6b351e72caf -->
 Unit- und End-to-End-Tests
 summary: standardmäßig vitest/Playwright, aber die Suite, die das Projekt ausführt, muss bestehen; verankerte Locators, isolierte parallele Testserver, Typecheck mit eigenem `buildDir`
 
@@ -906,6 +917,13 @@ summary: standardmäßig vitest/Playwright, aber die Suite, die das Projekt ausf
   verwenden (siehe `R-code-tools`).
 - Welche Test-Suiten das Projekt tatsächlich hat, die existieren und laufen; eine Änderung, die sie bricht,
   ist nicht fertig.
+- Nach einem roten Lauf zuerst die zuletzt fehlgeschlagenen Tests erneut ausführen (Playwright `--last-failed`,
+  Vitest `--lastFailed`), dann alles. Tests, die von einer anderen Gruppe abhängen (ein Setup- oder Login-Projekt),
+  dürfen nach einem Fehlschlag nicht stillschweigend wegfallen: die abhängige Gruppe noch einmal ohne die
+  Abhängigkeit ausführen und die Berichte zusammenführen. Nach N Fehlschlägen (Playwright `--max-failures`/`-x`,
+  Vitest `--bail`) nur dort abbrechen, wo das Projekt es will; es verbirgt jeden weiteren Fehlschlag.
+- Einen langen Lauf (über etwa fünf Minuten) mit `.act/scripts/watch_run.py --runner playwright|vitest`
+  beobachten, damit der erste rote Test sichtbar wird, während der Lauf weitergeht.
 - Einen Locator aus Rolle und Name vollständig verankern: Ein Pflichtfeld kann `*` in seinem zugänglichen Namen
   tragen, sodass `/^Name/` auf mehrere Felder passt und der Strict Mode von Playwright fehlschlägt; `/^Name\*?$/`
   verwenden.
@@ -1360,12 +1378,17 @@ summary: standardmäßig ruff für Lint und Formatierung, oder was das Projekt e
   tatsächlich konfiguriert hat (siehe `R-code-tools`).
 
 ## CR-python-tests
-<!-- source: 45c09e28763d538d -->
+<!-- source: 3230f1b4f7a19386 -->
 Unit-Tests
 summary: standardmäßig pytest, oder der Test Runner, den das Projekt eingerichtet hat
 
 - `pytest` ist die übliche Wahl des Templates, mit Fixtures statt wiederholtem Setup-Code in jedem
   Testmodul; den Test Runner verwenden, den das Projekt tatsächlich konfiguriert hat (siehe `R-code-tools`).
+- Nach einem roten Lauf zuerst die zuletzt fehlgeschlagenen Tests erneut ausführen (`--lf`), dann alles. Nach N
+  Fehlschlägen (`-x`, `--maxfail=N`) nur dort abbrechen, wo das Projekt es will; es verbirgt jeden weiteren
+  Fehlschlag.
+- Einen langen Lauf (über etwa fünf Minuten) mit `.act/scripts/watch_run.py --runner pytest` auf `-v`-Ausgabe
+  beobachten, damit der erste rote Test sichtbar wird, während der Lauf weitergeht.
 
 ## react
 <!-- source: c0bdebf2f0ad5ae3 -->
@@ -1589,7 +1612,7 @@ summary: snake_case, Tabellen im Plural, Spalten im Singular
 - Für Tabellennamen den Plural verwenden, für Spaltennamen den Singular.
 
 ## CR-sql-migrations
-<!-- source: 1555ff10f74b12c8 -->
+<!-- source: 59325cc8c809f3a1 -->
 Migrationsdisziplin
 summary: versionierte Benennung, idempotent, umkehrbar, ein Werkzeug
 
@@ -1598,6 +1621,8 @@ summary: versionierte Benennung, idempotent, umkehrbar, ein Werkzeug
 - Migrationen idempotent schreiben (`IF NOT EXISTS` oder eine Existenzprüfung) — ein erneuter Lauf über
   einen bereits migrierten Stand darf nicht fehlschlagen.
 - Zu jeder Migration eine Down-Migration mitliefern, wo das Migrationswerkzeug das unterstützt.
+- Eine Migration, die irgendwo außerhalb der eigenen Entwicklungsdatenbank gelaufen ist, wird nie bearbeitet; eine
+  Korrektur ist eine neue Migration.
 - Ein Migrationswerkzeug konsequent verwenden (z. B. Flyway, Prisma Migrate, Alembic); nicht mischen.
 
 ## CR-sql-mariadb

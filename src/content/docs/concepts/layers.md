@@ -50,7 +50,7 @@ A rule file excluded through `exclude` in `docs/ai/config.md` ([Scope](/agentic-
 Your own text goes in the sections at the end of the file:
 
 - `## Overrides`: ``- replaces `R-id`: <your wording>``. The line replaces the whole text of that rule, checked or not.
-- `## Own rules`: ``- `R-your-id`: text`` or a bare bullet, in addition to the template's rules. Keep them short: `act-doctor` warns when the own rules of `docs/ai/local/rules.md` and `docs/project/coding_rules.md` together pass the `own-rules-budget` check (default 6000 characters).
+- `## Own rules`: ``- `R-your-id`: text`` or a bare bullet, in addition to the template's rules. Keep them short: `act-doctor` warns when the own rules of `docs/ai/local/rules.md` and `docs/project/coding_rules.md` together pass the `own-rules-budget` check (default 6000 characters). Files they import with `@` count too, as deep as Claude Code loads them.
 
 The calls that list every rule with its state, and what `--validate` reports, are in the [Technical details](/agentic-coding-template-docs/technical/how-it-works/layers/#listing-and-checking-rules).
 

@@ -9,8 +9,6 @@ sidebar:
 
 :::note
 Erzeugt aus dem Template-Stand [`1c48ac1`](https://github.com/wrufeger/agentic-coding-template/commit/1c48ac10fb85ed29889e57a7e5e6dce66b7bcf6b).
-
-Einzelne Einträge dieser Seite sind noch nicht übersetzt oder veraltet; sie stehen auf Englisch da und sind mit _(noch nicht übersetzt)_ markiert.
 :::
 
 33 Skills. Ein Skill ist eine wiederverwendbare Prozedur, die der Assistent auf Anfrage oder dann ausführt, wenn seine Beschreibung zur Situation passt.
@@ -197,7 +195,7 @@ Quelle: `.act/skills/act-setup/SKILL.md`
 
 ## act-test-gap
 
-Use when asked to find test gaps, check test coverage for an area, backfill tests for existing code, or thin out a test suite that has grown redundant. Ends with a risk-ranked list of the real gaps and, after approval, targeted tests rather than coverage percentages; thinning out ends with a proposal list. _(noch nicht übersetzt)_
+Verwenden, wenn gebeten wird, Testlücken zu finden, die Testabdeckung eines Bereichs zu prüfen, Tests für bestehenden Code nachzuholen oder eine redundant gewachsene Test-Suite auszudünnen. Endet mit einer nach Risiko geordneten Liste der echten Lücken und, nach Freigabe, gezielten Tests statt Coverage-Prozenten; das Ausdünnen endet mit einer Vorschlagsliste.
 
 Quelle: `.act/skills/act-test-gap/SKILL.md`
 

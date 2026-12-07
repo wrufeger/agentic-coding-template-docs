@@ -3,7 +3,7 @@ title: Inbox, Aufgaben und Journal
 description: Ordner, Kopffelder, Statusablauf, Archiv, Compacting und Id-Vergabe hinter den Einträgen unter docs/ai/.
 sidebar:
   order: 1
-sourceHash: 0c79d7bcbcbf42bf922566acfb6cf0ea033fece6b892bc88916dad1b388b3541
+sourceHash: d13fec57a503bee403cc67861d4c688629c80445c461b31c13c16e255a62ad35
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/concepts/work-entries/): die Dateien und ihre Kopffelder, den Statusablauf, wie Archiv und Compacting arbeiten und wann ein Eintrag seine Id bekommt.
@@ -21,7 +21,9 @@ Diese Seite ergänzt die Mechanik hinter [Inbox, Aufgaben und Journal](/agentic-
 
 Worker (Sub-Agenten) schreiben nie nach `docs/ai/`; das tut nur der Hauptassistent (siehe [Rollen](/agentic-coding-template-docs/de/concepts/roles/)).
 
-Die Projektdokumentation unter `docs/project/` ordnet `R-docs-order`: eine `README.md` mit einer Zeile pro Datei und Unterordner in jedem Ordner mit fünf oder mehr Einträgen, und ein Thema pro Datei. Eine Konzeptdatei wird archiviert, sobald sie entschieden oder gebaut ist, mit demselben `entries.py archive <path>` wie jeder Eintrag.
+Die Projektdokumentation unter `docs/project/` ordnet `R-docs-order`: eine `README.md` mit einer Zeile pro Datei und Unterordner in jedem Ordner mit fünf oder mehr Einträgen, und ein Thema pro Datei.
+
+Eine Datei, die das Template über ihren Pfad liest (`testing.md`, `architecture.md`, `coding_rules.md` …), bleibt die Einstiegsdatei, wenn sie über etwa 300 Zeilen wächst; ihre Teile liegen im gleichnamigen Ordner daneben. `testing.md` führt kein Laufprotokoll. Eine Konzeptdatei wird archiviert, sobald sie entschieden oder gebaut ist, mit demselben `entries.py archive <path>` wie jeder Eintrag.
 
 ## Kopffelder
 

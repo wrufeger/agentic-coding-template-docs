@@ -112,7 +112,9 @@ python .act/scripts/packages.py settings <id>
 python .act/scripts/packages.py settings <id> <key>=<value>
 ```
 
-- **remove:** after your yes, `--yes <id>` gives the config rows back, drops the lock entry, unloads the package and deletes its folder.
+- **remove (active package):** the plan has a `uses:` list of where the project and other active packages name it (`path:line`; conversation files under `docs/ai/` skipped; settings named only). While a listed place stands, or if git could not list the files, `--yes` is refused unless `--despite-uses` is added.
+- **remove (resting folder, never installed):** one run deletes the folder and its zips.
+- **remove, after your yes:** `--yes <id>` gives the config rows back, drops the lock entry, unloads the package and deletes its folder.
 - **settings:** shows `(not set)` where there is no answer. Example: `python .act/scripts/packages.py settings teach teach-lessons=docs` sets the answer for `teach`. The file is versioned: never put a secret into a setting.
 
 ## Related

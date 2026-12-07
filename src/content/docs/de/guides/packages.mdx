@@ -3,7 +3,7 @@ title: Pakete nutzen
 description: Packages aus dem allgemeinen Package-Repository finden, installieren, aktualisieren und entfernen, oder ein eigenes oder fremdes Package hinzufügen.
 sidebar:
   order: 8
-sourceHash: a1e7bfdbd5a5a29e314b7e16b9a4b0b95ce110f78e1efb6ceac141d947ed086c
+sourceHash: ca5df164816b562b6b741e7a396bf2559a8966fea2b529941f9374e506c943e9
 ---
 
 import { Steps } from '@astrojs/starlight/components';
@@ -62,7 +62,11 @@ Es holt das Package und zeigt bei einer höheren Version den Plan als `update <o
 
 <Chat>/act-packages remove teach</Chat>
 
-Der Assistent zeigt die Dateiliste, die Diffs und den Ordner, der geht, und fragt „Remove `<id>`?“. Nach deinem Ja gibt er die Config-Zeilen zurück, entfernt den Lock-Eintrag, entlädt das Package und löscht seinen Ordner. Sag es vorher, wenn der Ordner ruhend bleiben soll. Was du in den Dateien, die das Package berührt hat, von Hand geändert hast, bleibt deins.
+Der Assistent zeigt die Dateiliste, die Diffs und den Ordner, der geht. Dann fragt er „Remove `<id>`?“. Nach deinem Ja gibt er die Config-Zeilen zurück, entfernt den Lock-Eintrag, entlädt das Package und löscht seinen Ordner. Danach führt er die Prüfungen des Projekts aus.
+
+Bei einem aktiven Package listet der Plan außerdem unter `uses:` auf, wo dein Projekt und andere aktive Packages es nennen (`path:line`). Solange eine gelistete Stelle steht oder Git die Dateien nicht auflisten konnte, wird das Entfernen verweigert, außer du sagst, dass es trotz der Verwendungen weitergehen soll.
+
+Ein Package, das ungenutzt ruht und nie installiert war, geht in einem Lauf: sein Ordner und seine Zips. Sag es vorher, wenn der Ordner ruhend bleiben soll. Was du in den Dateien, die das Package berührt hat, von Hand geändert hast, bleibt deins.
 
 Ein Package, dessen Ordner fehlt oder dessen Datei vom Lock abweicht, steht in der Liste als `broken`. Die Abhilfe ist erneut `/act-packages add <id>` oder das Entfernen.
 

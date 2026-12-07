@@ -3,7 +3,7 @@ title: Rollen und Worker
 description: Caps, Write Scope, Prüfungen, Regeln, Git-Zugriff und Messwerte hinter den Rollen und Workern.
 sidebar:
   order: 3
-sourceHash: 5abf575a6170f2854a901d882a2969b8073a9448d1d73096d757e83398718d09
+sourceHash: 3de137ec06b7a248db407b8fba2b2abcea544f4b44529b1cbf68396198e62153
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Rollen und Worker](/agentic-coding-template-docs/de/concepts/roles/): wie ein Auftrag abgegrenzt wird, was die Prüfungen ablehnen und was gemessen wird.
@@ -47,7 +47,7 @@ Der `reviewer`:
 
 ### Lesende Rollen
 
-- `explorer`, `debugger`, `quick-check` und `reviewer` liefern ihr Ergebnis nur als Text in der Antwort. Sie schreiben keine Ergebnis- oder Brief-Datei, auch nicht über Heredoc, Script oder einen anderen Umweg; ein Auftrag, der eine Datei verlangt, bekommt den Text mit einem Hinweis zurück.
+- `explorer`, `debugger`, `quick-check` und `reviewer` liefern ihr Ergebnis nur als Text in der Antwort. Sie schreiben nichts außerhalb von `.act-local/tmp/` und keine Ergebnis- oder Brief-Datei, auch nicht über Heredoc, Script oder einen anderen Umweg; ein Auftrag, der eine Datei verlangt, bekommt den Text mit einem Hinweis zurück.
 - Eine Rolle ohne Write-Werkzeug bekommt `Write scope: none`, den einzigen Wert für sie, und der Orchestrator schreibt ihr eine Brief-Datei.
 - `debugger` reproduziert durch Ausführen nur, wenn der Auftrag eine `Tests:`-Zeile hat. Er schlägt ein `git bisect` mit dem guten und dem schlechten Commit vor, statt es auszuführen, denn `git bisect` checkt aus und Git ist für einen Worker nur lesend.
 
@@ -102,7 +102,10 @@ Ein Auftrag, der Tests oder Proben ausführt, fügt eine Zeile `Tests:` mit den 
 
 Gleichzeitig laufende Worker brauchen getrennte Write Scopes. Arbeit, die voraussichtlich länger als etwa fünf Minuten läuft, wird zuerst auf unabhängige Teile geprüft, die parallel laufen können, etwa Test- und Probenläufe, Fallkataloge, Aufträge über getrennte Dateien oder ein Review je geprüfter Stelle (`R-cost-delegate`).
 
+Ein Test- oder Probenlauf dieser Länge wird mit `.act/scripts/watch_run.py` (Logdatei oder stdin) beobachtet, das die erste rote Zeile sofort meldet (`R-cost-wait`).
+
 - `worker-scope-overlap` lehnt einen Start ab, dessen Scope sich mit dem eines noch laufenden Workers überschneidet.
+- Ein Start ganz ohne `Write scope:` und `Tests:` zählt nur für `web-fetch`, `claude-code-guide` und einen Projekt-Agenten, der nur lesende Werkzeuge nennt, als `Write scope: none`; im Zweifel zählt er als alles schreibend.
 - Ebenso lehnt er einen Start ab, dessen `Tests:`-Verzeichnis den Write Scope eines laufenden Workers trifft oder umgekehrt, denn ein halb geschriebener Baum ließe den Lauf scheitern. Die Hauptsitzung bekommt nur einen Hinweis, nie eine Ablehnung.
 - Die Ablehnung nennt drei Auswege: getrennte Scopes; einen gemeinsamen Auftrag für Aufgaben an denselben Dateien (nach `R-cost-delegate`: ein Scope, ein höherer Cap, ein Review); oder Warten.
 - Ein Worker, der nicht mehr gebraucht wird, wird mit `TaskStop` angehalten, das gibt seinen Scope sofort frei. Ein Worker, der mit einer Nachricht fortgesetzt wird, behält den Scope seines Auftrags.

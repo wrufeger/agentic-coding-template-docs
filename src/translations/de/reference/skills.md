@@ -124,8 +124,8 @@ Verwenden, wenn gebeten wird, SEO zu prüfen, warum Seiten in der Suche schlecht
 Verwenden, um in einem frischen Template-Klon ein Projekt einzurichten, oder wenn der Besitzer bittet, eines einzurichten, zu initialisieren oder zu installieren (Auslöser „Setup“, „initialisieren“, „installieren“, „richte … ein“, „neues Projekt“). Dockt diesen Checkout an ein Projekt an. Nicht, um bestehende Doku zu übernehmen - dafür act-adopt.
 
 ## act-test-gap
-<!-- source: 7afe0e3b15df3a11 -->
-Verwenden, wenn gebeten wird, Testlücken zu finden, die Testabdeckung eines Bereichs zu prüfen oder Tests für bestehenden Code nachzuholen. Endet mit einer nach Risiko geordneten Liste der echten Lücken und, nach Freigabe, gezielten Tests statt Coverage-Prozenten.
+<!-- source: 5f84f1d5e44f60e5 -->
+Verwenden, wenn gebeten wird, Testlücken zu finden, die Testabdeckung eines Bereichs zu prüfen, Tests für bestehenden Code nachzuholen oder eine redundant gewachsene Test-Suite auszudünnen. Endet mit einer nach Risiko geordneten Liste der echten Lücken und, nach Freigabe, gezielten Tests statt Coverage-Prozenten; das Ausdünnen endet mit einer Vorschlagsliste.
 
 ## act-update
 <!-- source: 6d55733cf8be7f23 -->

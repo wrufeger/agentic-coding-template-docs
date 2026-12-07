@@ -199,6 +199,10 @@ Holt einen neueren Stand des Templates in ein bereits initialisiertes Projekt. Z
 <!-- source: 5f4b17ec0429dca6 -->
 Lokaler Nutzungszähler — wie oft jede Rolle startet, mit welchem Tier/Modell; wie oft jeder Skill, Slash-Befehl, jedes Script und jede Checkliste genutzt wird…
 
+## table:watch_run.py
+<!-- source: 19b4f2e75033a75a -->
+Beobachtet einen Test- oder Probenlauf, während er noch läuft, und meldet die erste rote Zeile sofort, statt den Fehler bis…
+
 ## table:whiteboard.py
 <!-- source: a13c431e0f9dbc1c -->
 Das Whiteboard je Person `docs/ai/whiteboard-<identity>.md` — eine versionierte Datei für jede Person eines Projekts, von dieser Person geschrieben als…

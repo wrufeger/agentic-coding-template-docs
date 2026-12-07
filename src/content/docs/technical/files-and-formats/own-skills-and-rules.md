@@ -29,7 +29,7 @@ Imports in `docs/ai/local/rules.md` resolve relative to `docs/ai/local/`, hence 
   - An indented list directly below an own rule (or a `replaces` line) belongs to it and is read as part of its text.
   - Keep each own rule to one line: incident, evidence and identifiers belong in the project docs, which are not loaded in every session.
   - The "Own rules" section of the `coding_rules.md` scaffold has a table of where each kind of rule belongs (an own rule, a path-bound rule file under `.claude/rules/`, a rule set of its own, the project docs, or nowhere).
-  - `act-doctor` warns when the "Own rules" sections of `docs/ai/local/rules.md` and `docs/project/coding_rules.md` together pass `own-rules-budget` (default 6000 characters, `off` or `0` switches it off) and names up to five lines that read like history; it never blocks. See [Checks](/agentic-coding-template-docs/reference/configuration/#checks).
+  - `act-doctor` warns when the "Own rules" sections of `docs/ai/local/rules.md` and `docs/project/coding_rules.md` and the files they import with `@` (nested ones too, as deep as Claude Code loads them, each once; not those under `.act/` or outside the project) together pass `own-rules-budget` (default 6000 characters, `off` or `0` switches it off) and names up to five lines that read like history; it never blocks. See [Checks](/agentic-coding-template-docs/reference/configuration/#checks).
 
 ### What a worker gets
 

@@ -20,7 +20,9 @@ This page adds the mechanics behind [Work entries](/agentic-coding-template-docs
 
 Workers (sub-agents) never write to `docs/ai/`; only the main assistant does (see [Roles](/agentic-coding-template-docs/concepts/roles/)).
 
-The project documentation under `docs/project/` is ordered by `R-docs-order`: a `README.md` with one line per file and subfolder in every folder of five or more entries, and one topic per file. A concept file is archived once it is decided or built, with the same `entries.py archive <path>` as any entry.
+The project documentation under `docs/project/` is ordered by `R-docs-order`: a `README.md` with one line per file and subfolder in every folder of five or more entries, and one topic per file.
+
+A file the template reads by its path (`testing.md`, `architecture.md`, `coding_rules.md` …) stays the entry file when it grows past about 300 lines, with its parts in the folder of the same name beside it; `testing.md` holds no run log. A concept file is archived once it is decided or built, with the same `entries.py archive <path>` as any entry.
 
 ## Header fields
 

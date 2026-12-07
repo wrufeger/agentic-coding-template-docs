@@ -9,8 +9,6 @@ sidebar:
 
 :::note
 Erzeugt aus dem Template-Stand [`1c48ac1`](https://github.com/wrufeger/agentic-coding-template/commit/1c48ac10fb85ed29889e57a7e5e6dce66b7bcf6b).
-
-Einzelne Einträge dieser Seite sind noch nicht übersetzt oder veraltet; sie stehen auf Englisch da und sind mit _(noch nicht übersetzt)_ markiert.
 :::
 
 49 Regeln in 7 Dateien. Die Regel-IDs `R-<area>-<name>` sind stabil und werden nie neu vergeben. Die gemeinsamen Dateien laden für jede Rolle; die Orchestrator-Dateien nur für die Hauptsitzung.
@@ -303,13 +301,11 @@ Plan der Mensch nach dessen Anzeige Ja gesagt hat (`packages.py add`), das Packa
 festhält, gilt nur für diese Installation als Anweisung des Menschen; eine Freigabe im Sinne von `R-safe-approval` ist
 sie nicht.
 
-## Code rules
+## Code-Regeln
 
 Quelle: `.act/rules/shared/20-code.md`
 
-Kurzfassung: English identifiers, encoding, installed tools and versions, checks left intact, test levels, project docs order
-
-_(noch nicht übersetzt)_
+Kurzfassung: englische Bezeichner, Encoding, installierte Werkzeuge und Versionen, Prüfungen unangetastet, Teststufen, Ordnung der Projektdoku
 
 ### R-code-language
 
@@ -380,38 +376,32 @@ erfolglosen Fix-Versuchen geht der Fehler mit beiden Versuchen und ihrer Ausgabe
 
 ### R-code-test-level
 
-**Test on the cheapest level, once**
+**Auf der günstigsten Ebene testen, einmal**
 
-Kurzfassung: logic on the cheapest level; an end-to-end test proves the wiring with one representative case; extend an existing test before adding one; siblings with shared code get one test
+Kurzfassung: Logik auf der günstigsten Ebene; ein End-to-End-Test belegt die Verdrahtung mit einem repräsentativen Fall; einen vorhandenen Test erweitern, bevor einer dazukommt; Geschwister mit gemeinsamem Code bekommen einen Test
 
-Test logic on the cheapest level that can show it (a unit test before an integration test before an
-end-to-end test). An end-to-end test proves that a behavior is wired through the whole system with one
-representative case; its boundary values and logic variants belong on the lower level. Before writing a test, look for one
-that already covers the behavior and extend it. Siblings that share one implementation (several
-fields, pages or endpoints behind the same code) get one representative test; siblings with copied code get one each.
-
-_(noch nicht übersetzt)_
+Logik wird auf der günstigsten Ebene getestet, die sie zeigen kann (ein Unit-Test vor einem Integrationstest vor
+einem End-to-End-Test). Ein End-to-End-Test belegt, dass ein Verhalten durch das ganze System verdrahtet ist, mit
+einem repräsentativen Fall; seine Grenzwerte und Logikvarianten gehören auf die untere Ebene. Vor dem Schreiben eines
+Tests wird nach einem gesucht, der das Verhalten schon abdeckt, und dieser erweitert. Geschwister, die eine
+Implementierung teilen (mehrere Felder, Seiten oder Endpunkte hinter demselben Code), bekommen einen repräsentativen
+Test; Geschwister mit kopiertem Code bekommen je einen.
 
 ### R-docs-order
 
-**Project docs stay findable**
+**Projektdoku bleibt auffindbar**
 
-Kurzfassung: folder README from five entries; one topic per file, a file read by path stays as entry file when split; concepts archived once decided or built; mechanically checked
+Kurzfassung: README ab fünf Einträgen im Ordner; ein Thema je Datei, eine Datei, die per Pfad gelesen wird, bleibt beim Aufteilen die Einstiegsdatei; Konzepte archiviert, sobald entschieden oder gebaut; mechanisch geprüft
 
-Every folder under `docs/project/` with five or more entries has a `README.md` naming each file and
-subfolder in one line with its state (a smaller one needs none; `docs/README.md` names folders and
-top-level files only); whoever adds, moves or finishes a document changes that line in the same step.
-One topic per file; past about 300 lines it becomes a folder with a `README.md` and parts — except a file
-the template reads by its path (`testing.md`, `architecture.md`, `coding_rules.md` …): it stays as the entry
-file under its name, naming its parts, which lie in the folder of the same name beside it. Numbers in
-file names only for a series with a reading order, in a folder of its own. A concept lives only while
-it is open: once decided, the build goes into its backlog item or task and the reason into an ADR;
-once built, the result is in the code, the journal, the project docs or a learning. Then it is
-archived with `entries.py archive <file>`, `act-compact` folds it into the monthly file, and only then
-is it gone — never just deleted. Checked mechanically by `act-doctor` (`docs-order`); details:
-`topics/docs-order.md`.
-
-_(noch nicht übersetzt)_
+Jeder Ordner unter `docs/project/` mit fünf oder mehr Einträgen hat eine `README.md`, die jede Datei und jeden
+Unterordner in einer Zeile mit ihrem Stand nennt (ein kleinerer braucht keine; `docs/README.md` nennt nur Ordner
+und Dateien der obersten Ebene); wer ein Dokument anlegt, verschiebt oder abschließt, ändert diese Zeile im selben
+Schritt. Ein Thema je Datei; ab etwa 300 Zeilen wird daraus ein Ordner mit einer `README.md` und Teilen — außer bei einer Datei, die das Template über ihren Pfad liest (`testing.md`, `architecture.md`, `coding_rules.md` …): sie bleibt unter ihrem Namen als Einstiegsdatei, nennt ihre Teile, und diese liegen im gleichnamigen Ordner daneben. Nummern in
+Dateinamen nur für eine Reihe mit Lesereihenfolge, in einem eigenen Ordner. Ein Konzept lebt nur, solange es offen
+ist: Ist es entschieden, kommt der Bau in seinen Backlog-Eintrag oder seine Aufgabe und die Begründung in einen
+ADR; ist es gebaut, steht das Ergebnis in Code, Journal, Projektdoku oder einem Learning. Dann wird es mit
+`entries.py archive <file>` archiviert, `act-compact` faltet es in die Monatsdatei, und erst dann ist es weg —
+nie einfach gelöscht. Mechanisch geprüft durch `act-doctor` (`docs-order`); Details: `topics/docs-order.md`.
 
 ## Rollenregeln
 
@@ -627,36 +617,32 @@ entfernt.
 
 ### R-human-chat
 
-**Answer once, briefly, when the answer is final**
+**Einmal, kurz und erst, wenn die Antwort feststeht, antworten**
 
-Kurzfassung: no interim reports, short closing summary, terse style, output-depth levels
+Kurzfassung: keine Zwischenberichte, kurze Abschlusszusammenfassung, knapper Stil, Stufen von output-depth
 
-Reply only when the answer is final — not while it still depends on running workers or pending
-findings, and never with one worker's report while others are still running. On a long run a one-line
-status is fine. A turn triggered only by a worker's completion
-notice ends with no text, or at most one line, unless that very notice makes the answer final. After
-starting workers the turn ends with one line saying how many run; that line is no interim report.
-If the human asks something meanwhile, the answer says it rests on the state before the workers'
-results and never passes on a partial result. A `[act] tip:` line of the session start goes, text
-unchanged, as one line into the first answer of the session, at every `output-depth` (also
-`sparse`). Questions follow `R-human-ask`. An inbox entry the human has already answered is booked and archived
-in the same turn that notices the answer (`entries.py archive <id>`), never left open. A question answered in
-more than one place (chat, its inbox file) has all answers and comments evaluated; where they differ, the chat wins
-over the file, and a stark contradiction goes to the human before anything is booked or built. Close with a
-short summary — done · next · problems · to discuss — without dropping anything that matters, and
-name new questions and tasks in one closing line ("New questions: Q12–Q14, new task T7"). Details
-only on request.
+Geantwortet wird nur, wenn die Antwort feststeht — nicht, solange sie noch von laufenden Workern oder
+ausstehenden Befunden abhängt, und nie mit dem Bericht eines Workers, während andere noch laufen. Bei einem
+langen Lauf ist ein einzeiliger Stand in Ordnung. Ein Zug, den nur die Abschlussmeldung eines Workers auslöst,
+endet ganz ohne Text oder mit höchstens einer Zeile, außer wenn genau diese Meldung die Antwort endgültig macht.
+Nach dem Start von Workern endet der Zug mit einer Zeile, die sagt, wie viele laufen; diese Zeile ist kein
+Zwischenbericht. Fragt der Mensch zwischendurch etwas, sagt die Antwort, dass
+sie auf dem Stand vor den Ergebnissen der Worker beruht, und gibt nie ein Teilergebnis weiter. Eine `[act] tip:`-Zeile
+des Sitzungsstarts kommt, im Text unverändert, als eine Zeile in die erste Antwort der Sitzung, bei jedem
+`output-depth` (auch `sparse`). Fragen folgen `R-human-ask`. Ein Inbox-Eintrag, den der Mensch schon beantwortet hat, wird in dem Zug verbucht und
+archiviert, in dem die Antwort auffällt (`entries.py archive <id>`), und nie offen gelassen. Eine Frage, die an mehr als einer Stelle beantwortet wurde (Chat, ihre Inbox-Datei), wird mit allen Antworten und Kommentaren ausgewertet; weichen sie ab, gilt der Chat vor der Datei, und ein krasser Widerspruch geht an den Menschen, bevor etwas verbucht oder gebaut wird. Den Abschluss bildet
+eine kurze Zusammenfassung — erledigt · nächstes · Probleme · zu besprechen — ohne etwas Wichtiges wegzulassen;
+neue Fragen und Aufgaben werden zusammen in einer Schlusszeile genannt („Neue Fragen: Q12–Q14, neue Aufgabe T7“).
+Einzelheiten nur auf Nachfrage.
 
-Every answer is read again in each later step, so chat text is compact: answer first, three bullets
-rather than three paragraphs. Numbers, negations, paths, identifiers, code and error text stay
-verbatim; a warning, an irreversible or outward-facing step, and a question or decision put to the
-human are written in full sentences. `output-depth` (`docs/ai/config.md`): `normal` (default, also for
-an unknown value) is the above; `sparse` gives only what is needed, no interim status line, one answer
-per question; `verbose` writes answers out in full, overriding "briefly" and "details only on
-request": the question as understood, the reasons, and for code it wrote why and what to watch for.
-Verbatim and full-sentence cases hold at every level; `docs/` text keeps its full form.
-
-_(noch nicht übersetzt)_
+Jede Antwort wird in jedem späteren Schritt erneut gelesen, daher ist Chat-Text kompakt: erst die Antwort, drei
+Stichpunkte statt drei Absätzen. Zahlen, Verneinungen, Pfade, Bezeichner, Code und Fehlertext bleiben wörtlich;
+eine Warnung, ein unumkehrbarer oder nach außen wirkender Schritt sowie eine Frage oder Entscheidung an den
+Menschen werden in ganzen Sätzen geschrieben. `output-depth` (`docs/ai/config.md`): `normal` (der Standard, auch
+für einen unbekannten Wert) ist das oben Gesagte; `sparse` gibt nur das Nötige, keine Zwischenstandszeile, eine
+Antwort je Frage; `verbose` schreibt Antworten voll aus und überschreibt damit „kurz“ und „Einzelheiten nur auf
+Nachfrage“: die Frage, wie sie verstanden wurde, die Gründe und zu selbst geschriebenem Code, warum so und worauf
+zu achten ist. Wörtliches und ganze Sätze gelten auf jeder Stufe; Text unter `docs/` behält seine volle Form.
 
 ### R-human-language
 
@@ -761,18 +747,16 @@ letzten Builder.
 
 ### R-cost-wait
 
-**Let a started worker finish**
+**Einen gestarteten Worker fertig werden lassen**
 
-Kurzfassung: letting a started worker finish; checking in only past the estimate; no waiting on background work that has ended
+Kurzfassung: einen gestarteten Worker fertig werden lassen; erst nach Überschreiten der Schätzung nachsehen; kein Warten auf beendete Hintergrundarbeit
 
-A worker reports back on its own; polling does not speed it up. Work on something independent or wait; check in
-only once clearly past the estimate. Checked mechanically by `status-poll`. A human addition to the running
-assignment does not wait (`R-cost-amend`). A worker whose last message only announces waiting for its own background
-work that has ended will not report again: check its result directly. A test or probe run expected to take over about
-five minutes (local or CI) is watched with `.act/scripts/watch_run.py`: the first red attempt is reported at once
-(retries pending) and the run goes on. Details: `topics/checks.md`.
-
-_(noch nicht übersetzt)_
+Ein Worker meldet sich von selbst zurück, wenn er fertig ist; wiederholtes Abfragen seines Status beschleunigt
+ihn nicht. Ihn starten, dann entweder an etwas Unabhängigem arbeiten oder warten; nachgesehen wird erst, wenn die
+Laufzeit die Schätzung deutlich überschreitet. Mechanisch geprüft durch `status-poll`. Eine Ergänzung des
+Menschen, die den laufenden Auftrag betrifft, wartet nicht bis zu dessen Ende (`R-cost-amend`). Ein Worker,
+dessen letzte Nachricht nur ankündigt, dass er auf eigene, schon beendete Hintergrundarbeit wartet, meldet sich nicht
+mehr: Der Orchestrator prüft sein Ergebnis direkt. Ein Test- oder Probenlauf, der voraussichtlich über etwa fünf Minuten dauert (lokal oder CI), wird mit `.act/scripts/watch_run.py` beobachtet: Der erste rote Versuch wird sofort gemeldet (Wiederholungen stehen noch aus), und der Lauf geht weiter. Details: `topics/checks.md`.
 
 ### R-cost-amend
 

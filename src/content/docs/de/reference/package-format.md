@@ -9,8 +9,6 @@ sidebar:
 
 :::note
 Erzeugt aus dem Template-Stand [`1c48ac1`](https://github.com/wrufeger/agentic-coding-template/commit/1c48ac10fb85ed29889e57a7e5e6dce66b7bcf6b).
-
-Einzelne Einträge dieser Seite sind noch nicht übersetzt oder veraltet; sie stehen auf Englisch da und sind mit _(noch nicht übersetzt)_ markiert.
 :::
 
 Kurzfassung: der Ordneraufbau, der Kopf und die Abschnitte eines Packages, wie seine Einheiten heißen, das Zip und seine Signatur, Installieren und Entfernen
@@ -216,55 +214,52 @@ Zeile von `contents`, `tools`, `stack` und `RED <reason>`. Eine Datei wird als G
 kein `packages`-Objekt hat, eine ID auflistet, die keine Package-ID ist, oder ein Eintrag eine Version, einen Dateinamen
 oder ein optionales Feld der falschen Art hat. `--json` gibt dieselben Felder als JSON aus. Es schreibt nichts.
 
-## Installing and removing
+## Installieren und Entfernen
 
-`packages.py add <zip|folder|id>` takes a zip (with its `.sig` next to it), a package folder, or a package id: then the
-newest `.act-local/packages/<id>-<version>.zip`, else the resting folder `.act-local/packages/<id>/` (read as a folder,
-so unverified), else it refuses and names `fetch`. An id-shaped argument is always an id; write a folder of that name
-as `./<name>`. What a bare id picks up must be what its name says: a zip or folder whose `package.md` carries another
-id is refused, and so is a zip `<id>-<version>.zip` whose `package.md` carries another version.
+`packages.py add <zip|folder|id>` nimmt ein Zip (mit seinem `.sig` daneben), einen Package-Ordner oder eine Package-ID:
+dann das neueste `.act-local/packages/<id>-<version>.zip`, sonst den ruhenden Ordner `.act-local/packages/<id>/` (als
+Ordner gelesen, also unverified), sonst lehnt es ab und nennt `fetch`. Ein Argument in der Form einer ID ist immer eine
+ID; einen Ordner dieses Namens schreibt man als `./<name>`. Was eine bloße ID aufgreift, muss dem entsprechen, was ihr Name
+sagt: Ein Zip oder Ordner, dessen `package.md` eine andere ID trägt, wird abgelehnt, ebenso ein Zip `<id>-<version>.zip`,
+dessen `package.md` eine andere Version trägt.
 
-Without `--yes` it writes nothing. It prints the plan, the origin and admission (with `scan` the findings), `install`,
-`update <old> → <new>` or `downgrade <old> → <new>` (the same id again is an update, a lower version a downgrade,
-allowed after the yes like an update; the units the new version drops go), what happens to the folder
-`.act-local/packages/<id>/` (a resting folder that another source replaces is said to be replaced and deleted), the list of project
-files that change and a unified diff of each (`docs/ai/local/rules.md`, skill and role copies, `docs/ai/config.md`,
-`.act-lock.json`), and the line `install exactly this: python .act/scripts/packages.py add <source> --yes <code>`. The
-code is the first 12 hex digits of a package hash computed over the raw bytes of every package file, with no
-line-ending folding: any byte that changes after the plan was shown changes the code, and `--yes` with the old code is
-refused. (The lock's `sha256` below stays over the LF form.) The yes itself is the owner's: it is given in chat to the
-plan shown, and `--yes <code>` only carries it out; a plan is never shown and carried out in one step. The diff does not show an import line that the cut of a rule file takes out when the package disables all
-of its rules.
+Ohne `--yes` schreibt es nichts. Es gibt den Plan aus, die Herkunft und die Zulassung (mit `scan` die Funde), `install`,
+`update <old> → <new>` oder `downgrade <old> → <new>` (dieselbe ID noch einmal ist ein Update, eine niedrigere Version ein
+Downgrade, nach dem Ja wie ein Update erlaubt; die Einheiten, die die neue Version weglässt, gehen), was mit dem Ordner
+`.act-local/packages/<id>/` geschieht (ein ruhender Ordner, den eine andere Quelle ersetzt, wird als ersetzt und gelöscht
+genannt), die Liste der Projektdateien, die sich ändern, und einen Unified Diff jeder davon (`docs/ai/local/rules.md`, Skill-
+und Rollenkopien, `docs/ai/config.md`, `.act-lock.json`), und die Zeile `install exactly this: python .act/scripts/packages.py add <source> --yes <code>`. Der
+Code sind die ersten 12 Hex-Ziffern eines Package-Hashes, berechnet über die Rohbytes jeder Package-Datei, ohne
+Zeilenende-Angleichung: Jedes Byte, das sich ändert, nachdem der Plan gezeigt wurde, ändert den Code, und `--yes` mit dem
+alten Code wird abgelehnt. (Das `sha256` des Locks unten bleibt über der LF-Form.) Das Ja selbst gehört dem Besitzer: Es
+wird im Chat zum gezeigten Plan gegeben, und `--yes <code>` führt es nur aus; ein Plan wird nie in einem Schritt gezeigt
+und ausgeführt. Der Diff zeigt keine Importzeile, die der Schnitt einer Regeldatei herausnimmt, wenn das Package alle ihre
+Regeln abschaltet.
 
-With `--yes <code>` the staged folder moves to `.act-local/packages/<id>/` (an old one is moved aside first), the check
-rows are set, the lock entry is written and the package is loaded. A failure on the way, also a file the loading cannot
-write, puts everything back from the bytes saved before (the lock, the config, every file the loading writes) and exits
-1 with the path and the kind of error, never a file's content. Then, for `contains-code: yes` with an `install.py`,
-it runs once (argument list, the project root as working folder, no input, its output written to a file in the staging
-folder and shown afterwards, cut at 20 000 bytes, a limit of 300 seconds). At the limit the process and everything it
-started are ended, also on Windows and also when it left a child process that keeps the output open. On a time-out or
-an exit other than 0 the package stays installed, the message names `remove`, and the exit is 1. A process that
-`install.py` left running after it exited normally is not ended; if it still holds the output file, the staging folder
-stays and the message names it. Then, with an `install.md`, one line tells the AI agent to follow it now: the
-`install.md` of a package the owner said yes to, after the plan, counts as the owner's instruction for that installation
-only. Neither runs in a dry run or from any session-start or check path.
+Mit `--yes <code>` wird der bereitgestellte Ordner nach `.act-local/packages/<id>/` verschoben (ein alter wird vorher
+beiseitegelegt), die Prüfzeilen werden gesetzt, der Lock-Eintrag wird geschrieben und das Package wird geladen. Ein Fehler
+unterwegs, auch eine Datei, die das Laden nicht schreiben kann, stellt alles aus den zuvor gesicherten Bytes wieder her (den
+Lock, die Config, jede Datei, die das Laden schreibt) und endet mit Exit 1 mit dem Pfad und der Art des Fehlers, nie dem
+Inhalt einer Datei. Dann läuft bei `contains-code: yes` mit einem `install.py` dieses einmal (Argumentliste, die
+Projektwurzel als Arbeitsordner, keine Eingabe, seine Ausgabe in eine Datei im Staging-Ordner geschrieben und danach
+gezeigt, bei 20 000 Bytes abgeschnitten, ein Limit von 300 Sekunden). Am Limit werden der Prozess und alles, was er
+gestartet hat, beendet, auch unter Windows und auch, wenn er einen Kindprozess hinterlassen hat, der die Ausgabe offen hält.
+Bei einem Time-out oder einem Exit ungleich 0 bleibt das Package installiert, die Meldung nennt `remove`, und der Exit ist
+1. Ein Prozess, den `install.py` nach einem normalen Ende weiterlaufen lässt, wird nicht beendet; hält er die Ausgabedatei
+noch offen, bleibt der Staging-Ordner, und die Meldung nennt ihn. Dann, mit einer `install.md`, weist eine Zeile den
+KI-Agenten an, ihr jetzt zu folgen: Die `install.md` eines Packages, zu dem der Besitzer nach dem Plan Ja gesagt hat, gilt
+als Anweisung des Besitzers nur für diese eine Installation. Beides läuft weder im Dry Run noch aus einem Sitzungsstart-
+oder Prüfpfad.
 
-`packages.py remove <id> [--keep]` shows the same plan and diff for taking the package out and the folder that goes;
-`--yes <id>` gives the check rows back, drops the lock entry, unloads the package and deletes
-`.act-local/packages/<id>/` (never following a link), unless `--keep`, which leaves the folder resting: nothing loads
-from a folder the lock does not record. It works when the folder is already missing, and a resting folder with no lock
-entry is deleted the same way, together with the zips `fetch` kept for it. For an active package the plan first lists
-under `uses:`, as `path:line`, where the project (outside `.act/`, `.act-local/` and the conversation files of
-`docs/ai/`) and the folders of other active packages name its rule ids, skills, roles, coding sets, topics, scripts,
-check modules or setting keys; its settings set in `docs/ai/config.md` are named only. `--yes` is refused while such a
-place stands, or while that search could not run, unless `--despite-uses` is given; the package format has no
-`requires` field, so a dependency written in other words is not found. For an id with neither a lock entry nor a folder, `remove <id>` names the files
-`fetch` kept for it (`<id>-X.Y.Z.zip` and `.zip.sig` in `.act-local/packages/`) and `--yes <id>` deletes them.
-`add` followed by `remove` leaves the project byte for byte as it was. `packages.py list`
-shows the lock's packages and the resting folders and names a broken package (its folder is missing or a file differs
-from the lock) with the fix: `add <id>` again, or `remove <id>`.
-
-_(noch nicht übersetzt)_
+`packages.py remove <id> [--keep]` zeigt denselben Plan und Diff für das Herausnehmen des Packages und den Ordner, der
+geht; `--yes <id>` gibt die Prüfzeilen zurück, entfernt den Lock-Eintrag, entlädt das Package und löscht
+`.act-local/packages/<id>/` (folgt nie einem Link), außer mit `--keep`, das den Ordner ruhen lässt: Aus einem Ordner, den
+der Lock nicht verzeichnet, wird nichts geladen. Es funktioniert, wenn der Ordner schon fehlt, und ein ruhender Ordner ohne
+Lock-Eintrag wird auf dieselbe Weise gelöscht, zusammen mit den Zips, die `fetch` dafür behalten hat. Bei einem aktiven Package nennt der Plan zuerst unter `uses:`, als `path:line`, wo das Projekt (außerhalb von `.act/`, `.act-local/` und der Gesprächsdateien von `docs/ai/`) und die Ordner anderer aktiver Packages seine Regel-IDs, Skills, Rollen, Coding-Sets, Topics, Scripts, Prüfmodule oder Einstellungsschlüssel nennen; seine in `docs/ai/config.md` gesetzten Einstellungen werden nur genannt. `--yes` wird abgelehnt, solange eine solche Stelle steht oder solange diese Suche nicht laufen konnte, es sei denn, `--despite-uses` ist angegeben; das Package-Format hat kein Feld `requires`, eine in anderen Worten geschriebene Abhängigkeit wird also nicht gefunden. Bei einer ID ohne Lock-Eintrag und ohne Ordner nennt `remove <id>` die
+Dateien, die `fetch` dafür behalten hat (`<id>-X.Y.Z.zip` und `.zip.sig` in `.act-local/packages/`), und `--yes <id>`
+löscht sie. `add` gefolgt von `remove` lässt das Projekt Byte für Byte so, wie es war.
+`packages.py list` zeigt die Packages des Locks und die ruhenden Ordner und nennt ein defektes Package (sein Ordner fehlt
+oder eine Datei weicht vom Lock ab) mit der Abhilfe: erneut `add <id>` oder `remove <id>`.
 
 ## Einstellungen
 

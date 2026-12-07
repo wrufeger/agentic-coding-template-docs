@@ -61,7 +61,11 @@ It fetches the package and, for a higher version, shows the plan as `update <old
 
 <Chat>/act-packages remove teach</Chat>
 
-The assistant shows the file list, the diffs and the folder that goes, and asks "Remove `<id>`?". After your yes it gives the config rows back, drops the lock entry, unloads the package and deletes its folder. Say so first if the folder should stay resting. What you changed by hand in the files the package touched stays yours.
+The assistant shows the file list, the diffs and the folder that goes. It then asks "Remove `<id>`?". After your yes it gives the config rows back, drops the lock entry, unloads the package and deletes its folder. Afterwards it runs the project's checks.
+
+For an active package the plan also lists under `uses:` where your project and other active packages name it (`path:line`). While a listed place stands, or if git could not list the files, the removal is refused unless you say to go on despite the uses.
+
+A package that rests unused and was never installed goes in one run: its folder and its zips. Say so first if the folder should stay resting. What you changed by hand in the files the package touched stays yours.
 
 A package whose folder is missing, or whose file differs from the lock, is marked `broken` in the list. The fix is `/act-packages add <id>` again, or removing it.
 

@@ -3,7 +3,7 @@ title: Schichten und Overrides
 description: Wie Template-Schicht und Projekt-Schicht zusammenpassen und wie du eine Regel änderst, ohne sie beim Update zu verlieren.
 sidebar:
   order: 1
-sourceHash: 608cef20a5e727a0eb813634c6a42e0e0dc0bf3aeede091b77082850d93a39de
+sourceHash: 5dfa993932c09200452ef052bf8f6bb27e9b5861c925ea9333005922a1331637
 ---
 
 Das Template hält seine eigenen Dateien getrennt von deinen. Diese Seite zeigt die zwei Schichten, wie du eine Regel änderst, ohne sie beim Update zu verlieren, und wie du Regeln an- und ausschaltest.
@@ -51,7 +51,7 @@ Eine Regeldatei, die über `exclude` in `docs/ai/config.md` ausgeschlossen ist (
 Dein eigener Text kommt in die Abschnitte am Ende der Datei:
 
 - `## Overrides`: ``- replaces `R-id`: <dein Wortlaut>``. Die Zeile ersetzt den ganzen Text dieser Regel, angekreuzt oder nicht.
-- `## Own rules`: ``- `R-your-id`: text`` oder ein bloßer Aufzählungspunkt, zusätzlich zu den Regeln des Templates. Halte sie kurz: `act-doctor` warnt, wenn die eigenen Regeln von `docs/ai/local/rules.md` und `docs/project/coding_rules.md` zusammen die Prüfung `own-rules-budget` überschreiten (Standard 6000 Zeichen).
+- `## Own rules`: ``- `R-your-id`: text`` oder ein bloßer Aufzählungspunkt, zusätzlich zu den Regeln des Templates. Halte sie kurz: `act-doctor` warnt, wenn die eigenen Regeln von `docs/ai/local/rules.md` und `docs/project/coding_rules.md` zusammen die Prüfung `own-rules-budget` überschreiten (Standard 6000 Zeichen). Dateien, die sie mit `@` einbinden, zählen mit, so tief wie Claude Code sie lädt.
 
 Die Aufrufe, die jede Regel mit ihrem Zustand auflisten, und was `--validate` meldet, stehen in der [Technik](/agentic-coding-template-docs/de/technical/how-it-works/layers/#regeln-auflisten-und-prüfen).
 

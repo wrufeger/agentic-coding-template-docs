@@ -64,7 +64,7 @@ This page adds the mechanics behind the checks of [How configuration works](/age
 
 ### throwaway-place
 
-`throwaway-place` (`warn` by default, `off` silences it; it never refuses) notes, in the main session only, a command or file write that puts throwaway output in the system temp directory or directly under `.act-local/`. It names `.act-local/tmp/<task-id>-<slug>/` or `.act-local/tmp/<YYYYMMDD>-<slug>/` instead ([`R-work-throwaway`](/agentic-coding-template-docs/reference/rules/#r-work-throwaway)).
+`throwaway-place` (`warn` by default, `off` silences it; it never refuses) notes, in the main session, a command or file write that puts throwaway output in the system temp directory or directly under `.act-local/`. It names `.act-local/tmp/<task-id>-<slug>/` or `.act-local/tmp/<YYYYMMDD>-<slug>/` instead ([`R-work-throwaway`](/agentic-coding-template-docs/reference/rules/#r-work-throwaway)). A file a worker writes directly at the top of `.act-local/tmp/` gets the same note; a subfolder there stays silent for a worker.
 
 ### act-local-tidy
 
@@ -92,7 +92,7 @@ These run in `act-doctor` and never refuse; the second part of `own-rules-review
   - It also notes a `docs/project/` file of 300 lines or more (split it into a folder with a `README.md`) and a `docs/README.md` index line that points below a subfolder (it belongs in that folder's `README.md`).
   - `move_doc.py` moves a document and pulls links and the index line along.
 - **`changelog-length`** (`warn` by default, `off` skips it) names an entry under `[Unreleased]` in `CHANGELOG.md` that is longer than 250 characters, with its first words.
-- **`own-rules-budget`** (default 6000 characters, `off` or `0` skips it) keeps your own rules short. The doctor warns when the "Own rules" sections of `docs/ai/local/rules.md` and `docs/project/coding_rules.md` together exceed it.
+- **`own-rules-budget`** (default 6000 characters, `off` or `0` skips it) keeps your own rules short. The doctor warns when the "Own rules" sections of `docs/ai/local/rules.md` and `docs/project/coding_rules.md` together exceed it, files they import with `@` included (nested ones too, as deep as Claude Code loads them, each once; not those under `.act/` or outside the project).
   - It names the size and up to five lines that read like history (a date, an entry identifier, "formerly … since …").
   - It hints to send what of them would help every project as feedback (`act-feedback`).
   - The "Own rules" section of the `coding_rules.md` scaffold has a table of where each kind of rule belongs.

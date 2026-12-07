@@ -3,7 +3,7 @@ title: Die Prüfungen im Detail
 description: Wie sich die Prüfungen verhalten, was die aufwendigeren einzeln tun, Ignore-Dateien und warum die Prüfungen keine Sandbox sind.
 sidebar:
   order: 1
-sourceHash: a3b437e3ca3195346354e840d18159945d0a4d260ad46abfdaef608115f271c5
+sourceHash: 0419e1782d45e7176487782c63799f2fd75d04578207149b93f73e6da9d69a2d
 ---
 
 Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/#prüfungen-block-warn-off): Zeitgrenzen, die aufwendigeren Prüfungen einzeln und was die Prüfungen nicht sind. Die ganze Tabelle der Prüfungen mit ihren Standards steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#checks).
@@ -65,7 +65,7 @@ Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die
 
 ### throwaway-place
 
-`throwaway-place` (standardmäßig `warn`, `off` schaltet sie stumm; sie verweigert nie) vermerkt, nur in der Hauptsitzung, einen Befehl oder Dateischreibzugriff, der Wegwerf-Ausgaben ins temporäre Systemverzeichnis oder direkt unter `.act-local/` legt. Sie nennt stattdessen `.act-local/tmp/<task-id>-<slug>/` oder `.act-local/tmp/<YYYYMMDD>-<slug>/` ([`R-work-throwaway`](/agentic-coding-template-docs/de/reference/rules/#r-work-throwaway)).
+`throwaway-place` (standardmäßig `warn`, `off` schaltet sie stumm; sie verweigert nie) vermerkt in der Hauptsitzung einen Befehl oder Dateischreibzugriff, der Wegwerf-Ausgaben ins temporäre Systemverzeichnis oder direkt unter `.act-local/` legt. Sie nennt stattdessen `.act-local/tmp/<task-id>-<slug>/` oder `.act-local/tmp/<YYYYMMDD>-<slug>/` ([`R-work-throwaway`](/agentic-coding-template-docs/de/reference/rules/#r-work-throwaway)). Eine Datei, die ein Worker direkt oben in `.act-local/tmp/` schreibt, bekommt denselben Hinweis; ein Unterordner dort bleibt für einen Worker still.
 
 ### act-local-tidy
 
@@ -93,7 +93,7 @@ Diese laufen in `act-doctor` und verweigern nie; der zweite Teil von `own-rules-
   - Er vermerkt außerdem eine Datei unter `docs/project/` mit 300 Zeilen oder mehr (teile sie in einen Ordner mit `README.md`) und eine Indexzeile in `docs/README.md`, die unter einen Unterordner zeigt (sie gehört in die `README.md` dieses Ordners).
   - `move_doc.py` verschiebt ein Dokument und zieht Links und die Indexzeile mit.
 - **`changelog-length`** (standardmäßig `warn`, `off` überspringt sie) nennt einen Eintrag unter `[Unreleased]` in `CHANGELOG.md`, der länger als 250 Zeichen ist, mit seinen ersten Worten.
-- **`own-rules-budget`** (Standard 6000 Zeichen, `off` oder `0` überspringt sie) hält deine eigenen Regeln kurz. Der Doctor warnt, wenn die Abschnitte „Own rules“ von `docs/ai/local/rules.md` und `docs/project/coding_rules.md` zusammen es überschreiten.
+- **`own-rules-budget`** (Standard 6000 Zeichen, `off` oder `0` überspringt sie) hält deine eigenen Regeln kurz. Der Doctor warnt, wenn die Abschnitte „Own rules“ von `docs/ai/local/rules.md` und `docs/project/coding_rules.md` zusammen es überschreiten, die mit `@` eingebundenen Dateien eingerechnet (auch verschachtelte, so tief wie Claude Code sie lädt, jede einmal; nicht die unter `.act/` oder außerhalb des Projekts).
   - Er nennt die Größe und bis zu fünf Zeilen, die wie Historie klingen (ein Datum, eine Eintragskennung, „früher … seit …“).
   - Er rät, das, was davon jedem Projekt helfen würde, als Feedback zu senden (`act-feedback`).
   - Der Abschnitt „Own rules“ im Gerüst von `coding_rules.md` hat eine Tabelle, wohin welche Art Regel gehört.

@@ -218,7 +218,7 @@ kein `packages`-Objekt hat, eine ID auflistet, die keine Package-ID ist, oder ei
 oder ein optionales Feld der falschen Art hat. `--json` gibt dieselben Felder als JSON aus. Es schreibt nichts.
 
 ## Installing and removing
-<!-- source: 8ecb1431c4b2cc61 -->
+<!-- source: f59410b21c6d6590 -->
 Installieren und Entfernen
 
 `packages.py add <zip|folder|id>` nimmt ein Zip (mit seinem `.sig` daneben), einen Package-Ordner oder eine Package-ID:
@@ -260,7 +260,7 @@ oder Prüfpfad.
 geht; `--yes <id>` gibt die Prüfzeilen zurück, entfernt den Lock-Eintrag, entlädt das Package und löscht
 `.act-local/packages/<id>/` (folgt nie einem Link), außer mit `--keep`, das den Ordner ruhen lässt: Aus einem Ordner, den
 der Lock nicht verzeichnet, wird nichts geladen. Es funktioniert, wenn der Ordner schon fehlt, und ein ruhender Ordner ohne
-Lock-Eintrag wird auf dieselbe Weise gelöscht. Bei einer ID ohne Lock-Eintrag und ohne Ordner nennt `remove <id>` die
+Lock-Eintrag wird auf dieselbe Weise gelöscht, zusammen mit den Zips, die `fetch` dafür behalten hat. Bei einem aktiven Package nennt der Plan zuerst unter `uses:`, als `path:line`, wo das Projekt (außerhalb von `.act/`, `.act-local/` und der Gesprächsdateien von `docs/ai/`) und die Ordner anderer aktiver Packages seine Regel-IDs, Skills, Rollen, Coding-Sets, Topics, Scripts, Prüfmodule oder Einstellungsschlüssel nennen; seine in `docs/ai/config.md` gesetzten Einstellungen werden nur genannt. `--yes` wird abgelehnt, solange eine solche Stelle steht oder solange diese Suche nicht laufen konnte, es sei denn, `--despite-uses` ist angegeben; das Package-Format hat kein Feld `requires`, eine in anderen Worten geschriebene Abhängigkeit wird also nicht gefunden. Bei einer ID ohne Lock-Eintrag und ohne Ordner nennt `remove <id>` die
 Dateien, die `fetch` dafür behalten hat (`<id>-X.Y.Z.zip` und `.zip.sig` in `.act-local/packages/`), und `--yes <id>`
 löscht sie. `add` gefolgt von `remove` lässt das Projekt Byte für Byte so, wie es war.
 `packages.py list` zeigt die Packages des Locks und die ruhenden Ordner und nennt ein defektes Package (sein Ordner fehlt

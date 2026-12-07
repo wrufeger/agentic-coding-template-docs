@@ -3,7 +3,7 @@ title: Pakete bauen
 description: Ein Package erstellen, lokal prüfen, aus einer eigenen Quelle nutzen und beim allgemeinen Package-Repository einreichen; die Konsolenaufrufe hinter den Chat-Befehlen.
 sidebar:
   order: 1
-sourceHash: 3bc2b5dbd4e80492f719312ac044fa4286ec3321d21ff7108ae2e2c01062e94e
+sourceHash: 7bf7efea0cb179fb7fc278a535acc546b000cae12340b621982865de2f894878
 ---
 
 Diese Seite ergänzt, wie du ein eigenes Package baust, wie du es teilst und welche Konsolenaufrufe hinter `/act-packages` stehen. Zum Finden, Installieren und Entfernen von Packages beginne mit [Pakete nutzen](/agentic-coding-template-docs/de/guides/packages/).
@@ -113,7 +113,9 @@ python .act/scripts/packages.py settings <id>
 python .act/scripts/packages.py settings <id> <key>=<value>
 ```
 
-- **remove:** Nach deinem Ja gibt `--yes <id>` die Config-Zeilen zurück, entfernt den Lock-Eintrag, entlädt das Package und löscht seinen Ordner.
+- **remove (aktives Package):** Der Plan hat eine Liste `uses:`, wo das Projekt und andere aktive Packages es nennen (`path:line`; Gesprächsdateien unter `docs/ai/` übersprungen; Einstellungen nur genannt). Solange eine gelistete Stelle steht oder Git die Dateien nicht auflisten konnte, wird `--yes` verweigert, außer mit `--despite-uses`.
+- **remove (ruhender, nie installierter Ordner):** Ein Lauf löscht den Ordner und seine Zips.
+- **remove, nach deinem Ja:** gibt `--yes <id>` die Config-Zeilen zurück, entfernt den Lock-Eintrag, entlädt das Package und löscht seinen Ordner.
 - **settings:** zeigt `(not set)`, wo es keine Antwort gibt. Beispiel: `python .act/scripts/packages.py settings teach teach-lessons=docs` setzt die Antwort für `teach`. Die Datei ist versioniert: Schreibe nie ein Geheimnis in eine Einstellung.
 
 ## Siehe auch

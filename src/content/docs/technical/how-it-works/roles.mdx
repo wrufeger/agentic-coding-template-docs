@@ -46,7 +46,7 @@ The `reviewer`:
 
 ### Read-only roles
 
-- `explorer`, `debugger`, `quick-check` and `reviewer` return their result only as text in the reply. They write no result or brief file, not through a heredoc, script or other detour either; an assignment that asks for a file gets the text back with a note.
+- `explorer`, `debugger`, `quick-check` and `reviewer` return their result only as text in the reply. They write nothing outside `.act-local/tmp/` and no result or brief file, not through a heredoc, script or other detour either; an assignment that asks for a file gets the text back with a note.
 - A role without a Write tool gets `Write scope: none`, the only value for it, and the orchestrator writes a brief file for it.
 - `debugger` reproduces by running something only when the assignment has a `Tests:` line. It proposes a `git bisect` with the good and the bad commit instead of running it, since `git bisect` checks out and git is read-only for a worker.
 
@@ -101,7 +101,10 @@ An assignment that runs tests or probes adds a `Tests:` line naming the files an
 
 Workers running at the same time need separate write scopes. Work expected to run longer than about five minutes is first checked for independent parts that can run in parallel, such as test and probe runs, case catalogs, assignments over separate files or a review per checked spot (`R-cost-delegate`).
 
+A test or probe run of that length is watched with `.act/scripts/watch_run.py` (log file or stdin), which reports the first red line at once (`R-cost-wait`).
+
 - `worker-scope-overlap` refuses a start whose scope overlaps that of a worker still running.
+- A start with neither `Write scope:` nor `Tests:` counts as `Write scope: none` only for `web-fetch`, `claude-code-guide` and a project agent that lists reading tools only; in any doubt it counts as writing everything.
 - It also refuses a start whose `Tests:` tree meets a running worker's write scope, or the reverse, since a half-written tree would fail the run. The main session only gets a note, never a refusal.
 - The refusal names three ways out: separate scopes; one joint assignment for tasks on the same files (per `R-cost-delegate`: one scope, a higher cap, one review); or waiting.
 - A worker that is no longer wanted is stopped with `TaskStop`, which frees its scope at once. A worker that is continued with a message keeps the scope of its assignment.
