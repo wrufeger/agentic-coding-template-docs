@@ -3,7 +3,7 @@ title: Die Prüfungen im Detail
 description: Wie sich die Prüfungen verhalten, was die aufwendigeren einzeln tun, Ignore-Dateien und warum die Prüfungen keine Sandbox sind.
 sidebar:
   order: 1
-sourceHash: 0419e1782d45e7176487782c63799f2fd75d04578207149b93f73e6da9d69a2d
+sourceHash: aaac1dd354e445bb50a7a46a7063bbe21dcf2f9abc169a119f06a2b8a2a4f979
 ---
 
 Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/#prüfungen-block-warn-off): Zeitgrenzen, die aufwendigeren Prüfungen einzeln und was die Prüfungen nicht sind. Die ganze Tabelle der Prüfungen mit ihren Standards steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#checks).
@@ -50,6 +50,7 @@ Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die
 
 - `worker-run-watch` (standardmäßig `warn`, `off` überspringt sie; sie verweigert nie) meldet, wenn ein Skript, ein Programm, Python- oder Node-Inline-Code (`-c`, `-e`) oder ein Programm von der Standardeingabe, das ein Worker gestartet hat, committet, eine Ref bewegt oder eine Datei außerhalb des `Write scope:` jedes laufenden Workers geschrieben hat.
 - Der Worker wird informiert, ebenso der Orchestrator, mit der ID des Workers und bei einem neuen Commit mit dem Weg zurück ([`R-role-worker`](/agentic-coding-template-docs/de/reference/rules/#r-role-worker)).
+- Ein unsicherer Befund wird nur im Vorfallsprotokoll gezählt (eine Zeile mit einer Zahl je Tag); ein sicherer wird wie oben gemeldet.
 - Die Schwesterprüfung `worker-git-write` verweigert außerdem das `git update-ref` eines Workers und ein schreibendes `git symbolic-ref`, `git tag` oder `git config`.
 
 ## Orte
@@ -100,6 +101,7 @@ Diese laufen in `act-doctor` und verweigern nie; der zweite Teil von `own-rules-
 - **`own-rules-review`** (standardmäßig `warn`, `off` überspringt sie) hat zwei Teile.
   - Der Doctor nennt einen lokalen Skill, der einen gleichnamigen Template-Skill überschreibt, bis du ihn mit `python .act/scripts/doctor.py --accept skill:<name>` behältst. Ein behaltener erscheint als veraltet, wenn sich der Template-Skill ändert.
   - Nach einem Update hält `act-update` die neuen und geänderten Regeln und Skills gegen deine eigenen Regeln, Overrides und Skills in einer Inbox-Frage: verwerfen, behalten oder anpassen. Nichts wird gelöscht.
+- **`entry-waits-done`** und **`decision-no-question`** sind Vermerke des Doctors zu Arbeitseinträgen: eine offene Aufgabe oder ein Backlog-Eintrag, dessen Abschnitt `## Open` einen erledigten Eintrag nennt, und ein Kopf `decision: open` ohne genannte offene Frage.
 
 ## Ignore-Dateien und was die Prüfungen nicht sind
 

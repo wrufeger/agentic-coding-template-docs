@@ -50,6 +50,7 @@ This page adds the mechanics behind the checks of [How configuration works](/age
 - `worker-run-watch` (`warn` by default, `off` skips it; it never refuses) reports when a script, a program, Python or Node inline code (`-c`, `-e`) or a program from standard input that a worker started committed, moved a ref or wrote a file outside the `Write scope:` of every running worker.
 - The worker is told, and the orchestrator too, with the worker's id and, for a new commit, the way back ([`R-role-worker`](/agentic-coding-template-docs/reference/rules/#r-role-worker)).
 - The sibling check `worker-git-write` also refuses a worker's `git update-ref` and a writing `git symbolic-ref`, `git tag` or `git config`.
+- An uncertain finding is only counted in the incident log (one row with a number per day); a certain one is reported as above.
 
 ## Places
 
@@ -99,6 +100,7 @@ These run in `act-doctor` and never refuse; the second part of `own-rules-review
 - **`own-rules-review`** (`warn` by default, `off` skips it) has two parts.
   - The doctor names a local skill that overrides a template skill of the same name until you keep it with `python .act/scripts/doctor.py --accept skill:<name>`. A kept one shows as stale when the template skill changes.
   - After an update, `act-update` sets the new and changed rules and skills against your own rules, overrides and skills in one inbox question: drop, keep or adapt. Nothing is deleted.
+- **`entry-waits-done`** and **`decision-no-question`** are notes of the doctor on work entries: an open task or backlog item whose `## Open` section names a finished entry, and a header `decision: open` without a named open question.
 
 ## Ignore files and what the checks are not
 

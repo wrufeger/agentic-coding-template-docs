@@ -206,6 +206,7 @@ files, about 4 seconds.
      names them in a line of its own under `[8/10]` (`config.md lacks scaffold settings: …`), found by key and mark
      (`<!-- act:... -->`), not by heading words. `act-update` then has the assistant add them in `language-docs`,
      with their default values, as a commit of its own.
+   - The sections Packages and Archive of the scaffold carry the marks `<!-- act:section-packages -->` and `<!-- act:section-archive -->`; a translated heading is found by its mark.
 
 9. **Bridges and doctor.**
    - Unedited generated bridges (`CLAUDE.md`, `AGENTS.md`, `docs/ai/local/rules.md`) are refreshed. With
@@ -219,6 +220,7 @@ files, about 4 seconds.
        `python .act/scripts/doctor.py --accept skill:<name>` or delete it (`own-rules-review`).
      - settings of the scaffold `config.md` that `docs/ai/config.md` lacks (`config-scaffold`): one todo per scaffold
        state lists them with their default values.
+     - a changed scaffold document whose project copy is translated (no `act:default` mark): `act-update` files a todo with the scaffold diff; the copy itself is never overwritten.
    - A tier proposal is filed as an inbox question of its own, only once a role has 30 recorded outcomes at a tier and
      at least 60 % of the last 30 were reworked or escalated.
      - It recommends looking at the cases first; its numbers are in a separate report `report-<date>-<time>-tier-numbers-<role>-<tier>.md`.

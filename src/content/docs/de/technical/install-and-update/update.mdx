@@ -3,7 +3,7 @@ title: Update
 description: Die Scripts, Schritte und Sonderfälle hinter act-update.
 sidebar:
   order: 3
-sourceHash: 4a8f4b5713197856744a4ad1e108c4fc3107457965ccc124533ed6e86c2b6a4b
+sourceHash: ff352e2dda55b83d48ced28cfb47c0710c9a0e8f6c8f3fbc7536d0789296dbeb
 ---
 
 import { Steps } from '@astrojs/starlight/components';
@@ -215,6 +215,7 @@ Commits, die Inbox oder Archiv berührten, höchstens 3 Kandidatendateien, etwa 
      Migration. Der Plan nennt sie in einer eigenen Zeile unter `[8/10]` (`config.md lacks scaffold settings: …`),
      gefunden über Schlüssel und Marke (`<!-- act:... -->`), nicht über Wörter der Überschrift. `act-update` lässt sie
      dann vom Assistenten in `language-docs` eintragen, mit ihren Standardwerten, als eigenen Commit.
+   - Die Abschnitte Packages und Archive des Gerüsts tragen die Marken `<!-- act:section-packages -->` und `<!-- act:section-archive -->`; eine übersetzte Überschrift wird über ihre Marke gefunden.
 
 9. **Brücken und Doctor.**
    - Unbearbeitete erzeugte Brücken (`CLAUDE.md`, `AGENTS.md`, `docs/ai/local/rules.md`) werden aufgefrischt. Steht
@@ -228,6 +229,7 @@ Commits, die Inbox oder Archiv berührten, höchstens 3 Kandidatendateien, etwa 
        `python .act/scripts/doctor.py --accept skill:<name>` behältst oder löschst (`own-rules-review`).
      - Einstellungen des Gerüsts `config.md`, die `docs/ai/config.md` fehlen (`config-scaffold`): ein Todo je Stand des
        Gerüsts listet sie mit ihren Standardwerten.
+     - ein geändertes Gerüst-Dokument, dessen Projektkopie übersetzt ist (ohne Marke `act:default`): `act-update` legt ein Todo mit dem Gerüst-Diff an; die Kopie selbst wird nie überschrieben.
    - Ein Tier-Vorschlag wird als eigene Inbox-Frage angelegt, erst wenn eine Rolle auf einem Tier 30 erfasste Ergebnisse
      hat und mindestens 60 % der letzten 30 nachgearbeitet oder eskaliert wurden.
      - Er empfiehlt, zuerst die Fälle anzusehen; seine Zahlen stehen in einem eigenen Bericht

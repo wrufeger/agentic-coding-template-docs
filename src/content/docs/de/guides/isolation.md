@@ -3,7 +3,7 @@ title: Isolation
 description: Drei Stufen der Isolation als Empfehlung - Standard, isoliert, lokal - mit Schalter je Werkzeug, Grenzen und dem Zusatz der Template-Prüfungen.
 sidebar:
   order: 5
-sourceHash: 69c9456ff0cfe212c09bde8a8e2f7ac923f40dc68e8977e9bb9a16ada129ad77
+sourceHash: f91c810d39e5b7d0b4161f6004f5ec905b6a901874fc50ca5cfc7198e5583c48
 ---
 
 Diese Seite ist eine Empfehlung, keine Mechanik. Das Template baut keine Sandbox und legt dafür keine Datei in deinem Projekt an. Es verweist auf die Schalter, die die Werkzeuge selbst bieten.
@@ -18,7 +18,7 @@ Diese Werkzeuge ändern sich oft; darum trägt jede Aussage unten das Datum ihre
 - **Auch anderes läuft außerhalb der Sandbox:** Command-Hooks, lokale MCP-Server, LSP-Server, die Statuszeile und `apiKeyHelper`. Den ganzen Prozess zu isolieren verlangt die Sandbox-Runtime, einen Container oder eine VM ([Übersicht](https://code.claude.com/docs/en/sandbox-environments)).
 - **Die Sandbox ist standardmäßig aus,** und Shell-Befehle können standardmäßig den größten Teil des Rechners lesen, auch `~/.ssh` und `~/.aws/credentials`, solange du das nicht verbietest.
 - **Eine Sandbox, die nicht starten kann, hält Claude Code nicht an:** Fehlen Plattform oder Abhängigkeiten, läuft es ohne Sandbox weiter, ohne anzuhalten, außer `sandbox.failIfUnavailable` ist `true`.
-- **Windows nativ:** Claude Code hat dort keine Sandbox und führt Befehle ohne Sandbox aus. Anthropic nennt einen Container, eine VM oder die Bash-Sandbox in WSL2. Von den Werkzeugen unten haben nur Claude Code und Cursor keine native Windows-Sandbox; Cursor startet seine Linux-Sandbox in WSL2.
+- **Windows nativ:** Claude Code hat dort keine Sandbox und führt Befehle ohne Sandbox aus. Anthropic nennt einen Container, eine VM oder die Bash-Sandbox in WSL2. Von den Werkzeugen unten haben nur Claude Code und Grok Build (früher Cursor) keine native Windows-Sandbox; Grok Build startet seine Linux-Sandbox in WSL2.
 - **Lokale Modelle:** Anthropic beschreibt `ANTHROPIC_BASE_URL` für Gateways, unterstützt es aber nicht, Claude Code über ein Gateway auf Nicht-Claude-Modelle zu leiten ([Quelle](https://code.claude.com/docs/en/llm-gateway)). Eine ganz lokale Stufe braucht deshalb ein anderes Werkzeug. Welche Werkzeuge lokale Modelle ausführen, wurde **nicht geprüft**.
 - **Isolation ändert nicht, was ans Modell gesendet wird,** und jedes erlaubte Netzziel kann bekommen, was der Agent gelesen hat.
 
@@ -44,7 +44,7 @@ Cloud-Modell, Netz nur zu Zielen, die du nennst. Der Schalter je Werkzeug, alle 
 | OpenAI Codex CLI | `sandbox_mode` (`read-only`, `workspace-write`, `danger-full-access`); das Netz ist standardmäßig aus und wird in den Sandbox-Einstellungen eingeschaltet; Domain-Regeln sind ein Beta-Profil. Ob MCP-Server in der Sandbox laufen: nicht geprüft. | [Security](https://learn.chatgpt.com/docs/agent-approvals-security), [Sandboxing](https://learn.chatgpt.com/docs/sandboxing) |
 | Gemini CLI | Opt-in: `--sandbox`, `GEMINI_SANDBOX` oder `tools.sandbox`; Backends sind unter anderem Seatbelt, Docker, Podman, gVisor und Windows nativ. Ob die Sandbox mit `--yolo` standardmäßig an ist: nicht geprüft, die Konfigurationsseite lesen. | [Sandbox](https://geminicli.com/docs/cli/sandbox/), [Konfiguration](https://github.com/google-gemini/gemini-cli/blob/main/docs/reference/configuration.md) |
 | GitHub Copilot | Cloud-Agent: eine Firewall, standardmäßig an, mit eigener Allowlist in den Repository-Einstellungen; sie deckt das Bash-Werkzeug des Agenten ab, nicht MCP-Server oder Setup-Schritte. CLI: lokale Sandbox, standardmäßig aus (`/sandbox enable`); ausgehendes Internet ist dort standardmäßig an. Eine Domain-Allowlist für die CLI: nicht geprüft. | [Firewall](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/coding-agent/customize-the-agent-firewall), [Lokale Sandbox](https://docs.github.com/en/copilot/how-tos/cloud-and-local-sandboxes/using-local-sandboxing) |
-| Cursor | Sandbox für Terminal-Befehle, Netz standardmäßig gesperrt und in `sandbox.json` gesetzt. Ob Dateiänderungen und MCP in der Sandbox laufen: nicht geprüft. Der Standardmodus Auto-review ist laut Cursor keine Sicherheitsgrenze. | [Run Modes](https://cursor.com/docs/agent/security/run-modes), [Sandbox](https://cursor.com/docs/reference/sandbox) |
+| Grok Build (früher Cursor) | Sandbox für Terminal-Befehle, Netz standardmäßig gesperrt und in `sandbox.json` gesetzt. Ob Dateiänderungen und MCP in der Sandbox laufen: nicht geprüft. Der Standardmodus Auto-review ist laut Cursor keine Sicherheitsgrenze. | [Run Modes](https://cursor.com/docs/agent/security/run-modes), [Sandbox](https://cursor.com/docs/reference/sandbox) |
 
 Ein Dev Container ist nur so dicht wie seine Einstellungen. Anthropic warnt: Mit `--dangerously-skip-permissions` hindert der Referenz-Container ein bösartiges Projekt nicht daran, Inhalte nach außen zu schaffen, die in ihm liegen, auch die Zugangsdaten in `~/.claude`; nur für vertrauenswürdige Repositories verwenden und weder `~/.ssh` noch Cloud-Zugangsdaten einbinden. Änderungen im Workspace erreichen den Host über den Bind Mount.
 

@@ -101,6 +101,7 @@ Finished tasks, backlog items, processed inbox entries, and decided or built con
 - A file that another Markdown file under `docs/` still links is copied instead of moved.
 - Everything is planned before the first write, so a failure leaves nothing half-done.
 - `doctor` reports files under `docs/ai/inbox/` and files directly in `docs/ai/` (the images of the whiteboards) that no Markdown file links (kind `orphan-file`), for example a picture left behind after archiving by hand.
+- `doctor` also notes an open task or backlog item whose `## Open` section names an entry that is already finished (`entry-waits-done`), and a backlog item with `decision: open` that names no open question (`decision-no-question`).
 
 ### Compacting
 

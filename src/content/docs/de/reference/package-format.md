@@ -9,8 +9,6 @@ sidebar:
 
 :::note
 Erzeugt aus dem Template-Stand [`1ab31b4`](https://github.com/wrufeger/agentic-coding-template/commit/1ab31b4f5158fab30150368c7cfb34b625fefb43).
-
-Einzelne Einträge dieser Seite sind noch nicht übersetzt oder veraltet; sie stehen auf Englisch da und sind mit _(noch nicht übersetzt)_ markiert.
 :::
 
 Kurzfassung: der Ordneraufbau, der Kopf und die Abschnitte eines Packages, wie seine Einheiten heißen, das Zip und seine Signatur, Installieren und Entfernen
@@ -53,32 +51,30 @@ ein `:` in einem Teil (ein NTFS-Stream) oder ein Windows-Gerätename (`con`, `pr
 
 ## package.md
 
-A header between two `---` lines, one `key: value` per line, then sections.
+Ein Kopf zwischen zwei `---`-Zeilen, ein `key: value` je Zeile, dann Abschnitte.
 
-| Header field | Value |
+| Kopffeld | Wert |
 | :--- | :--- |
-| `id` | `^[a-z][a-z0-9-]{1,30}$`; the prefix of every new unit; `act` and any id starting with `act-` are refused (the template's namespace) |
+| `id` | `^[a-z][a-z0-9-]{1,30}$`; das Präfix jeder neuen Einheit; `act` und jede ID, die mit `act-` beginnt, werden abgelehnt (der Namensraum des Templates) |
 | `version` | `X.Y.Z` |
-| `requires-template` | `>=X.Y.Z`, no other form; refused when the installed template (`.act/VERSION`) is older or its version cannot be read |
-| `tools` | comma list; each a tool the template knows (`claude-code`, `codex`, `copilot`, `gemini`, `cursor` (Grok Build, formerly Cursor; `grok` and `grok-build` are accepted too), `aider`, `cline`, `ollama`) |
-| `license` | non-empty |
-| `contains-code` | `yes` or `no`; `no` with an `install.py`, a file in `scripts/` or in `hooks/checks/` is refused |
+| `requires-template` | `>=X.Y.Z`, keine andere Form; wird abgelehnt, wenn das installierte Template (`.act/VERSION`) älter ist oder seine Version nicht gelesen werden kann |
+| `tools` | Kommaliste; jedes ein Werkzeug, das das Template kennt (`claude-code`, `codex`, `copilot`, `gemini`, `cursor` (Grok Build, früher Cursor; `grok` und `grok-build` werden ebenfalls akzeptiert), `aider`, `cline`, `ollama`) |
+| `license` | nicht leer |
+| `contains-code` | `yes` oder `no`; `no` mit einem `install.py`, einer Datei in `scripts/` oder in `hooks/checks/` wird abgelehnt |
 
-A missing or invalid field is refused with the field named. Other header fields are ignored by the plan; a package
-repository may read one more, optional field into its index: `stack`, a comma list of the stacks the package is for
-(free words such as `python` or `nuxt`; nothing checks it).
+Ein fehlendes oder ungültiges Feld wird unter Nennung des Feldes abgelehnt. Andere Kopffelder ignoriert der Plan; ein
+Package-Repository darf ein weiteres, optionales Feld in seinen Index übernehmen: `stack`, eine Kommaliste der Stacks, für
+die das Package gedacht ist (freie Wörter wie `python` oder `nuxt`; nichts prüft es).
 
-| Section | Lines | Plan line |
+| Abschnitt | Zeilen | Plan-Zeile |
 | :--- | :--- | :--- |
-| `## Contents` | free text, shown at the head of the plan | head |
-| `## disables` | `- R-<area>-<name>`: a rule id of the template | `disables rule …` |
-| `## settings` | `- <key>: <question>`, key `<id>-<key>` (any other key is refused with the expected name; so is a key that equals a key of the template's `docs/ai/config.md`) | `asks <key>: <question>` |
-| `## checks` | `- <check>: block\|warn\|off` (the template's own modes, nothing else): a check with a block/warn/off row in the template's `config.md` § Checks | ``config line `<check>: <value>` (from package <id>)`` |
+| `## Contents` | freier Text, am Kopf des Plans gezeigt | Kopf |
+| `## disables` | `- R-<area>-<name>`: eine Regel-ID des Templates | `disables rule …` |
+| `## settings` | `- <key>: <question>`, Schlüssel `<id>-<key>` (jeder andere Schlüssel wird mit dem erwarteten Namen abgelehnt, ebenso ein Schlüssel, der einem Schlüssel der `docs/ai/config.md` des Templates gleicht) | `asks <key>: <question>` |
+| `## checks` | `- <check>: block\|warn\|off` (die eigenen Modi des Templates, nichts anderes): eine Prüfung mit einer block/warn/off-Zeile in der `config.md` § Checks des Templates | ``config line `<check>: <value>` (from package <id>)`` |
 
-Any other `##` section, a line in `disables`, `settings` or `checks` that is not a list line, and a repeated entry or
-section are refused.
-
-_(noch nicht übersetzt)_
+Jeder andere `##`-Abschnitt, eine Zeile in `disables`, `settings` oder `checks`, die keine Listenzeile ist, sowie ein
+wiederholter Eintrag oder Abschnitt werden abgelehnt.
 
 ## Einheiten und Namen
 

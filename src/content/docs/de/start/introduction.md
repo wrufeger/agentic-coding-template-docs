@@ -3,7 +3,7 @@ title: Einführung
 description: Was das Template ist, für wen es gedacht ist und wie es aufgebaut ist.
 sidebar:
   order: 1
-sourceHash: fde2762a1b172e72fd5df243a10fd65886aa77dadf2c11e1cce4d58fc2bcd364
+sourceHash: 4577ea4d4e4e499e32cb6b0f9a2c77d7e93b1cc3271c492799c25a5c79abe39b
 ---
 
 Das Agentic-Coding-Template, kurz *act*, ist ein Satz von Dateien, den du in ein Projekt legst, damit dein
@@ -60,11 +60,11 @@ Templates kommt nach `docs/ai/local/<gleicher Pfad>` und gewinnt. Details: [Schi
 | Werkzeug | Liest | Was es bekommt |
 | :--- | :--- | :--- |
 | Claude Code | `CLAUDE.md`, `.claude/` | Alles: Regeln per Import, Skills per Name, Sub-Agenten-Rollen mit Modell- und Effort-Stufe, Hooks, eine Statuszeile, das Board beim Sitzungsstart. |
-| Codex, GitHub Copilot, Cursor | `AGENTS.md`, `.agents/skills/`; Copilot auch `.github/agents/` | Regeln und Skills als Anweisungen. Codex und Cursor haben keine Hooks, also wird dort nichts mechanisch durchgesetzt. GitHub Copilot führt die Hooks aus, wenn `claude-code` oder `copilot` in `tools` steht, mit Lücken. |
+| Codex, GitHub Copilot, Grok Build (früher Cursor) | `AGENTS.md`, `.agents/skills/`; Copilot auch `.github/agents/` | Regeln und Skills als Anweisungen. Codex und Grok Build haben keine Hooks, also wird dort nichts mechanisch durchgesetzt. GitHub Copilot führt die Hooks aus, wenn `claude-code` oder `copilot` in `tools` steht, mit Lücken. |
 | Gemini CLI | `GEMINI.md`, `.agents/skills/` | Regeln und Skills als Anweisungen. Gemini CLI hat keine Hooks, also wird dort nichts mechanisch durchgesetzt. |
 | Jeder andere Assistent | keine | Sag ihm, er soll `docs/ai/local/rules.md` lesen. Jeder Skill ist eine schlichte `SKILL.md`. |
 
-Welche Werkzeuge im Einsatz sind, steht im Schlüssel `tools` in `docs/ai/config.md`. Welches Werkzeug welche
+Welche Werkzeuge im Einsatz sind, steht im Schlüssel `tools` in `docs/ai/config.md`; Grok Build behält den Schlüssel `cursor`, `grok` und `grok-build` werden als Aliase akzeptiert. Welches Werkzeug welche
 Einstellung braucht, steht in der [Technik](/agentic-coding-template-docs/de/technical/how-it-works/introduction/#werkzeug-details).
 
 ## Voraussetzungen

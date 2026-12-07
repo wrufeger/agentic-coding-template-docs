@@ -1,7 +1,7 @@
 ---
 title: Einführung
 description: Der Befehl /act, welcher Skill welches Format liest, die Details je Werkzeug und was die Regeln kosten.
-sourceHash: 6765982b973653431d01216a858502a60310030b66e20203d21705431dc30159
+sourceHash: d8127506e3d325c5b3dc1a1ef59505bc7335f595d3cf659261fe4dc8fe0773ed
 sidebar:
   order: 0
 ---
@@ -31,7 +31,7 @@ Die Zeilen und ihre Werte stehen in der [Konfigurationsreferenz](/agentic-coding
 Welche Werkzeuge im Einsatz sind, steht im Schlüssel `tools` in `docs/ai/config.md`, Standard `claude-code`. Jedes Projekt bekommt `AGENTS.md` und die Skill-Kopien unter `.agents/skills/`.
 
 - **Claude Code:** liest `CLAUDE.md` und `.claude/`.
-- **Codex und Cursor:** haben keine Hooks, also wird dort nichts mechanisch durchgesetzt, und keine Sub-Agenten-Rollen.
+- **Codex und Grok Build (früher Cursor):** haben keine Hooks, also wird dort nichts mechanisch durchgesetzt, und keine Sub-Agenten-Rollen.
 - **GitHub Copilot, mit `claude-code` in `tools`:** führt die Hooks von Claude Code ebenfalls aus, seit v2.7.0 auch unter Windows (in PowerShell).
 - **GitHub Copilot, mit nur `copilot` in `tools`:** die Hooks des Templates kommen als `.github/hooks/act.json` (seit v2.8.0).
 - **GitHub Copilot, in beiden Fällen:** der Schutz hat Lücken: die Worker-Prüfungen laufen nicht, es gibt keine Schnellerfassung, Änderungen über Copilots Werkzeug `apply_patch` werden nicht geprüft, und unter macOS und Linux erreicht eine Ablehnung Copilot ohne ihren Grund.

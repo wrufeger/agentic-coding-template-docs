@@ -67,7 +67,7 @@ The folder also holds optional files of your own, for example `reminders.md` (on
 
 ## Own skills
 
-Your own skill sits at `docs/ai/local/skills/<name>/SKILL.md`; its tool copies (`.claude/skills/<name>/`, and `.agents/skills/<name>/` only when codex, copilot, gemini or cursor is configured) are written by `act-load-settings` on import.
+Your own skill sits at `docs/ai/local/skills/<name>/SKILL.md`; its tool copies (`.claude/skills/<name>/`, and `.agents/skills/<name>/` only when codex, copilot, gemini or cursor (alias `grok`) is configured) are written by `act-load-settings` on import.
 
 - A hand-placed skill gets them at the next session start (with `session-start-refresh` at its default `block`) or `update.py` run, or by `python .act/scripts/unit_copies.py`.
 - A copy follows its source: an unedited copy is refreshed at the session start when the source changes, and `act-doctor` flags a copy you edited by hand, which is kept. One you deleted stays deleted.

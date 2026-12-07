@@ -3,7 +3,7 @@ title: Inbox, Aufgaben und Journal
 description: Ordner, Kopffelder, Statusablauf, Archiv, Compacting und Id-Vergabe hinter den Einträgen unter docs/ai/.
 sidebar:
   order: 1
-sourceHash: d13fec57a503bee403cc67861d4c688629c80445c461b31c13c16e255a62ad35
+sourceHash: daf326e1a2ecab6a19b2dd2e2b7828996303e939f9f92890d2469f7157916b16
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/concepts/work-entries/): die Dateien und ihre Kopffelder, den Statusablauf, wie Archiv und Compacting arbeiten und wann ein Eintrag seine Id bekommt.
@@ -102,6 +102,7 @@ Erledigte Aufgaben, Backlog-Einträge, bearbeitete Inbox-Einträge sowie entschi
 - Eine Datei, die eine andere Markdown-Datei unter `docs/` noch verlinkt, wird kopiert statt verschoben.
 - Alles wird vor dem ersten Schreiben geplant, ein Fehler hinterlässt also nichts Halbfertiges.
 - `doctor` meldet Dateien unter `docs/ai/inbox/` und direkt in `docs/ai/` (die Bilder der Whiteboards), die keine Markdown-Datei verlinkt (Art `orphan-file`), zum Beispiel ein Bild, das nach dem Archivieren von Hand zurückblieb.
+- `doctor` vermerkt außerdem eine offene Aufgabe oder einen Backlog-Eintrag, dessen Abschnitt `## Open` einen schon erledigten Eintrag nennt (`entry-waits-done`), und einen Backlog-Eintrag mit `decision: open`, der keine offene Frage nennt (`decision-no-question`).
 
 ### Compacting
 

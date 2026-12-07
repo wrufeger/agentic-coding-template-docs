@@ -45,7 +45,7 @@ ein `:` in einem Teil (ein NTFS-Stream) oder ein Windows-Gerätename (`con`, `pr
 | `hooks/checks/` | `<module>.py` | ein Prüfmodul |
 
 ## package.md
-<!-- source: 494fd0a47a446a2b -->
+<!-- source: 87b1bf5f6889bba3 -->
 package.md
 
 Ein Kopf zwischen zwei `---`-Zeilen, ein `key: value` je Zeile, dann Abschnitte.
@@ -55,7 +55,7 @@ Ein Kopf zwischen zwei `---`-Zeilen, ein `key: value` je Zeile, dann Abschnitte.
 | `id` | `^[a-z][a-z0-9-]{1,30}$`; das Präfix jeder neuen Einheit; `act` und jede ID, die mit `act-` beginnt, werden abgelehnt (der Namensraum des Templates) |
 | `version` | `X.Y.Z` |
 | `requires-template` | `>=X.Y.Z`, keine andere Form; wird abgelehnt, wenn das installierte Template (`.act/VERSION`) älter ist oder seine Version nicht gelesen werden kann |
-| `tools` | Kommaliste; jedes ein Werkzeug, das das Template kennt (`claude-code`, `codex`, `copilot`, `gemini`, `cursor`, `aider`, `cline`, `ollama`) |
+| `tools` | Kommaliste; jedes ein Werkzeug, das das Template kennt (`claude-code`, `codex`, `copilot`, `gemini`, `cursor` (Grok Build, früher Cursor; `grok` und `grok-build` werden ebenfalls akzeptiert), `aider`, `cline`, `ollama`) |
 | `license` | nicht leer |
 | `contains-code` | `yes` oder `no`; `no` mit einem `install.py`, einer Datei in `scripts/` oder in `hooks/checks/` wird abgelehnt |
 

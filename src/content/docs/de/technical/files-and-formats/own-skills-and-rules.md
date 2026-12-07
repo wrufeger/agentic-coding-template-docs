@@ -3,7 +3,7 @@ title: Eigene Regeln, Skills und Rollen
 description: Regeldatei, Overrides, Skill-Kopien, Rollen-Brücken sowie Export und Import von Einstellungen hinter den eigenen Ergänzungen eines Projekts.
 sidebar:
   order: 2
-sourceHash: c682ff73af54f9721c9965ed23e046cc489f672ac1687c7c06feacd433b6f2bd
+sourceHash: f46ca653aa7820dab29d0be3218668440fc40eca568bcfa431390c8ffa6a9328
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Eigene Regeln, Skills und Rollen](/agentic-coding-template-docs/de/guides/own-skills-and-rules/): wie die Regeldatei gelesen und aktuell gehalten wird, wo ein Override gesucht wird, wie Skill-Kopien und Rollen-Brücken entstehen und welche Optionen Export und Import von Einstellungen haben.
@@ -69,7 +69,7 @@ Der Ordner enthält auch optionale eigene Dateien, zum Beispiel `reminders.md` (
 
 ## Eigene Skills
 
-Dein eigener Skill liegt unter `docs/ai/local/skills/<name>/SKILL.md`; seine Werkzeugkopien (`.claude/skills/<name>/`, und `.agents/skills/<name>/` nur, wenn codex, copilot, gemini oder cursor eingerichtet ist) schreibt `act-load-settings` beim Import.
+Dein eigener Skill liegt unter `docs/ai/local/skills/<name>/SKILL.md`; seine Werkzeugkopien (`.claude/skills/<name>/`, und `.agents/skills/<name>/` nur, wenn codex, copilot, gemini oder cursor (Alias `grok`) eingerichtet ist) schreibt `act-load-settings` beim Import.
 
 - Ein von Hand platzierter Skill bekommt sie beim nächsten Sitzungsstart (mit `session-start-refresh` auf dem Default `block`) oder `update.py`-Lauf, oder mit `python .act/scripts/unit_copies.py`.
 - Eine Kopie folgt ihrer Quelle: Eine unveränderte Kopie wird beim Sitzungsstart aufgefrischt, wenn sich die Quelle ändert, und `act-doctor` markiert eine Kopie, die du von Hand bearbeitet hast; sie bleibt erhalten. Eine, die du gelöscht hast, bleibt gelöscht.

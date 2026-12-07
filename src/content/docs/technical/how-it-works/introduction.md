@@ -30,7 +30,7 @@ The rows and their values are in the [configuration reference](/agentic-coding-t
 The tools in use are the `tools` key in `docs/ai/config.md`, default `claude-code`. Every project gets `AGENTS.md` and the skill copies under `.agents/skills/`.
 
 - **Claude Code:** reads `CLAUDE.md` and `.claude/`.
-- **Codex and Cursor:** have no hooks, so nothing is enforced mechanically there, and no sub-agent roles.
+- **Codex and Grok Build (formerly Cursor):** have no hooks, so nothing is enforced mechanically there, and no sub-agent roles.
 - **GitHub Copilot, with `claude-code` in `tools`:** runs the Claude Code hooks too, since v2.7.0 also on Windows (in PowerShell).
 - **GitHub Copilot, with only `copilot` in `tools`:** the template's hooks come as `.github/hooks/act.json` (since v2.8.0).
 - **GitHub Copilot, in both cases:** the protection has gaps: the worker checks do not run, there is no quick capture, edits through Copilot's `apply_patch` tool are not checked, and on macOS and Linux a refusal reaches Copilot without its reason.
