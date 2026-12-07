@@ -16,6 +16,7 @@ here needs a rebuild; `.act/hooks/dispatch.py` reads this file at session start.
 | `commands` | (not set), (not set), `npm run build` |
 | `tools` | claude-code |
 | `mode` | solo |
+| `run` | (not set) |
 
 `language-chat` is the language the assistant talks in: `auto` (default) follows the owner's own
 messages, a code such as `de` fixes it. `language-docs` is the language of everything the
@@ -33,6 +34,51 @@ same number; until then the file name is what you cite. File name, location and 
 same either way, so you can switch back and forth at any time — IDs already assigned stay as they
 are, only later ones follow the new value. The IDs are `T<n>` (task), `B<n>` (backlog item), `Q<n>`
 (question) and `U<n>` (todo for you); a report or note has none.
+
+`run` is the command that starts the application; `(not set)` means none is recorded, and so does a
+config.md without the row.
+
+## Scope
+
+| Key | Value |
+| :--- | :--- |
+| `profile` | full |
+| `exclude` | none |
+| `methods` | none |
+
+`profile`: `minimal` \| `standard` \| `full`. How much of the template's skills and roles this project
+loads; every skill description and every rule file is part of each session start, so fewer of them is a
+smaller start. `full` keeps everything (a missing key counts as `full`; `init` writes `full` for a web project, `standard` for any other, `--scope` decides otherwise, `update` never changes it). `standard` leaves out the
+web and design skills: `act-a11y`, `act-check-translations`, `act-design-assets`,
+`act-design-build`, `act-design-ideas`, `act-seo`. `minimal` keeps only the core,
+the skills `act`, `act-adopt`, `act-bug`, `act-commit`, `act-compact`, `act-config`, `act-doctor`,
+`act-export-settings`, `act-feedback`, `act-handover`, `act-idea`, `act-info`, `act-load-settings`,
+`act-packages`, `act-prepare`, `act-setup`, `act-update`, `act-version` and the roles `builder`, `debugger`,
+`doc-writer`, `explorer`, `quick-check`, `reviewer` (with their `-high` variants), and leaves out every other template
+skill and role. A value that is none of the three counts as `full`, with a warning. A project's own skills
+and roles (under `docs/ai/local/`) are never cut.
+
+`exclude`: `none`, or a comma-separated list of what to leave out on top of the profile — the name of a
+template skill (`act-seo`), of a template role (`test-writer`), of a rule file (`orchestrator/30-cost.md`)
+or of a topic (`logging`, or `topics/logging.md`). Rule files fall only by name, never by profile. A rule
+file stays under `.act/`, but its line in `docs/ai/local/rules.md` loses the `@` and Claude Code stops loading
+it (so do the sub-agents); an excluded topic is no longer named at the session start. `shared/10-safety.md`
+cannot be excluded (a warning, the entry is ignored), and an unknown name only gives a warning. The checks under
+§ Checks stay in force either way: their blocks do not depend on rule text.
+
+`methods`: `none`, or a comma-separated list of working methods from `.act/methods/` (`test-first`, `spec-first`,
+`simple-changes`; what each asks: `.act/methods/README.md`; a project's own: `docs/ai/local/methods/<name>.md`).
+Each named method is written into `docs/project/coding_rules.md` as an imported rule set (a section marked
+`<!-- act:methods -->`), so the orchestrator and every worker load it; uncheck a single group there to switch it
+off. The row decides: after a change run `python .act/scripts/rules.py --sync-methods`. `act-doctor` reports an
+unknown name and a section that does not match the row. `init` asks once; the default is `none`.
+
+The session start applies a change: it removes the copies of the skills and roles that are left out
+(`.claude/skills/`, `.agents/skills/`, `.claude/agents/`; a copy you edited stays and is reported), switches
+the import lines and says so in one line. Skills, roles and rules load when a session starts, so a change
+takes effect from the **next** session. `init` and `update` respect the scope and never write a copy that
+is left out. To undo it set `profile` to `full` and `exclude` to `none`: the next session start writes the
+copies and import lines back.
 
 ## Status line
 
@@ -68,12 +114,29 @@ boards. Empty means `on` with `mode: team`, `off` otherwise.
 | Key | Value |
 | :--- | :--- |
 | `inbox-decisions` | immediate |
+| `quick-capture` | on |
+| `inbox-stale` | 14 |
 
 `immediate` (default) \| `at-start`. `immediate`: every open decision, and every step only a person
 can take and can take now, goes into `docs/ai/inbox/` as soon as it is booked, so the inbox always
 shows everything waiting. `at-start`: a backlog entry may keep its open decisions — header
 `decision: open`, listed on the board — until work on it starts (`act-prepare`); a task always has
 them in the inbox (`R-human-ask`).
+
+`quick-capture`: `on` \| `off`. `on` (default; a missing key counts as `on`): a chat message that begins
+with `todo:`, `note:` or `idea:` is filed by the `UserPromptSubmit` hook without a model turn and never
+reaches the model — `todo:` and `note:` as inbox entries marked `triage: open` (the assistant decides
+whom a todo is for, or answers the note), `idea:` as a new section at the end of your whiteboard
+`docs/ai/whiteboard-<identity>.md`
+(`R-human-capture`). `off`: the prefixes mean nothing special. If a message that starts with one of
+the words was meant as an assignment, delete the file the hook names and send it again without the prefix.
+Under GitHub Copilot on Windows the hook does not file anything (Copilot cannot hold a message back): the
+message reaches the model, which files it itself as `R-human-capture` says.
+
+`inbox-stale`: a number of days, `off` or `0` (default `14`). `act-doctor` only, never refuses: it names an
+open inbox entry whose heading or header names a task, backlog item or question that is archived or has
+`status: done`, and an open report (`kind: report`) older than this many days (counted from `updated:` when it
+has one, else `created:`), each with a hint on what to do; `off` or `0` skips both.
 
 ## Output depth
 
@@ -83,6 +146,61 @@ them in the inbox (`R-human-ask`).
 
 `verbose` \| `normal` \| `sparse`. Controls what the assistant *writes* in chat, not what the
 tool's own interface displays — see `docs/README.md` for the per-tool display settings.
+
+## Chat shortcuts
+<!-- act:chat-shortcuts -->
+
+| Key | Value |
+| :--- | :--- |
+
+Abbreviations for what you often write in chat, one row each: the key `chat:<abbreviation>`, the value the text it
+stands for, for example `chat:c` with the value `continue`. The session start names them once; a message that is only
+an abbreviation, in any letter case, means its text. The prefix keeps them apart from the settings on this page.
+
+## Session length
+
+| Key | Value |
+| :--- | :--- |
+| `context-hint` | 180000 |
+| `task-wait-hours` | 12 |
+| `board-at-start` | on |
+| `session-name` | project |
+| `artifacts` | off |
+
+`board-at-start`: `on` \| `off`. `on` (default; a missing key counts as `on`) adds an excerpt of the
+board to the session start — the "Open tasks" (with each task's last state line), "Answered" and
+"Waiting for you" sections, about 2,000 characters at most; open tasks and answered entries stay whole,
+the waiting entries fill the rest and end in a `+N more` line — so a bare "continue" can work from it
+without first reading the board. It is shortened or dropped first when the session-start output
+nears its size cap, and left out after a compaction (the compaction note already names the tasks).
+
+`session-name`: `project` \| `auto` \| any other text. `project` (default; a missing key counts as
+`project`) sets the Claude Code session title to the `name` from this file, or the project folder's name
+while `name` is empty or still the placeholder, so a Remote Control session on the phone shows which
+project it is. `auto` leaves naming to the tool. Any other text is used as the title itself (control
+characters removed, 80 characters at most). Claude Code only; the title is set when a session starts,
+resumes or forks, and never overwrites one you set with `/rename` or `claude -n`. A named session keeps
+its title across `/clear`.
+
+`artifacts`: `on` \| `off`. `off` (default; a missing key or any other value counts as `off`) puts
+`"enableArtifact": false` into `.claude/settings.json`, so Claude Code no longer loads the `Artifact` tool —
+about 13,700 tokens saved at every session start. It takes effect from the next session, not the running one.
+`on` means "leave alone", not "switch on": it only removes an entry the template set itself, and a `false`
+on user level or `CLAUDE_CODE_DISABLE_ARTIFACT=1` in the environment keeps the tool off regardless. Claude
+Code only, and only an existing `.claude/settings.json` is touched. A value the project set itself is never
+overwritten; one that contradicts `off` is reported once. The session start applies it under
+`session-start-refresh` (`block` writes, `warn` only names it, `off` leaves it), `init` and `update` always.
+
+`context-hint`: a token count, or `off`. Once the session's context (the input of its last model call,
+read from the transcript) reaches this value, and again at each further multiple of it, the assistant
+gets a one-time note to suggest `/clear` or a new session at the next task boundary
+(`R-work-handover`); the status line shows the size as `ctx <n>k/<limit>k`, with `off` as
+`ctx <n>k`. Every step of a long session re-sends the whole context, so a fresh session after a
+finished task is the largest saving there is. `task-wait-hours`: a started task counts as *waiting*
+rather than *running* on the board when any one of these holds: its last state line was written with
+`entries.py state <id> --wait`; that line is older than this many hours (without a dated state line,
+the task's `started:` time counts instead); or an open inbox todo or question names its id (reports
+and notes do not count). A missing or malformed value counts as the default.
 
 ## Dependencies
 
@@ -128,6 +246,27 @@ this keeps a global token from going to a foreign host. Without it reads run wit
 `issues --mine` and every write stop with a hint before any request. A confirmed host reached over
 `http://` gets the same treatment until its address is `https://`.
 
+## Formats
+
+| Key | Value |
+| :--- | :--- |
+| `commit-format` | auto |
+| `changelog` | file |
+| `changelog-format` | keep-a-changelog |
+| `release-notes-format` | standard |
+| `readme-format` | standard |
+
+How the assistant writes commit messages, the changelog, release notes and the README. Each `*-format` row picks
+a preset from the template's default file in `.act/formats/` (`commit.md`, `changelog.md`, `release-notes.md`,
+`project-readme.md`; an empty value, `auto` and an unknown name mean that file's default). A file of the same name
+under `docs/project/formats/` replaces the template file completely and wins over the row. Values:
+`commit-format`: `auto` (the repo's own style) \| `conventional` \| `plain`. `changelog`: `file` (a `CHANGELOG.md`
+in the project root, created by `init`, offered to older projects by `act-update`) \| `release-notes-only` (no
+file; `act-release` keeps the notes in the tag and the release entry) \| `off`. `changelog-format`:
+`keep-a-changelog` (entries are added under `[Unreleased]` as commits are made) \| `at-release` (written by
+`act-release` only). `release-notes-format`: `standard` \| `changelog-copy`. `readme-format`: `standard` \|
+`with-toc` \| `minimal` (read by `init` when it writes the README, and by `act-audit-docs`).
+
 ## Checks
 
 Each check below runs before the action it names; `block` refuses the action, `warn` allows it
@@ -141,10 +280,20 @@ refuses") treats `block` as `warn`.
 | `orchestrator-rules` | block | fallback only: while `docs/ai/local/rules.md` does not import the orchestrator-only rules (an older, locally changed copy), the session start names them in short; `off` skips it |
 | `worker-nesting-guard` | block | a sub-agent calling `Agent`/`Task` (no sub-sub-agents, `R-role-worker`) — `warn` reports without blocking, `off` skips it |
 | `worker-write-scope` | block | a worker writing outside its assignment's `Write scope:` line (`R-cost-delegate`) — `warn` reports without blocking, `off` skips it |
+| `worker-scope-overlap` | block | a worker start whose `Write scope:` overlaps that of a worker still running — `none` overlaps nothing, a missing line counts as everything (`R-cost-delegate`); a `Tests:` line (the tree an assignment runs tests in) is compared with the running workers' `Write scope:` and the `Write scope:` with their `Tests:` lines; a finished worker or a failed start frees its scope, a crashed worker after three hours or when its file under `.act-local/worker-scopes/` is deleted; of two starts racing in one message the later one is refused; the orchestrator's own write under a running worker's `Tests:` or test run beside a writing worker only gets a note; limit: a worker continued with `SendMessage` is invisible once ended; `warn` reports without blocking, `off` skips it |
 | `commit-pathspec` | block | `git add -A`, `git add .`, `git add --all`, `git commit -a` — stage by pathspec instead (`R-code-commit`) |
 | `git-reset-hard` | block | `git reset --hard` (Bash/PowerShell, also `git -C <dir> ...`) while the affected working tree has uncommitted changes (untracked files count as changes too) or its own working tree cannot be determined — `git stash`/`git reset --soft` first (`R-safe-git-reset`) |
+| `git-discard` | block | `git clean -f` that would delete something, `git checkout`/`git restore` of a folder (or `checkout -f`, `switch -f`) with uncommitted tracked changes in the target, `git stash drop`/`clear`, a forced push to the default branch (`origin/HEAD`, else `init.defaultBranch`, else `main`/`master`), `git branch -D` of an unmerged branch (Bash/PowerShell, also `git -C <dir> ...`); deleting the default branch on the remote and `branch -M`/`-C` over an unmerged branch count as well; a target that cannot be determined (a listing-only `git branch` excepted), or a call that cannot be checked in time, is refused (`R-safe-git-discard`); the same module as `git-reset-hard`, each row keeps its own mode |
+| `git-metadata-guard` | block | writes to `.git/hooks/**`, `.git/config` (also a `.git` file's git directory) and `git config`/`git -c` keys that run code (`core.hooksPath`, `core.fsmonitor`, `core.sshCommand`, `!` aliases …) for everyone; for workers also `.claude/settings*.json`, `.claude/agents/**`, `.claude/skills/**`, `.claude/commands/**` (project and `~/.claude`), plus `.vscode/tasks.json`, `.devcontainer/**`, `.devcontainer.json`, `.envrc`, `.mcp.json` and tasks that run on `folderOpen` — ask the human (`R-safe-git-metadata`) |
+| `protected-watch` | block | after every tool call (orchestrator and workers) a snapshot comparison of the files `R-safe-git-metadata` protects — `.git/hooks/**`, `.git/config` (only the keys that start code), `.claude/settings*.json`, `.claude/agents/**`, `.claude/skills/**`, `.claude/commands/**`, `.mcp.json`, `.envrc`, `.devcontainer/**`, `.vscode/tasks.json`; a change in a worker's call is put back at once from the snapshot taken before the call and kept under `.act-local/protected-watch/kept/`, a change by the orchestrator is only reported, with the command that puts it back; `warn` reports every change and restores nothing, `off` takes no snapshot; reports after the call, prevents nothing; `ACT_PROTECTED_WATCH` in the environment overrides the value for one run (`R-safe-git-metadata`, details in `topics/checks.md`) |
 | `recursive-delete` | block | recursive delete from the shell (`rm -r`, `rmdir /s`, `Remove-Item -Recurse`, `find -delete`) — delete with the language's own means or file by file (`R-safe-no-shell-delete`) |
 | `secret-scan` | block | `git commit` while the staged diff holds a key/token pattern, a private key, an `.env` file or a high-entropy assignment; a line carrying `act:allow-secret` is exempt (`R-safe-no-secret-diff`) |
+| `secret-read` | block | Read, Grep (`path`, `glob`) and Bash/PowerShell reading commands (`cat`, `grep`, `Get-Content`, `< file` at any position, `git show HEAD:<file>`, ...) naming a secret file — `.env` and its variants (not a name ending in `.example`/`.sample`/`.template`, not a public key `*.pub`), private keys and keystores, `~/.ssh`, `~/.aws`, `~/.config/gcloud` and other credential paths; applies to workers too; `warn` reports without blocking; `ACT_SECRET_READ` in the environment overrides the value for one run (`R-safe-no-secret-read`) |
+| `outside-root` | block | Read, Write, Edit, Grep, Glob and Bash/PowerShell naming a path outside the project root and its allowed places (`permissions.additionalDirectories`, the system temp directory, Claude Code's own folder for this project, the `outside-root-allow` entries); applies to workers too; `warn` reports without blocking; `ACT_OUTSIDE_ROOT` in the environment overrides the value for one run; a project without this row runs it as `warn` (`R-safe-outside-root`) |
+| `outside-root-allow` | none | exceptions to `outside-root`: `none`, or a comma-separated list of paths, each relative to the project root, starting with `~`, or absolute, each optionally followed by ` (read)` for read-only, e.g. `../other-repo (read), ~/shared/specs, D:/Program Files/Browser` — an absolute path (a drive path in either slash style, or a POSIX path such as `/opt/browser`) outside the project and the home directory is the entry for a program folder such as a browser: it is read-only, like an entry with ` (read)`, meant for reading and starting a program below it; the writes the check recognizes are refused there, but it is no sandbox (a write the check does not see, such as one through `xargs`, `chmod` or a program's own code, is not stopped); an entry that is a drive root, `/` or a folder above the project or the home directory opens reading of everything below it; an entry needs the owner's word for that folder; a pipe character inside the value gets a backslash in front of it (`R-safe-outside-root`) |
+| `secret-read-allow` | none | exceptions to `secret-read`: `none`, or a comma-separated list of files, each relative to the project root, starting with `~`, or absolute; a `*` only inside the last part of a path, never `**`, a bare `*` or a folder; a listed file may be read, every other secret file stays refused; only the owner writes this row, a package cannot set it; a pipe character inside the value gets a backslash in front of it (`R-safe-no-secret-read`) |
+| `act-local-tidy` | block | session start, once a day in the background: removes from `.act-local/` the `tmp/` entries older than 7 days that belong to no open task, all but the newest 5 `backup/` folders, `pyc/` cache folders whose source folder is gone and that hold nothing newer than 7 days, and old entries that no template script creates (age = newest change inside); `warn` only reports what would go, `off` skips; the first run in a project only reports and removal starts the next calendar day; a project without this row runs it as `block` (`R-work-throwaway`) |
+| `act-local-keep` | none | exceptions to `act-local-tidy`: `none`, or a comma-separated list of patterns relative to `.act-local/`, e.g. `exports, tmp/long-*` — matching entries are never removed; a pipe character inside the value gets a backslash in front of it (`R-work-throwaway`) |
 | `security-check` | local | `off` \| `local` \| `deps` \| `full`, not the usual block/warn/off. `off` runs nothing here; `local`/`deps`/`full` all run the dangerous-pattern scan (Art A: `eval`/`exec`, `shell=True`, `pickle.loads`, `yaml.load` without a SafeLoader, `v-html`, `innerHTML =`, SQL built by string concatenation, ... — only for a coding rule set the project has checked on in `docs/project/coding_rules.md`) on `git commit`, stopping the first hit once per file and pattern with its location; the repeat goes through, and a line carrying `act:allow-danger` is exempt. A doc file (`.md`, `.txt`, `.rst`) and anything under `.act/` are never scanned (prose and the template's own files, not project code). `deps`/`full` add Art B (`.act/scripts/security_scan.py`, `.act/hooks/checks/deps_scan.py`): a live dependency-vulnerability lookup — `osv-scanner` if installed, else `npm audit`/`composer audit`/`pip-audit` per ecosystem — run on `git commit` for exactly the lock files that commit touches (`package-lock.json`, `composer.lock`, `requirements.txt`, `go.mod`, `Cargo.lock`, ...; a finding in a lock file the commit leaves alone never holds it), and once a day at session start over every lock file in the project (reported as a line there, never delaying the start itself). The scan never runs inside the commit's own hook call: it runs as a detached background process, the hook waits briefly for its result and otherwise denies once ("dependency scan running — commit again in a moment"); the retry reads the finished result, cached for the day per lock-file content (recorded only if the files did not change while the tool ran), so a repeated commit does not query again; a background run that outlives the tools' own timeouts lets the commit through unchecked, with a note, instead of waiting forever. An unaccepted finding at severity high/critical holds the commit (package, version, advisory id, severity, fixed version); a lower or unknown severity only notes — pip-audit's own output carries no severity field at all, so a pip-audit finding is always "unknown" and can only ever note, never hold the commit on its own. Accept a finding deliberately with a line in `docs/ai/local/security-accepted.md`: `- <advisory-id>: <reason>` (one per line; `#`-comments and blank lines ignored). A missing tool notes once per machine with the install command, never blocks; a tool or network failure notes every time, never blocks, and is reused for a minute at most before the next commit scans afresh (fail-open — Art B never has a template-shipped fallback list to fall back on, see the concept). `full` additionally runs Art C (Semgrep with open rule sets, plus a `reviewer` security pass) via `.act/scripts/security_deep.py`, but only on request and before a release (`act-release`) — never on every commit, same as Art A/B never run a heavy static-analysis pass |
 | `worker-docs-ai` | block | a worker writing under `docs/ai/` — only the orchestrator writes there (`R-role-worker`) |
 | `worker-git-write` | block | a worker running a git command that changes the tree or history (`commit`, `add`, `stash`, `checkout`, `reset`, `restore`, `merge`, `rebase`, `clean`, `push`) (`R-role-worker`) |
@@ -152,8 +301,18 @@ refuses") treats `block` as `warn`.
 | `worker-cap` | block | a worker's tool calls beyond its `Cap: <n>` line (without one: `light` 10, `standard` 40, `elevated` 60, `high`/`expert` 80) — a note at the cap, refused from 1.5 × the cap (`R-cost-delegate`) |
 | `status-poll` | block | repeated status queries on a running worker with no real work in between — refused from the second in a row (`R-cost-wait`) |
 | `encoding-hint` | block | writing to a file that is not UTF-8 — the first write per session and file is stopped once with a note, the repeat goes through; `warn` only notes after the write (`R-code-encoding`) |
+| `model-switch` | warn | at `SubagentStop` and `Stop`: a worker or the session that continues on another model (a `stop_reason: refusal`, a changed model in the transcript) is noted to the orchestrator with its next tool call, naming role and models, and the orchestrator tells the human in chat; the hook itself shows the human nothing (Claude Code records a `systemMessage` of these events but never displays it); never refuses, `block` counts as `warn`, `off` skips it (`R-safe-block`, details in `topics/safeguards.md`) |
+| `worker-run-watch` | warn | after a worker's call that runs a script, a program, Python or Node inline code (`-c`, `-e`) or a program from standard input: a new commit, a changed ref or a file outside every running worker's `Write scope:` is reported to the worker and, with its id and the way back, to the orchestrator; never refuses, `block` counts as `warn`, `off` skips it (`R-role-worker`, details in `topics/checks.md`) |
+| `throwaway-place` | warn | main session only: a command or file write that puts throwaway output in the system temp directory or directly under `.act-local/` gets a note naming `.act-local/tmp/<task-id>-<slug>/` or `.act-local/tmp/<YYYYMMDD>-<slug>/`; never refused, `off` silences it (`R-work-throwaway`) |
+| `commit-hashes` | warn | `git commit` only, never refuses: a commit hash in backticks (7 to 40 hex characters, with a digit and a letter) in the commit message or in a line added to a staged journal file (`docs/ai/work/ledger/`) that no repository knows (`git cat-file -e <hash>^{commit}`) and that starts no template commit recorded in `.act-lock.json` (working tree, staged or in its history) is named in a note; `block` counts as `warn`, `off` skips it (`R-work-evidence`, details in `topics/checks.md`) |
+| `commit-hashes-repos` | none | further repositories `commit-hashes` looks in: `none`, or a comma-separated list of paths, each relative to the project root or absolute, e.g. `../agentic-coding-template`; a journal can name commits of another repository; a pipe character inside the value gets a backslash in front of it |
+| `cd-git` | block | a Bash call with `cd`/`pushd` and `git` in one chain is refused and `git -C <folder> <command>` in a call of its own named, because Claude Code asks the owner for approval each time for that combination; runs only when `tools` holds `claude-code`; a `cd` into the folder the call runs in does not count; `warn` names the way and lets the call pass, `off` skips it (details in `topics/checks.md`) |
 | `update-branch-hint` | warn | update or settings import on a branch other than the default one: one note that the others get it only with the merge — never refuses, `block` counts as `warn`, `off` drops the note |
 | `update-check` | block | at session start: a note if `.act/` was pulled in without `update.py`, and — at most once a day — a note if the template has moved on; never refuses, `off` skips both |
+| `docs-order` | warn | `act-doctor` only, never refuses: a folder under `docs/project/` with five or more entries and no `README.md`, a file its `README.md` does not name, an index line without a file, a dead relative link, a concept whose questions are all answered; `block` counts as `warn`, `off` skips it (`R-docs-order`) |
+| `changelog-length` | warn | `act-doctor` only, never refuses: an entry under `[Unreleased]` in `CHANGELOG.md` longer than 250 characters (its lines joined), named with its first words; `block` counts as `warn`, `off` skips it |
+| `own-rules-budget` | 6000 | `act-doctor` only, never refuses: the characters the "Own rules" sections of `docs/ai/local/rules.md` and `docs/project/coding_rules.md` may have together before one warning names the size and up to five lines that read like history (a date, an entry identifier, "formerly … since …") and the hint to send what of them would help the template as feedback; `off` or `0` skips it |
+| `own-rules-review` | warn | `act-doctor` and `act-update` only, never refuses: a local skill that overrides a template skill of the same name without `doctor.py --accept skill:<name>`, and after an update one bundled inbox question that sets the new and changed rules and skills of the update against the project's own rules, overrides and skills; `block` counts as `warn`, `off` skips both |
 
 ## Logging
 
@@ -187,9 +346,16 @@ local (`.act-local/feedback/sent/`, gitignored) — each send also gets one line
 | Key | Value |
 | :--- | :--- |
 | `update-channel` | latest |
+| `advisory-check` | on |
 
 `update-channel`: `release` \| `latest`. This site documents the template's `main`, so it follows the tip of the
 source's default branch (`latest`); with `release` `act-update` would offer only the newest release tag.
+
+`advisory-check`: `on` \| `off`. `on` (default; a missing key counts as `on`): the daily background check also asks
+the template source for warnings about template versions with a known serious problem and shows the ones that apply to
+your installed version (session start, status line, board, inbox) until you update or acknowledge them; `off` asks and
+shows nothing. The lookup runs with the `update-check` background run, so `update-check: off` stops it too. Details:
+`python .act/scripts/advisory.py --help`.
 
 ## Tips
 
@@ -230,3 +396,22 @@ of it.
 
 `packages-update`: `ask` \| `off`. `ask` (the default): after a template update `act-update` shows the diff of every
 installed package whose source has a newer version and asks; `off` leaves packages alone.
+
+## Archive
+
+| Key | Value |
+| :--- | :--- |
+| `archive-compact` | 30d 300 |
+
+A finished task, backlog item or inbox entry is moved to `docs/ai/work/archive/` by `entries.py archive`; nothing is
+deleted there. The same goes for a concept file (`docs/project/concepts/**/*.md`) that is
+decided or built: `entries.py archive <path>` moves it too (links to it follow). `act-compact` later folds the single
+files into their monthly file (`Q-`, `T-`, `B-`, `U-<YYYY-MM>.md`, concepts into `other-<YYYY-MM>.md`) with an overview
+`<YYYY-MM>.md`; only then is the single file gone, and Git still holds its full text. A row `done-entries` that an
+older template version wrote is ignored; the update removes it.
+
+`archive-compact`: `<n>d <n>` \| `off`. `entries.py compact` is due for the archive or the journal folder once its
+oldest single entry is older than this many days, or the folder holds more than this many single files; the session
+start says so once a day, with the number of entries (`act-compact`). Only entries archived more than 7 days ago are
+merged, word for word, with a monthly overview `archive/YYYY-MM.md` of one line per entry; no worker takes part. A
+missing or malformed value counts as `30d 300`; in team mode the note appears only on the default branch.
