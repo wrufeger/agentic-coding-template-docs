@@ -39,10 +39,10 @@
   },
   "template": {
     "version": "2.8.0",
-    "commit": "1ab31b4f5158fab30150368c7cfb34b625fefb43",
+    "commit": "56a0b9c7cf5578f57530fc2028d196ccee28b0a7",
     "source": "D:/dev/rufeger/agentic-coding-template",
     "ref": "main",
-    "manifest_sha256": "d32cb8cfc3de2b915bb3f7af21add358bbb5e3dcf74b399f12aaf8a06ad9d6cc",
+    "manifest_sha256": "1f6b7c24efab49ad8b0bd5025da8065885bf7641481538e2f41ded220964699f",
     "source_fingerprint": ""
   },
   "copies": {
@@ -56,7 +56,7 @@
     },
     ".claude/skills/act-audit-docs/SKILL.md": {
       "source": ".act/skills/act-audit-docs/SKILL.md",
-      "sha256": "7281991cba6cb79081b68da00ac5b2274dfdbeb39577fcc3fc9dfc7d42d779cf"
+      "sha256": "aae9f12362d0cf33847f76be6485e8286fa3da5d31dd2b4567d83207f64bd591"
     },
     ".claude/skills/act-bug/SKILL.md": {
       "source": ".act/skills/act-bug/SKILL.md",
@@ -84,7 +84,7 @@
     },
     ".claude/skills/act-doctor/SKILL.md": {
       "source": ".act/skills/act-doctor/SKILL.md",
-      "sha256": "cc2e7e9aba49f91a816510337882a94a1a781830f187ac2c5f53a80d69a0c66e"
+      "sha256": "1a81a67dd7775a64d3d35a17a2ba42b82a7ff0cf708115faedd833286c3cc640"
     },
     ".claude/skills/act-export-settings/SKILL.md": {
       "source": ".act/skills/act-export-settings/SKILL.md",
@@ -261,7 +261,8 @@
     "012-teach-package",
     "013-teach-lessons-row",
     "014-generated-to-lock",
-    "015-gemini-bridge"
+    "015-gemini-bridge",
+    "016-recurring"
   ],
   "settings_applied": {
     "enableArtifact": false
