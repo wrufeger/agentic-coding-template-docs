@@ -39,10 +39,10 @@
   },
   "template": {
     "version": "2.8.0",
-    "commit": "56a0b9c7cf5578f57530fc2028d196ccee28b0a7",
+    "commit": "83513a35704f5ef4ce7b6424a3e98d095f0f5c1e",
     "source": "D:/dev/rufeger/agentic-coding-template",
     "ref": "main",
-    "manifest_sha256": "1f6b7c24efab49ad8b0bd5025da8065885bf7641481538e2f41ded220964699f",
+    "manifest_sha256": "9f35e9489a08eddd7594a6d726ab20ee700ea1fe6e9c39d45963d5dea725b0bf",
     "source_fingerprint": ""
   },
   "copies": {
@@ -56,7 +56,7 @@
     },
     ".claude/skills/act-audit-docs/SKILL.md": {
       "source": ".act/skills/act-audit-docs/SKILL.md",
-      "sha256": "aae9f12362d0cf33847f76be6485e8286fa3da5d31dd2b4567d83207f64bd591"
+      "sha256": "b78df80e3b7a4f7f886b8cd20e5be24a69e37e32aa7e014756bceee4722073b1"
     },
     ".claude/skills/act-bug/SKILL.md": {
       "source": ".act/skills/act-bug/SKILL.md",
@@ -180,7 +180,7 @@
     },
     ".claude/skills/act-audit-docs/references/workflow.md": {
       "source": ".act/skills/act-audit-docs/references/workflow.md",
-      "sha256": "ef8555c4bf26aea69fd8cb2982227d451109e53b8fcc37d51af0d4e1219de477"
+      "sha256": "1edf118ed3da9b92b36d166163cf90a5c57f8657a8b9a73fc096928d4d80e007"
     },
     ".claude/skills/act-compact/SKILL.md": {
       "source": ".act/skills/act-compact/SKILL.md",
@@ -196,7 +196,7 @@
     },
     ".claude/skills/act-audit-docs/workflow.js.txt": {
       "source": ".act/skills/act-audit-docs/workflow.js.txt",
-      "sha256": "924a2e02167f7044bd559e16168149f1e031c6c43eb0e16bd23e38f0ed73fc34"
+      "sha256": "397df0648f034ee8f5f0b5f3fcaaab81a40b6370a82dcbdd08395c72ad174a10"
     },
     ".claude/skills/act-config/SKILL.md": {
       "source": ".act/skills/act-config/SKILL.md",
