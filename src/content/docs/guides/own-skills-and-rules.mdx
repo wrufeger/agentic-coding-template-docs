@@ -31,7 +31,7 @@ The project always overrides the template. You never edit anything under `.act/`
 - Keep the marks (`<!-- act:overrides -->`, `<!-- act:own-rules -->`) where they are.
 - Incident reports and evidence do not belong in an own rule: they go into the project docs, which are not loaded in every session.
 - Rules meant for workers belong in the shared or coding sections or under `## Own rules`; the orchestrator rule files imported under "Orchestrator only" do not reach them (other text there does).
-- Coding rule sets work the same way in `docs/project/coding_rules.md`.
+- Coding rule sets work the same way in `docs/project/coding_rules.md`. A large set is loaded as a copy under `.claude/rules/act-<set>.md` instead of an import; change it in `coding_rules.md` or `docs/ai/local/coding/<set>.md`, never in the copy.
 - The rule IDs are in the [rules reference](/agentic-coding-template-docs/reference/rules/) and the [coding rules reference](/agentic-coding-template-docs/reference/coding-rules/).
 
 The mechanics (imports, moved and new rules, what a worker gets) are on the technical page.

@@ -3,7 +3,7 @@ title: So funktioniert die Konfiguration
 description: docs/ai/config.md steuert den Arbeitsablauf - wie du eine Einstellung ansiehst und änderst, die Gruppen und was block, warn und off für Prüfungen bedeuten.
 sidebar:
   order: 4
-sourceHash: 391b0e2f7c18c00ac82d092791f35115c23055784a9a4d1a354c0fdfd8613596
+sourceHash: e04ab853642a26df9cf44e325d2569d8bcdb0702be4e6e0d81a5a47d0204b146
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -34,7 +34,7 @@ Auch normale Worte gehen, zum Beispiel „Setze feedback auf manual“. Die Role
 | Board, Inbox | wohin das Board geht; wo eine offene Entscheidung wartet | [Board](/agentic-coding-template-docs/de/reference/configuration/#board), [Inbox](/agentic-coding-template-docs/de/reference/configuration/#inbox) |
 | Output depth, Session length | wie viel der Assistent schreibt; wann er `/clear` vorschlägt (`context-hint`, Standard 250000, nie über 80 % des Modellfensters) | [Output depth](/agentic-coding-template-docs/de/reference/configuration/#output-depth), [Session length](/agentic-coding-template-docs/de/reference/configuration/#session-length) |
 | Status line | ob die Statuszeile mit `RUN`, `WAIT` oder `IDLE` beginnt (`status-activity`) | [Status line](/agentic-coding-template-docs/de/reference/configuration/#status-line) |
-| Chat shortcuts | eigene Abkürzungen wie `chat:c` = `continue` | [Chat shortcuts](/agentic-coding-template-docs/de/reference/configuration/#chat-shortcuts) |
+| Chat shortcuts | Abkürzungen für das, was du oft schreibst; eine Standardzeile, `chat:...` für „continue (evaluate questions, tasks and whiteboard)“ | [Chat shortcuts](/agentic-coding-template-docs/de/reference/configuration/#chat-shortcuts) |
 | Dependencies, Docs audit | Erinnerungen, `act-deps` und `act-audit-docs` auszuführen, und was die Durchsicht auslässt | [Dependencies](/agentic-coding-template-docs/de/reference/configuration/#dependencies), [Docs audit](/agentic-coding-template-docs/de/reference/configuration/#docs-audit) |
 | Update, Packages | release oder latest, Warnmeldungen, Package-Updates | [Update](/agentic-coding-template-docs/de/reference/configuration/#update), [Packages](/agentic-coding-template-docs/de/reference/configuration/#packages) |
 | Archive, Formats | wann `act-compact` fällig ist; Wortlaut von Commit, Changelog, Release Notes und README | [Archive](/agentic-coding-template-docs/de/reference/configuration/#archive), [Formats](/agentic-coding-template-docs/de/reference/configuration/#formats) |

@@ -3,7 +3,7 @@ title: Projektstruktur
 description: Die Ordner und Dateien, die ein Projekt nach der Einrichtung hat, und welche davon du bearbeitest, liest oder in Ruhe lässt.
 sidebar:
   order: 3
-sourceHash: 0b3db50aa5a0b797ec8bcb29a969ac7b3e8befa614a613e939b0b0b58f059323
+sourceHash: 2e1a69f1cba3785f199262195b5fe724ee15a1bd48babef9d15da2ad86e0b8a0
 ---
 
 import { Aside, FileTree } from '@astrojs/starlight/components';
@@ -43,8 +43,10 @@ Einträge ohne Farbe sind Ordner mit gemischtem Inhalt oder Dateien, die du selt
   - <span class="mark-when-needed">settings.json</span> <span class="sr-only">(bei Bedarf)</span> Hooks und Statuszeile des Templates, dazu deine eigenen Einträge
   - <span class="mark-hands-off">skills/</span> <span class="sr-only">(nicht anfassen)</span> Kopien der Skills
   - <span class="mark-when-needed">agents/</span> <span class="sr-only">(bei Bedarf)</span> die Worker-Rollen; Ergänzungen zu einer Template-Rolle kommen in den Text ihrer Datei
+  - <span class="mark-hands-off">rules/act-&lt;set&gt;.md</span> <span class="sr-only">(nicht anfassen)</span> eine Kopie eines großen Coding-Regelsatzes, die nur geladen wird, wenn eine passende Datei gelesen wird
 - <span class="mark-hands-off">.agents/skills/</span> <span class="sr-only">(nicht anfassen)</span> Kopien der Skills für die anderen Tools
 - <span class="mark-when-needed">.github/agents/</span> <span class="sr-only">(bei Bedarf)</span> die Worker-Rollen für GitHub Copilot; gleiche Regel wie bei `.claude/agents/`
+- <span class="mark-hands-off">.github/instructions/act-&lt;set&gt;.instructions.md</span> <span class="sr-only">(nicht anfassen)</span> dieselben Coding-Regelsatz-Kopien für Copilot, nur mit `copilot` in `tools`
 - <span class="mark-hands-off">.github/hooks/act.json</span> <span class="sr-only">(nicht anfassen)</span> die Hooks des Templates für Copilot, nur mit `copilot` und ohne `claude-code`
 - docs/
   - README.md Verzeichnis von allem unter `docs/`
@@ -88,6 +90,7 @@ Eine Inbox-Datei heißt `Q<n>-<slug>.md` für eine Frage und `U<n>-<slug>.md` f�
 | :--- | :--- |
 | `docs/ai/work/`, `docs/ai/board.md` | Lesen ist frei; nur das Schreiben ist tabu. |
 | `.claude/settings.json` | Bearbeite deine eigenen Einträge (etwa Berechtigungen); das Template erneuert nur seine eigenen Hooks und Einstellungen. |
+| Coding-Regelsatz-Kopien (`.claude/rules/act-<set>.md`, `.github/instructions/`) | Von Setup, Update und Sitzungsstart geschrieben und erneuert, nur wenn `tools` kein anderes Tool als Claude Code und Copilot nennt; eine von dir bearbeitete Kopie bleibt erhalten und wird nie überschrieben. Ändere einen Regelsatz stattdessen in `docs/ai/local/coding/<set>.md`. |
 | Skill-Kopien in `.claude/` und `.agents/` | Aus dem Template generiert. Eigene Skills kommen nach `docs/ai/local/skills/`. |
 | Rollen-Dateien in `.claude/agents/` und `.github/agents/` | Ergänzungen zu einer Template-Rolle kommen in den Text ihrer Datei, den Updates nie ersetzen. Eigene Rollen kommen nach `docs/ai/local/agents/`. |
 | `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` | Werden nur erneuert, solange sie unbearbeitet sind; eine bearbeitete bekommt keine Updates mehr. |

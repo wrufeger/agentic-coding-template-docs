@@ -114,7 +114,7 @@ This page adds the mechanics behind [How configuration works](/agentic-coding-te
 - **Logging:** `logging` and `log-level` write every agent action to `ai.log` at the project root, not versioned.
 - **Feedback:** new projects start with `feedback: confirm`, so nothing is sent without your yes. `feedback: local` makes the project never send anything: `feedback.py --send`, `--direct` and `--add` refuse, reminders never fall due, and a template bug, a hand-written `feedback: <text>` or a recurring finding becomes a backlog entry in the project. See [Sending feedback](/agentic-coding-template-docs/guides/feedback/).
 - **Tips:** `tips` (`never`, `occasionally`, `regularly`) controls how often the session start shows a tip. Your own reminders in `docs/ai/local/reminders.md` are not affected.
-- **Chat shortcuts:** a row `chat:<abbreviation>` with the text it stands for as value (for example `chat:c` = `continue`). The session start names them once, and a message that is only an abbreviation, in any letter case, means its text.
+- **Chat shortcuts:** a row `chat:<abbreviation>` with the text it stands for as value (the default row is `chat:...` = "continue (evaluate questions, tasks and whiteboard)", the same in every language; change, add or delete rows freely; `act-update` adds it once where it is missing). The session start names them once, and a message that is only an abbreviation, in any letter case, means its text.
 - **Roles:** per-role and per-skill overrides of tier and reasoning, and of the Copilot models, see [Tiers and reasoning](/agentic-coding-template-docs/concepts/reasoning/).
 - **Output depth:** `output-depth` (`verbose`, `normal`, `sparse`) controls how much the assistant writes in chat, not what your tool displays.
 

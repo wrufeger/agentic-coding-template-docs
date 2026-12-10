@@ -144,7 +144,7 @@ The sentences every role shares live in `R-role-worker`, `R-code-encoding`, `R-w
 
 ### Protected files
 
-The files `R-safe-git-metadata` protects are git hooks, Claude settings, agents and skills, Copilot role files under `.github/agents/`, `.mcp.json`, `.envrc` and editor tasks. Besides `git-metadata-guard`, the check `protected-watch` compares them with a snapshot after every tool call.
+The files `R-safe-git-metadata` protects are git hooks, Claude settings, agents, skills, commands and rules under `.claude/` (including `.claude/rules/`, where large coding sets load path-bound), Copilot role and instruction files under `.github/agents/` and `.github/instructions/`, `.mcp.json`, `.envrc` and editor tasks. Besides `git-metadata-guard`, the check `protected-watch` compares them with a snapshot after every tool call.
 
 - A change made in a worker's call is put back at once.
 - The changed version is kept under `.act-local/protected-watch/kept/`.

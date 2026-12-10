@@ -3,7 +3,7 @@ title: Die Prüfungen im Detail
 description: Wie sich die Prüfungen verhalten, was die aufwendigeren einzeln tun, Ignore-Dateien und warum die Prüfungen keine Sandbox sind.
 sidebar:
   order: 1
-sourceHash: cbf994af79fbabdd2c653ab5b966cc0e785f4001ea6ba480fb2d256ae961e1c7
+sourceHash: 991163cec660b57f38d8631d83831e3bcaedad4f2c672deafdfacae03ed27624
 ---
 
 Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/#prüfungen-block-warn-off): Zeitgrenzen, die aufwendigeren Prüfungen einzeln und was die Prüfungen nicht sind. Die ganze Tabelle der Prüfungen mit ihren Standards steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#checks).
@@ -35,7 +35,7 @@ Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die
 
 ### protected-watch
 
-- `protected-watch` (standardmäßig `block`; `warn` oder `off`) beobachtet die Dateien, die [`R-safe-git-metadata`](/agentic-coding-template-docs/de/reference/rules/#r-safe-git-metadata) schützt: Git-Hooks und die Config-Schlüssel, die Code starten, Claude-Einstellungen, Agents, Skills und Befehle, Copilot-Rollendateien unter `.github/agents/`, `.mcp.json`, `.envrc`, `.devcontainer/**`, `.vscode/tasks.json`.
+- `protected-watch` (standardmäßig `block`; `warn` oder `off`) beobachtet die Dateien, die [`R-safe-git-metadata`](/agentic-coding-template-docs/de/reference/rules/#r-safe-git-metadata) schützt: Git-Hooks und die Config-Schlüssel, die Code starten, Claude-Einstellungen, Agents, Skills, Befehle und Regeln (`.claude/rules/` des Projekts), Copilot-Rollen- und Instruktionsdateien unter `.github/agents/` und `.github/instructions/`, `.mcp.json`, `.envrc`, `.devcontainer/**`, `.vscode/tasks.json`.
 - Nach jedem Tool-Aufruf vergleicht sie diese mit einem Schnappschuss vom Sitzungsstart. So sieht sie auch eine Änderung durch eine Skriptdatei oder Inline-Code, die die statische Prüfung `git-metadata-guard` nicht lesen kann.
 - Bei `block` wird eine Änderung aus dem Aufruf eines Workers sofort zurückgesetzt, und die geänderte Fassung bleibt unter `.act-local/protected-watch/kept/` erhalten. Eine Änderung des Orchestrators wird nur gemeldet, mit dem Befehl, der die vorherige Fassung zurückholt.
 - Bei `warn` wird jede Änderung nur gemeldet. Die „immer erlauben“-Einträge von Claude Code in `settings.local.json` bleiben unangetastet und werden nur gemeldet.
@@ -44,6 +44,7 @@ Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die
 ### git-metadata-guard
 
 - `git-metadata-guard` verweigert vor der Ausführung ein Schreiben in Git-Hooks und Repository-Konfiguration ([`R-safe-git-metadata`](/agentic-coding-template-docs/de/reference/rules/#r-safe-git-metadata)).
+- Ein Worker schreibt außerdem nie Claude-Einstellungen, Agents, Skills, Befehle oder Regeln unter `.claude/` (Projekt oder Home) und nie Dateien unter `.github/agents/` und `.github/instructions/`; die Prüfung verweigert das wie Git-Hooks, auch die pfadgebundenen `act-*.md`-Regeldateien.
 - Ein Lesen einer geschützten Datei geht durch (`Select-String`, `Get-Content`, `cat`, `grep` und Ähnliches), auch hinter `$var =` oder in einem Script-Block. Die Verweigerung eines Schreibens nennt `git config --get` zum Lesen eines Schlüssels.
 
 ### model-switch

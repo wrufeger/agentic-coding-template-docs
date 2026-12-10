@@ -34,7 +34,7 @@ This page adds the mechanics behind the checks of [How configuration works](/age
 
 ### protected-watch
 
-- `protected-watch` (`block` by default; `warn` or `off`) watches the files that [`R-safe-git-metadata`](/agentic-coding-template-docs/reference/rules/#r-safe-git-metadata) protects: git hooks and the config keys that start code, Claude settings, agents, skills and commands, Copilot role files under `.github/agents/`, `.mcp.json`, `.envrc`, `.devcontainer/**`, `.vscode/tasks.json`.
+- `protected-watch` (`block` by default; `warn` or `off`) watches the files that [`R-safe-git-metadata`](/agentic-coding-template-docs/reference/rules/#r-safe-git-metadata) protects: git hooks and the config keys that start code, Claude settings, agents, skills, commands and rules (`.claude/rules/` of the project), Copilot role and instruction files under `.github/agents/` and `.github/instructions/`, `.mcp.json`, `.envrc`, `.devcontainer/**`, `.vscode/tasks.json`.
 - After every tool call it compares them with a snapshot from the session start. So it also sees a change made by a script file or inline code that the static check `git-metadata-guard` cannot read.
 - At `block`, a change made in a worker's call is put back at once, and the changed version is kept under `.act-local/protected-watch/kept/`. A change by the orchestrator is only reported, with the command that puts the previous version back.
 - At `warn`, every change is only reported. Claude Code's own "always allow" entries in `settings.local.json` are left alone and only reported.
@@ -43,6 +43,7 @@ This page adds the mechanics behind the checks of [How configuration works](/age
 ### git-metadata-guard
 
 - `git-metadata-guard` refuses a write to git hooks and repository config before it runs ([`R-safe-git-metadata`](/agentic-coding-template-docs/reference/rules/#r-safe-git-metadata)).
+- A worker also never writes Claude settings, agents, skills, commands or rules under `.claude/` (project or home) or the files under `.github/agents/` and `.github/instructions/`; the check refuses these like git hooks, the path-bound `act-*.md` rule files included.
 - A read of a protected file passes (`Select-String`, `Get-Content`, `cat`, `grep` and the like), also behind `$var =` or in a script block. The refusal of a write names `git config --get` for reading a key.
 
 ### model-switch

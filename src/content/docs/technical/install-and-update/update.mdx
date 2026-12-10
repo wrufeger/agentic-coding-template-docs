@@ -39,6 +39,10 @@ Other options:
 | `--catch-up` | Finishes the later steps from the `.act/` on disk, without a fetch. |
 | `--allow-downgrade` | Allows an older state than the installed one. |
 
+The output can run to thousands of lines. The `act-update` skill sends it to `.act-local/tmp/<YYYYMMDD>-act-update/`,
+reads only the step lines, the migration lines, the `rules:`, `coding:` and `skills:` blocks and the closing lines, and
+removes the folder after its last step.
+
 ## Before you start
 
 - **Clean tree.** Commit or finish open work first. Updating needs Git 2.25 or newer.
@@ -144,7 +148,8 @@ files, about 4 seconds.
 2. **Local changes.** Checks whether you edited `.act/` since the last update. `rescue` moves your edits to
    `docs/ai/local/` first (see `--on-local-changes`).
 
-3. **Diff** from old to new, with rule and coding-rule IDs individually.
+3. **Diff** from old to new. Group IDs are listed only for rule, coding and method sets; topic pages, coding
+   references and READMEs show the file diff, and a set changed only in its header shows its diff instead of nothing.
 
 4. **Consent.** Nothing is replaced before you agree. Each due migration is shown with its effect, one line each
    (`--plan` shows the same).
@@ -160,6 +165,12 @@ files, about 4 seconds.
      checked set checked (see [Own skills, roles and rules](/agentic-coding-template-docs/guides/own-skills-and-rules/)).
      While that file has uncommitted changes, nothing is entered; `update.py` says so and names the command to run
      after committing: `python .act/scripts/rules.py --add-new-coding`. `--plan` previews what would be entered.
+   - The path-bound copies of the coding sets (`.claude/rules/act-<set>.md`, with `copilot` in `tools` also
+     `.github/instructions/act-<set>.instructions.md`) are written or renewed, and removed when the project no longer calls
+     for them (`python .act/scripts/rules.py --sync-copies` does the same on its own). A copy you changed by hand is
+     kept and named; move the change into `docs/ai/local/coding/<set>.md`. If a set line in
+     `docs/project/coding_rules.md` must change mode while the file has uncommitted changes, neither the line nor any copy
+     is written, and `update.py` names the command to run after committing.
    - A changed `methods` row in `docs/ai/config.md` is applied here too (`python .act/scripts/rules.py --sync-methods`
      does the same on its own).
    - `docs/ai/local/rules.md`, unedited: re-derived as before. Edited:
@@ -231,6 +242,7 @@ files, about 4 seconds.
        state lists them with the value that applies while the key is missing and marks where the scaffold differs.
      - a changed scaffold document whose project copy is translated (no `act:default` mark) or carries the mark but
        was edited: `act-update` files a todo with the scaffold diff; the copy itself is never overwritten.
+     - a coding set copy that is missing, outdated, changed by hand or no longer called for (`coding-copies`).
      - Such todos are the assistant's own work (`by: assistant`); the board and the session start list them apart from
        what waits for you.
    - A tier proposal is filed as an inbox question of its own, only once a role has 30 recorded outcomes at a tier and

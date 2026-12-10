@@ -175,6 +175,7 @@ tool's own interface displays — see `docs/README.md` for the per-tool display 
 | :--- | :--- |
 | `chat:fbw` | Fragen beantwortet, weiter |
 | `chat:qap` | questions answered, proceed |
+| `chat:...` | continue (evaluate questions, tasks and whiteboard) |
 
 Abbreviations for what you often write in chat, one row each: the key `chat:<abbreviation>`, the value the text it
 stands for, for example `chat:c` with the value `continue`. The session start names them once; a message that is only

@@ -43,7 +43,7 @@ A package takes effect from the next session. If you changed the frontmatter of 
 
 ## Switching rules on and off
 
-`docs/ai/local/rules.md` imports the rule files and lists every rule with a checkbox. A checked rule applies; an unchecked rule is off, even though its text is loaded. Drop an import line to switch off a whole area.
+`docs/ai/local/rules.md` imports the rule files and lists every rule with a checkbox. A checked rule applies; an unchecked rule is off, even though its text is loaded. Drop an import line to switch off a whole area. A large coding set in `docs/project/coding_rules.md` is not imported but kept as a path-bound copy in `.claude/rules/act-<set>.md`, loaded only when a matching file is read; you change it in `coding_rules.md` or `docs/ai/local/coding/<set>.md`, never in the copy.
 
 A rule file excluded through `exclude` in `docs/ai/config.md` ([Scope](/agentic-coding-template-docs/reference/configuration/#scope)) keeps its line, but the session start turns the import into a bare path, so Claude Code no longer loads it.
 

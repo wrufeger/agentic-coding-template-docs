@@ -3,7 +3,7 @@ title: Isolation
 description: Drei Stufen der Isolation als Empfehlung - Standard, isoliert, lokal - mit Schalter je Werkzeug, Grenzen und dem Zusatz der Template-Prüfungen.
 sidebar:
   order: 5
-sourceHash: f91c810d39e5b7d0b4161f6004f5ec905b6a901874fc50ca5cfc7198e5583c48
+sourceHash: a64b15316e8eaaa80415c7e7b26a7a31e7d2cb1f844743c5fbb536ca57d484c2
 ---
 
 Diese Seite ist eine Empfehlung, keine Mechanik. Das Template baut keine Sandbox und legt dafür keine Datei in deinem Projekt an. Es verweist auf die Schalter, die die Werkzeuge selbst bieten.
@@ -58,7 +58,7 @@ Die Prüfungen wirken innerhalb der Sitzung, in Claude Code. GitHub Copilot füh
 
 - **Geheimnisse, Orte, Git-Konfiguration:** Sie sperren das Lesen einer Geheimnis-Datei, ein Lesen oder Schreiben außerhalb des Projekts und seiner erlaubten Orte und ein Schreiben in Git-Hooks und Repository-Konfiguration.
 - **Worker:** Ein Schreiben eines Workers außerhalb seines Auftrags wird gesperrt (`.act-local/tmp/` steht jedem Worker offen). `worker-git-write` lehnt außerdem Git-Befehle eines Workers ab, die Baum, Verlauf, Refs oder Konfiguration ändern, und alles, was mit einem Remote arbeitet.
-- **Im Nachhinein:** `protected-watch` vergleicht nach jedem Tool-Aufruf die geschützten Dateien mit einem Schnappschuss vom Sitzungsstart. Eine Änderung eines Workers wird zurückgesetzt, eine des Orchestrators nur gemeldet.
+- **Im Nachhinein:** `protected-watch` vergleicht nach jedem Tool-Aufruf die geschützten Dateien (Git-Hooks, Claude-Einstellungen, Agents, Skills, Regeln, Copilot-Instruktionsdateien und Ähnliches) mit einem Schnappschuss vom Sitzungsstart. Eine Änderung eines Workers wird zurückgesetzt, eine des Orchestrators nur gemeldet.
 - **Scripts von Workern:** `worker-run-watch` (Standard `warn`, `off` überspringt es) meldet, wenn das Script oder der Inline-Code eines Workers einen Commit gemacht, eine Ref verschoben oder außerhalb des `Write scope:` aller laufenden Worker geschrieben hat. Beide Prüfungen verhindern nichts, da sie nach dem Aufruf melden.
 
 Die vollständige Liste der abgelehnten Git-Befehle steht unter [Prüfungen](/agentic-coding-template-docs/de/reference/configuration/#checks). Es sind Leitplanken gegen Versehen; keine ersetzt die Isolation einer Stufe. Ihre Grenzen stehen in [Die Prüfungen im Detail](/agentic-coding-template-docs/de/technical/safety-and-isolation/checks/#ignore-dateien-und-was-die-prüfungen-nicht-sind) und in den Regeln, zu denen sie gehören.

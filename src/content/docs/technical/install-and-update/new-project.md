@@ -71,6 +71,7 @@ Ten fixed steps, each printed as `[n/10]`:
    - `docs/ai/local/rules.md` (your rule file) and `docs/ai/local/resources.md`;
    - `docs/project/coding_rules.md`, `docs/project/glossary.md` and `docs/project/README.md` (the index of the project docs, one line per file);
    - `docs/README.md`, the bridge files and the skill copies;
+   - the path-bound copies of large coding rule sets (`.claude/rules/act-<set>.md`, with `copilot` in `tools` also `.github/instructions/act-<set>.instructions.md`), written after everything that edits `docs/project/coding_rules.md`; `python .act/scripts/rules.py --sync-copies` writes them again later;
    - the hook entries in `.claude/settings.json`, with `"enableArtifact": false` unless `artifacts: on`, and `PYTHON_BASIC_REPL=1` under `env`, so that on Windows an empty heredoc in a Bash call cannot hang on Python 3.13 and later.
 
    Skill copies and role bridges that `profile` or `exclude` in § [Scope](/agentic-coding-template-docs/reference/configuration/#scope) leave out are not written.

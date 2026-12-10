@@ -3,7 +3,7 @@ title: Update
 description: Die Scripts, Schritte und Sonderfälle hinter act-update.
 sidebar:
   order: 3
-sourceHash: c26ad420a8b8c378c3b0d8d1dadab893941986598e8a65eedfed6c54f744e40e
+sourceHash: 830fb152fc821f9d5784052247ca1d84303c4502bbd63ff6ee90d97516f87974
 ---
 
 import { Steps } from '@astrojs/starlight/components';
@@ -40,12 +40,16 @@ Weitere Optionen:
 | `--catch-up` | Beendet die späteren Schritte anhand des `.act/` auf der Platte, ohne Abruf. |
 | `--allow-downgrade` | Erlaubt einen älteren Stand als den installierten. |
 
+Die Ausgabe kann tausende Zeilen lang sein. Der Skill `act-update` leitet sie nach `.act-local/tmp/<YYYYMMDD>-act-update/`
+um, liest nur die Schrittzeilen, die Migrationszeilen, die Blöcke `rules:`, `coding:` und `skills:` und die
+Schlusszeilen und entfernt den Ordner nach seinem letzten Schritt.
+
 ## Bevor du anfängst
 
 - **Sauberer Stand.** Committe oder beende offene Arbeit zuerst. Das Update braucht Git 2.25 oder neuer.
 - **Kein laufender Worker.** Ein echter Lauf (auch `--catch-up`) hält vor seinem ersten Schreiben an, solange ein Worker als laufend registriert ist, weil `protected-watch` die Einstellungen und Bridges zurücksetzen würde, die das Update schreibt.
-  - `--plan` und `--versions` schreiben nichts ins Projekt und laufen trotzdem.
-  - Warte, bis der Worker fertig ist, oder stoppe ihn, und starte neu. Das erste Update auf eine Version mit dieser Prüfung läuft unter dem alten Script und ist nicht geschützt.
+  - `--plan` und `--versions` schreiben nichts ins Projekt und laufen trotzdem. Warte, bis der Worker fertig ist, oder stoppe ihn, und starte neu.
+  - Das erste Update auf eine Version mit dieser Prüfung läuft unter dem alten Script und ist nicht geschützt.
 - **Quelle.** Die Adresse des Templates steht in `.act-lock.json` (`template.source`).
   - Die dort eingetragene Quelle hat Vorrang. Ein Git-Remote namens `template` wird nur genommen, wenn die Lock-Datei
     keine Quelle nennt, und das Script sagt, welche es genommen hat.
@@ -146,7 +150,8 @@ Commits, die Inbox oder Archiv berührten, höchstens 3 Kandidatendateien, etwa 
 2. **Lokale Änderungen.** Prüft, ob du `.act/` seit dem letzten Update bearbeitet hast. `rescue` verschiebt deine
    Änderungen zuerst nach `docs/ai/local/` (siehe `--on-local-changes`).
 
-3. **Diff** von alt nach neu, mit Regel- und Coding-Regel-IDs einzeln.
+3. **Diff** von alt nach neu. Gruppen-IDs stehen nur für Regel-, Coding- und Methoden-Sätze; Topic-Seiten, Coding-
+   Referenzen und READMEs zeigen den Datei-Diff, und ein Satz, der sich nur im Kopf änderte, zeigt seinen Diff statt nichts.
 
 4. **Zustimmung.** Nichts wird ersetzt, bevor zugestimmt wird. Jede fällige Migration steht mit ihrer Wirkung davor,
    eine Zeile je Migration (`--plan` zeigt dasselbe).
@@ -165,6 +170,12 @@ Commits, die Inbox oder Archiv berührten, höchstens 3 Kandidatendateien, etwa 
      [Eigene Skills, Rollen und Regeln](/agentic-coding-template-docs/de/guides/own-skills-and-rules/)). Hat die Datei
      nicht committete Änderungen, wird nichts eingetragen; `update.py` sagt das und nennt den Befehl für nach dem
      Commit: `python .act/scripts/rules.py --add-new-coding`. `--plan` zeigt vorab, was eingetragen würde.
+   - Die pfadgebundenen Kopien der Coding-Regelsätze (`.claude/rules/act-<set>.md`, mit `copilot` in `tools` auch
+     `.github/instructions/act-<set>.instructions.md`) werden geschrieben oder erneuert, und entfernt, wenn das Projekt sie
+     nicht mehr verlangt (`python .act/scripts/rules.py --sync-copies` macht dasselbe für sich). Eine von Hand geänderte
+     Kopie bleibt erhalten und wird genannt; die Änderung gehört nach `docs/ai/local/coding/<set>.md`. Muss die Zeile eines Regelsatzes in
+     `docs/project/coding_rules.md` ihren Modus ändern, während die Datei nicht committete Änderungen hat, wird weder die
+     Zeile noch eine Kopie geschrieben, und `update.py` nennt den Befehl für nach dem Commit.
    - Eine geänderte Zeile `methods` in `docs/ai/config.md` wird hier ebenfalls angewendet
      (`python .act/scripts/rules.py --sync-methods` tut dasselbe allein).
    - `docs/ai/local/rules.md`, unbearbeitet: wird wie bisher neu abgeleitet. Bearbeitet:
@@ -240,6 +251,7 @@ Commits, die Inbox oder Archiv berührten, höchstens 3 Kandidatendateien, etwa 
      - ein geändertes Gerüst-Dokument, dessen Projektkopie übersetzt ist (ohne Marke `act:default`) oder die Marke
        trägt, aber bearbeitet wurde: `act-update` legt ein Todo mit dem Gerüst-Diff an; die Kopie selbst wird nie
        überschrieben.
+     - eine Coding-Regelsatz-Kopie, die fehlt, veraltet ist, von Hand geändert wurde oder nicht mehr verlangt ist (`coding-copies`).
      - Solche Todos sind die eigene Arbeit des Assistenten (`by: assistant`); das Board und der Sitzungsstart listen sie getrennt von dem, was auf dich wartet.
    - Ein Tier-Vorschlag wird als eigene Inbox-Frage angelegt, erst wenn eine Rolle auf einem Tier 30 erfasste Ergebnisse
      hat und mindestens 60 % der letzten 30 nachgearbeitet oder eskaliert wurden.

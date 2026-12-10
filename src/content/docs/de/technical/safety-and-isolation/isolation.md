@@ -3,7 +3,7 @@ title: Isolation im Detail
 description: Wo die Prüfungen des Templates laufen, was jede davon rund um die Isolation sperrt oder meldet und wo sie enden.
 sidebar:
   order: 3
-sourceHash: 3559861520cb96bbcbc55e8a3e1c5280f494bc36f5dfc81ff49d55013878ab16
+sourceHash: a19bf2801cafbd79502af3b566fcbfbdb309adec229194dd8bff3803879840e9
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Isolation](/agentic-coding-template-docs/de/guides/isolation/): wo die Prüfungen laufen und was `secret-read`, `outside-root`, `git-metadata-guard`, der Write Scope des Workers, `template-write-guard`, `protected-watch`, `worker-git-write` und `worker-run-watch` sperren oder melden.
@@ -26,6 +26,7 @@ Diese Seite ergänzt die Mechanik hinter [Isolation](/agentic-coding-template-do
 ## Write Scope der Worker
 
 - Ein Eintrag in `Write scope:` oder `Tests:`, der einen vorhandenen Ordner nennt, braucht `*` oder ein abschließendes `/` (`docs/` schreiben). Ein Worker-Start wird abgelehnt, wenn sein Scope-Eintrag nicht geschrieben werden kann.
+- Klammern in einem Pfad sind wörtlich (`server/api/[id]/**` nennt den Ordner `[id]`). Ein Eintrag mit den Escapes `[[]` oder `[]]` trifft nichts; nennt seine einfache Form einen vorhandenen Pfad, bekommen der Worker und der Orchestrator einen Hinweis mit der wörtlichen Form, und kein Urteil ändert sich.
 - `python .act/scripts/worker_scopes.py` listet die Einträge noch nicht beendeter Worker. `--free <id>` gibt einen nur frei, wenn das Transkript der Sitzung belegt, dass sein Worker beendet ist.
 - Endet eine Sitzung (`SessionEnd`, nicht nach `/clear`), enden ihre Einträge mit ihr, sodass ihre Worker einen Start in der nächsten Sitzung nicht mehr blockieren ([`worker-scope-overlap`](/agentic-coding-template-docs/de/technical/safety-and-isolation/checks/#worker-scope-overlap)).
 
@@ -39,7 +40,7 @@ Diese Seite ergänzt die Mechanik hinter [Isolation](/agentic-coding-template-do
 ## Im Nachhinein
 
 - `protected-watch` vergleicht nach jedem Tool-Aufruf die Dateien, die `R-safe-git-metadata` schützt, mit einem Schnappschuss vom Sitzungsstart, auf welchem Weg sie sich auch geändert haben, eine Script-Datei eingeschlossen.
-- Das sind Git-Hooks, die Schlüssel von `.git/config`, die Code starten, Claude-Einstellungen, Agents und Skills, `.mcp.json`, `.envrc`, Dev Container und Editor-Tasks.
+- Das sind Git-Hooks, die Schlüssel von `.git/config`, die Code starten, Claude-Einstellungen, Agents, Skills, Befehle und Regeln (des Projekts), Copilot-Rollen- und Instruktionsdateien unter `.github/`, `.mcp.json`, `.envrc`, Dev Container und Editor-Tasks.
 - Eine Änderung eines Workers wird zurückgesetzt und unter `.act-local/protected-watch/kept/` aufbewahrt; eine des Orchestrators wird nur gemeldet. Es verhindert nichts, da es nach dem Aufruf meldet ([Prüfungen](/agentic-coding-template-docs/de/reference/configuration/#checks)).
 - `worker-run-watch` (Standard `warn`, `off` überspringt es) meldet nach einem Script, einem Programm oder Inline-Code (`python -c`, `node -e`, ein Programm von der Standardeingabe), den ein Worker gestartet hat, wenn es einen Commit gemacht, eine Ref verschoben oder außerhalb des `Write scope:` aller laufenden Worker geschrieben hat.
 - Es lehnt nichts ab und macht nichts rückgängig, und der Worker nennt eine solche Änderung in seinem Ergebnis.

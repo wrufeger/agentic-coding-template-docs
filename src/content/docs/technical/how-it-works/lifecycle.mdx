@@ -28,7 +28,7 @@ The session start prepares the files the assistant works from.
 
 - `SessionStart` runs `dispatch.py`, which counts open and answered inbox entries, rebuilds the board (`docs/ai/board.md`) and the role files, and notes a newer template version.
 - It takes the snapshot `protected-watch` compares against later.
-- The rules are not loaded by a hook: Claude Code reads `CLAUDE.md`, which imports `docs/ai/local/rules.md`, which imports the files under `.act/rules/`.
+- The rules are not loaded by a hook: Claude Code reads `CLAUDE.md`, which imports `docs/ai/local/rules.md`, which imports the files under `.act/rules/`. A large coding set with a `paths:` header is no import: it is a copy under `.claude/rules/act-<set>.md` that loads only when a matching file is read or written.
 
 ## 2. The message arrives
 

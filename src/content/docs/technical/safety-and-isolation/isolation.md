@@ -25,6 +25,7 @@ This page adds the mechanics behind [Isolation](/agentic-coding-template-docs/gu
 ## Write scope of workers
 
 - A `Write scope:` or `Tests:` entry that names an existing folder needs `*` or a trailing `/` (write `docs/`). A worker start is refused when its scope entry cannot be written.
+- Brackets in a path are literal (`server/api/[id]/**` names the folder `[id]`). An entry written with the escapes `[[]` or `[]]` matches nothing; when its plain form names an existing path, the worker and the orchestrator get one hint with the literal form, and no verdict changes.
 - `python .act/scripts/worker_scopes.py` lists the entries of workers not yet ended. `--free <id>` frees one only when the session's transcript proves that its worker ended.
 - When a session ends (`SessionEnd`, not after `/clear`), its entries end with it, so its workers no longer block a start in the next session ([`worker-scope-overlap`](/agentic-coding-template-docs/technical/safety-and-isolation/checks/#worker-scope-overlap)).
 
@@ -38,7 +39,7 @@ This page adds the mechanics behind [Isolation](/agentic-coding-template-docs/gu
 ## After the fact
 
 - `protected-watch` compares, after every tool call, the files that `R-safe-git-metadata` protects with a snapshot from session start, whichever way they changed, a script file included.
-- These are git hooks, the keys of `.git/config` that start code, Claude settings, agents and skills, `.mcp.json`, `.envrc`, dev container and editor tasks.
+- These are git hooks, the keys of `.git/config` that start code, Claude settings, agents, skills, commands and rules (of the project), Copilot role and instruction files under `.github/`, `.mcp.json`, `.envrc`, dev container and editor tasks.
 - A change a worker made is put back and kept under `.act-local/protected-watch/kept/`; one the orchestrator made is only reported. It prevents nothing, since it reports after the call ([Checks](/agentic-coding-template-docs/reference/configuration/#checks)).
 - `worker-run-watch` (`warn` by default, `off` skips it) reports after a script, a program or inline code (`python -c`, `node -e`, a program from standard input) that a worker ran, when it committed, moved a ref or wrote outside every running worker's `Write scope:`.
 - It never refuses or undoes anything, and the worker names such a change in its result.

@@ -3,7 +3,7 @@ title: Eigene Regeln, Skills und Rollen
 description: Regeln des Templates abschalten, eigene ergänzen, Dateien des Templates unter docs/ai/local/ überschreiben, Skills und Rollen hinzufügen und in ein anderes Projekt mitnehmen.
 sidebar:
   order: 3
-sourceHash: 1ce2e0385d761d66c5333bebbc2bb965bd56082c3a2ba54a0838cdb16608c5a5
+sourceHash: 5a3a7c7b39dee4076643c4140c61d56712273da7c544a548b3d39f9d5c9964ea
 ---
 
 import Chat from '../../../../components/Chat.astro';
@@ -32,7 +32,7 @@ Das Projekt überschreibt immer das Template. Du bearbeitest nie etwas unter `.a
 - Lass die Marken (`<!-- act:overrides -->`, `<!-- act:own-rules -->`) stehen, wo sie sind.
 - Berichte über Vorfälle und Belege gehören nicht in eine eigene Regel: Sie kommen in die Projektdoku, die nicht in jeder Sitzung geladen wird.
 - Regeln für Worker gehören in die Abschnitte Shared oder Coding oder unter `## Own rules`; die Regeldateien des Orchestrators, die unter „Orchestrator only“ importiert werden, erreichen sie nicht (anderer Text dort schon).
-- Coding-Regelsätze funktionieren genauso in `docs/project/coding_rules.md`.
+- Coding-Regelsätze funktionieren genauso in `docs/project/coding_rules.md`. Ein großer Coding-Regelsatz wird als Kopie unter `.claude/rules/act-<set>.md` geladen statt als Import; ändere ihn in `coding_rules.md` oder `docs/ai/local/coding/<set>.md`, nie in der Kopie.
 - Die Regel-IDs stehen in der [Regel-Referenz](/agentic-coding-template-docs/de/reference/rules/) und der [Coding-Regel-Referenz](/agentic-coding-template-docs/de/reference/coding-rules/).
 
 Die Mechanik (Importe, verschobene und neue Regeln, was ein Worker bekommt) steht auf der Technik-Seite.

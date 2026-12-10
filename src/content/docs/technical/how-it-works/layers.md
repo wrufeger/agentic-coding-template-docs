@@ -43,6 +43,8 @@ Path-bound rules of Claude Code under `.claude/rules/**/*.md` show up in `--list
 
 `update.py --plan` previews the sets and groups an update would enter. `python .act/scripts/rules.py --add-new-coding` enters them later.
 
+A large set is loaded as a path-bound copy (`.claude/rules/act-<set>.md`) instead of an import, so it does not appear among the `@` imports of `--imports`; that lists the copies in a separate block, "path-bound, loaded only when a matching file is read, not at the start". `python .act/scripts/rules.py --sync-copies` writes the copies; see [Coding rule sets](/agentic-coding-template-docs/technical/files-and-formats/own-skills-and-rules/#coding-rule-sets).
+
 ## Special cases
 
 - **A rule moved to another file:** `rules.py` reports a moved rule that lands in a file your project shadows with its own copy under `docs/ai/local/rules/` lacking that rule; the rule would not load.

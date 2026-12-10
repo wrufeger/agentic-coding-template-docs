@@ -3,7 +3,7 @@ title: Schichten und Overrides
 description: Lokaler Zustand, Override-Meldungen, Package-Imports, die Aufrufe von rules.py und wie ein Update eine bearbeitete Regeldatei behandelt.
 sidebar:
   order: 2
-sourceHash: 63c8c1743f2a605c77e7c7344894f42e1cc47fc69321d217b2669e357e2eccfd
+sourceHash: ce6da96a6708f742703b47c59329f614761251a1f258a4ccc29f9a308f8362a9
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Schichten und Overrides](/agentic-coding-template-docs/de/concepts/layers/): wo lokaler Zustand liegt, was die Meldungen sagen und welche Aufrufe die geladenen Regeln zeigen.
@@ -43,6 +43,8 @@ Pfadgebundene Regeln von Claude Code unter `.claude/rules/**/*.md` erscheinen in
 ## Aufrufe für Coding-Regelsätze
 
 `update.py --plan` zeigt vorab, welche Sätze und Gruppen ein Update eintragen würde. `python .act/scripts/rules.py --add-new-coding` trägt sie später ein.
+
+Ein großer Coding-Regelsatz wird als pfadgebundene Kopie (`.claude/rules/act-<set>.md`) statt als Import geladen und erscheint deshalb nicht unter den `@`-Imports von `--imports`; `--imports` führt die Kopien in einem eigenen Block auf („path-bound, loaded only when a matching file is read, not at the start“). `python .act/scripts/rules.py --sync-copies` schreibt die Kopien; siehe [Coding-Regelsätze](/agentic-coding-template-docs/de/technical/files-and-formats/own-skills-and-rules/#coding-regelsätze).
 
 ## Sonderfälle
 

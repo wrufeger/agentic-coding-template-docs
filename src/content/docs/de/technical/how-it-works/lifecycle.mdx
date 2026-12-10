@@ -3,7 +3,7 @@ title: Von der Chat-Eingabe zum Code
 description: Was von einer Chat-Nachricht bis zur committeten Änderung der Reihe nach auslöst, mit den Hooks, Prüfungen und Dateien jeder Stufe.
 sidebar:
   order: 1.5
-sourceHash: fa50bf9fc34a58575bd32f3bd9b0763c58514292e164c8c70d7e77c24813abd1
+sourceHash: 3a2c2dbc9db7700a029430efc9a0a363427f6af5cf2e60f526e97eadd71b2824
 ---
 
 import Chat from '../../../../../components/Chat.astro';
@@ -29,7 +29,7 @@ Der Sitzungsstart bereitet die Dateien vor, mit denen der Assistent arbeitet.
 
 - `SessionStart` startet `dispatch.py`; es zählt offene und beantwortete Inbox-Einträge, baut das Board (`docs/ai/board.md`) und die Rollen-Dateien neu und meldet eine neuere Template-Version.
 - Es nimmt den Schnappschuss, mit dem `protected-watch` später vergleicht.
-- Die Regeln lädt kein Hook: Claude Code liest `CLAUDE.md`, das `docs/ai/local/rules.md` importiert, und das wieder die Dateien unter `.act/rules/`.
+- Die Regeln lädt kein Hook: Claude Code liest `CLAUDE.md`, das `docs/ai/local/rules.md` importiert, und das wieder die Dateien unter `.act/rules/`. Ein großer Coding-Regelsatz mit `paths:`-Kopf ist kein Import: Es ist eine Kopie unter `.claude/rules/act-<set>.md`, die erst lädt, wenn eine passende Datei gelesen oder geschrieben wird.
 
 ## 2. Die Nachricht kommt an
 

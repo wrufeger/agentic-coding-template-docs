@@ -42,8 +42,10 @@ Entries without a colour are folders with mixed contents or files you rarely nee
   - <span class="mark-when-needed">settings.json</span> <span class="sr-only">(when needed)</span> the template's hooks and status line, plus your own entries
   - <span class="mark-hands-off">skills/</span> <span class="sr-only">(hands off)</span> copies of the skills
   - <span class="mark-when-needed">agents/</span> <span class="sr-only">(when needed)</span> the worker roles; additions to a template role go into the body of its file
+  - <span class="mark-hands-off">rules/act-&lt;set&gt;.md</span> <span class="sr-only">(hands off)</span> a copy of a large coding rule set, loaded only when a matching file is read
 - <span class="mark-hands-off">.agents/skills/</span> <span class="sr-only">(hands off)</span> copies of the skills for the other tools
 - <span class="mark-when-needed">.github/agents/</span> <span class="sr-only">(when needed)</span> the worker roles for GitHub Copilot; same rule as `.claude/agents/`
+- <span class="mark-hands-off">.github/instructions/act-&lt;set&gt;.instructions.md</span> <span class="sr-only">(hands off)</span> the same coding set copies for Copilot, only with `copilot` in `tools`
 - <span class="mark-hands-off">.github/hooks/act.json</span> <span class="sr-only">(hands off)</span> the template's hooks for Copilot, only with `copilot` and without `claude-code`
 - docs/
   - README.md index of everything under `docs/`
@@ -87,6 +89,7 @@ An inbox file is named `Q<n>-<slug>.md` for a question and `U<n>-<slug>.md` for 
 | :--- | :--- |
 | `docs/ai/work/`, `docs/ai/board.md` | Read them freely; only writing is off limits. |
 | `.claude/settings.json` | Edit your own entries (such as permissions); the template renews only its own hooks and settings. |
+| Coding set copies (`.claude/rules/act-<set>.md`, `.github/instructions/`) | Written and renewed by setup, update and session start, only when `tools` names no tool other than Claude Code and Copilot; a copy you edit is kept, never overwritten. Change a set in `docs/ai/local/coding/<set>.md` instead. |
 | Skill copies in `.claude/` and `.agents/` | Generated from the template. Your own skills go to `docs/ai/local/skills/`. |
 | Role files in `.claude/agents/` and `.github/agents/` | Additions to a template role go into the body of its file, which updates never replace. Your own roles go to `docs/ai/local/agents/`. |
 | `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` | Refreshed only while unedited; an edited one stops getting updates. |

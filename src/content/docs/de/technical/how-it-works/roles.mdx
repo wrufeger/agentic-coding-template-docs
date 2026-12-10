@@ -3,7 +3,7 @@ title: Rollen und Worker
 description: Caps, Write Scope, Prüfungen, Regeln, Git-Zugriff und Messwerte hinter den Rollen und Workern.
 sidebar:
   order: 3
-sourceHash: 7d96b9a8a1a3c652dd919f26ceacf6c9003e77d111e6606b0f47d6ffa4f988bf
+sourceHash: d6d008afab9de933b415012bd3a2a71776afcedfca13e0a0eff5091228ee2c37
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Rollen und Worker](/agentic-coding-template-docs/de/concepts/roles/): wie ein Auftrag abgegrenzt wird, was die Prüfungen ablehnen und was gemessen wird.
@@ -145,7 +145,7 @@ Die Sätze, die jede Rolle teilt, stehen in `R-role-worker`, `R-code-encoding`, 
 
 ### Geschützte Dateien
 
-Die Dateien, die `R-safe-git-metadata` schützt, sind Git-Hooks, Claude-Einstellungen, Agents und Skills, Copilot-Rollendateien unter `.github/agents/`, `.mcp.json`, `.envrc` und Editor-Tasks. Neben `git-metadata-guard` vergleicht die Prüfung `protected-watch` sie nach jedem Tool-Aufruf mit einem Snapshot.
+Die Dateien, die `R-safe-git-metadata` schützt, sind Git-Hooks, Claude-Einstellungen, Agents, Skills, Befehle und Regeln unter `.claude/` (auch `.claude/rules/`, wo große Coding-Regelsätze pfadgebunden laden), Copilot-Rollen- und Instruktionsdateien unter `.github/agents/` und `.github/instructions/`, `.mcp.json`, `.envrc` und Editor-Tasks. Neben `git-metadata-guard` vergleicht die Prüfung `protected-watch` sie nach jedem Tool-Aufruf mit einem Snapshot.
 
 - Eine Änderung in einem Aufruf des Workers wird sofort zurückgesetzt.
 - Die geänderte Fassung bleibt unter `.act-local/protected-watch/kept/`.

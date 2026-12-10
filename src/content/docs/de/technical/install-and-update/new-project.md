@@ -3,7 +3,7 @@ title: Neues Projekt
 description: init.py von Hand ausführen, seine Optionen, die zehn Schritte von init und die Sonderfälle.
 sidebar:
   order: 1
-sourceHash: f975f13a821bf8e4b7996ba7f09fdbafa69c1e8505af4fe636f59210c084d870
+sourceHash: 7aaf920933e7cb1fecc0df9f06ee9831ce1d931e9cc93c2354fbdcdfcb204468
 ---
 
 Diese Seite ergänzt die Script-Aufrufe, die Optionen und die internen Schritte hinter [Neues Projekt](/agentic-coding-template-docs/de/getting-started/new-project/); für den Alltag beginne dort.
@@ -72,6 +72,7 @@ Zehn feste Schritte, jeder ausgegeben als `[n/10]`:
    - `docs/ai/local/rules.md` (deine Regeldatei) und `docs/ai/local/resources.md`;
    - `docs/project/coding_rules.md`, `docs/project/glossary.md` und `docs/project/README.md` (der Index der Projektdoku, eine Zeile je Datei);
    - `docs/README.md`, die Brückendateien und die Skill-Kopien;
+   - die pfadgebundenen Kopien großer Coding-Regelsätze (`.claude/rules/act-<set>.md`, mit `copilot` in `tools` auch `.github/instructions/act-<set>.instructions.md`), geschrieben nach allem, was `docs/project/coding_rules.md` bearbeitet; `python .act/scripts/rules.py --sync-copies` schreibt sie später erneut;
    - die Hook-Einträge in `.claude/settings.json`, mit `"enableArtifact": false`, außer bei `artifacts: on`, und `PYTHON_BASIC_REPL=1` unter `env`, damit unter Windows ein leeres Heredoc in einem Bash-Aufruf unter Python 3.13 und neuer nicht hängt.
 
    Skill-Kopien und Rollen-Brücken, die `profile` oder `exclude` in § [Scope](/agentic-coding-template-docs/de/reference/configuration/#scope) auslassen, werden nicht geschrieben.

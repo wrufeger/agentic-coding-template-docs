@@ -3,7 +3,7 @@ title: Eigene Regeln, Skills und Rollen
 description: Regeldatei, Overrides, Skill-Kopien, Rollen-Brücken sowie Export und Import von Einstellungen hinter den eigenen Ergänzungen eines Projekts.
 sidebar:
   order: 2
-sourceHash: 2f13495f475d6506c62b881910d69692d6e8db92d822ed72361515f0e3086842
+sourceHash: f509e0d89c11e8de1162aced4e3e94fa75b9048792a10a004a93d08acb6c69f9
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Eigene Regeln, Skills und Rollen](/agentic-coding-template-docs/de/guides/own-skills-and-rules/): wie die Regeldatei gelesen und aktuell gehalten wird, wo ein Override gesucht wird, wie Skill-Kopien und Rollen-Brücken entstehen und welche Optionen Export und Import von Einstellungen haben.
@@ -50,6 +50,9 @@ Jede Datei endet mit ihrer Größe in Zeichen (ein CRLF-Zeilenende zählt als ei
 Coding-Regelsätze funktionieren genauso in `docs/project/coding_rules.md`.
 
 - Eine Satzzeile nimmt nach dem Pfad optional einen Grund (`- [ ] use: <path> — <Grund>`), wie eine Gruppenzeile, um festzuhalten, warum ein Satz aus ist.
+- **Import oder Kopie:** Ein großer Regelsatz mit `paths:`-Kopf (2.000 Zeichen oder mehr) wird nicht mit `@` importiert, sondern als pfadgebundene Kopie `.claude/rules/act-<set>.md` geschrieben (mit Copilot auch `.github/instructions/act-<set>.instructions.md`), ohne seine abgewählten Gruppen; sie lädt nur, wenn eine Datei gelesen oder geschrieben wird, die zu den `paths:`-Mustern passt. Das gilt nur, wenn `tools` kein anderes Tool als Claude Code und Copilot nennt. `(copy)` oder `(import)` nach dem Pfad erzwingt den Modus, z. B. `- [x] use: .act/coding/bash.md (copy)`.
+  - `python .act/scripts/rules.py --sync-copies` schreibt, erneuert oder entfernt die Kopien; der Sitzungsstart, `init` und `update` tun es auch. Es endet mit Exit 1, wenn eine Kopie stehen blieb (von Hand geändert, eine fremde Datei dieses Namens, ein unsicherer Ort) oder `docs/project/coding_rules.md` nicht lesbar ist.
+  - Eine Kopie änderst du in `docs/project/coding_rules.md` oder `docs/ai/local/coding/<set>.md`, nie in der Kopie. `act-doctor` (`coding-copies`) meldet eine Kopie, die fehlt, veraltet ist, von Hand geändert wurde oder nicht mehr gewollt ist.
 - Ein eigener Satz oder ein lokaler Override eines Satzes des Templates liegt unter `docs/ai/local/coding/<set>.md` und wird auch in `docs/project/coding_rules.md` eingeschaltet (geladen wird nur die lokale Datei, statt der des Templates).
 - `act-update` listet neue Sätze und Gruppen des Templates in `docs/project/coding_rules.md` auf: ein neuer Satz nicht angekreuzt, eine neue Gruppe eines angekreuzten Satzes angekreuzt; deine Zeilen, Kästchen und Gründe bleiben. `update.py --plan` zeigt genau diese Liste vorab und schreibt nichts.
 - Hat `docs/project/coding_rules.md` nicht committete Änderungen, trägt das Update nichts ein (es würde in den Update-Commit gehen) und sagt das mit dem Befehl, den du nach deinem Commit ausführst: `python .act/scripts/rules.py --add-new-coding`.

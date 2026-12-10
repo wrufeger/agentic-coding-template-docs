@@ -3,7 +3,7 @@ title: Schichten und Overrides
 description: Wie Template-Schicht und Projekt-Schicht zusammenpassen und wie du eine Regel änderst, ohne sie beim Update zu verlieren.
 sidebar:
   order: 1
-sourceHash: f8e7e535ae51d2d71dcf7c9caa6d2235e0a11e39ef06e4691e2c7614b51b9fac
+sourceHash: dea0b8484f40d6ea5ba2c646c5445d52d7670658d5aa49762d23ba8c32f68026
 ---
 
 Das Template hält seine eigenen Dateien getrennt von deinen. Diese Seite zeigt die zwei Schichten, wie du eine Regel änderst, ohne sie beim Update zu verlieren, und wie du Regeln an- und ausschaltest.
@@ -44,7 +44,7 @@ Ein Package wirkt ab der nächsten Sitzung. Hast du das Frontmatter der Rollenko
 
 ## Regeln an- und ausschalten
 
-`docs/ai/local/rules.md` importiert die Regeldateien und listet jede Regel mit einem Kontrollkästchen. Eine angekreuzte Regel gilt; eine nicht angekreuzte ist aus, obwohl ihr Text geladen wird. Streiche eine Import-Zeile, um einen ganzen Bereich abzuschalten.
+`docs/ai/local/rules.md` importiert die Regeldateien und listet jede Regel mit einem Kontrollkästchen. Eine angekreuzte Regel gilt; eine nicht angekreuzte ist aus, obwohl ihr Text geladen wird. Streiche eine Import-Zeile, um einen ganzen Bereich abzuschalten. Ein großer Coding-Regelsatz in `docs/project/coding_rules.md` wird nicht importiert, sondern als pfadgebundene Kopie in `.claude/rules/act-<set>.md` gehalten und nur geladen, wenn eine passende Datei gelesen wird; du änderst ihn in `coding_rules.md` oder `docs/ai/local/coding/<set>.md`, nie in der Kopie.
 
 Eine Regeldatei, die über `exclude` in `docs/ai/config.md` ausgeschlossen ist ([Scope](/agentic-coding-template-docs/de/reference/configuration/#scope)), behält ihre Zeile, aber der Sitzungsstart macht den Import zu einem bloßen Pfad, sodass Claude Code sie nicht mehr lädt.
 

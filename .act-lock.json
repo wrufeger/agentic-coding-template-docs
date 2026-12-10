@@ -338,7 +338,7 @@
     ]
   },
   "overrides": {
-    "skill:act-update": "1eec94ee4678df82d4bad3e2586a99e95a1599b57a7bf67cc2251e8eb4528c85"
+    "skill:act-update": "97120d80497b2e115e5f740ae2dce48da7cdab9b605b9716d30ec4e499e8779b"
   },
   "generated": {
     ".claude/rules/act-typescript.md": "66db12a71a8117bd7f31e8ee75380eaf7617e9ae3aea98f9d7f6b8d64cce29b0",

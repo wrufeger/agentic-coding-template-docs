@@ -13,6 +13,18 @@ Wie eine Prüfung einen Befehl liest (Erlaubnislisten des Parsers, Zeitbudgets, 
 `.act/hooks/checks/` (Kopfkommentar des Moduls); die Sperrmeldungen nennen die Syntax und verweisen hierher. Die
 Prüfungen werden in `docs/ai/config.md` § Checks geschaltet (`block`, `warn` oder `off`).
 
+## code-checks
+<!-- source: f4b63063130b5527 -->
+Checks, Tests, Commits und Encoding — Details
+
+summary: Formen, eine Prüfung aufzuweichen, die Ausnahme für entschiedenes Verhalten, Time-outs und Eskalation, Commit-Stufen und Urteile des Reviewers, Teststufen, Zeilenenden
+
+## delegation
+<!-- source: 9aa7e71dc3008940 -->
+Delegation, Warten, Nachbessern — Details
+
+summary: Aufträge vorbereiten und schneiden, parallele Aufteilung, Testläufe neben einem Schreiber, die Brief-Notiz, einen langen Lauf beobachten, einen laufenden Auftrag ergänzen
+
 ## docs-order
 <!-- source: 8eee00eea2bb607b -->
 Projektdoku-Ordnung — Details
@@ -29,6 +41,12 @@ Template-Bug gemeldet werden muss, unabhängig von diesem Schalter (siehe „Imm
 siehe „`feedback: local`“).
 Mechanik: `.act/scripts/feedback.py` (Datenschutzprüfungen in `feedback_privacy.py`), Skill
 `act-feedback`.
+
+## human
+<!-- source: 3db6e94252044f44 -->
+Regeln für den Menschen: Details
+
+summary: Form und Aufbau einer Frage, Erfassungsbefehle und Ergebnisse der Triage, Stufen der Ausgabetiefe
 
 ## id-links
 <!-- source: 4363a9e55850d0bc -->
@@ -66,18 +84,23 @@ Detailseite, angekündigt von der Topic-Zeile des Sitzungsstarts. Lies sie, wenn
 jedes Topic, dessen Schalter an ist, auch dieses, siehe `refresh_session()` in `.act/hooks/checks/session.py`.
 Mechanik: `.act/scripts/log.py`, Beobachter `.act/hooks/checks/event_log.py`.
 
+## records
+<!-- source: 092f10ca5a982ee6 -->
+Records: offene Einträge, Ergebnisse, Übergabe, Gedächtnis
+
+summary: Reihenfolge der Abschnitte eines offenen Eintrags, Ergebnisgründe von usage.py, Sitzungsstart und Board-Auszug, Übergabebefehl und Schlusszeile, Ablageort des Tool-Gedächtnisses
+
 ## safeguards
-<!-- source: 96b06e61daf30d89 -->
+<!-- source: 18c87f4307def549 -->
 Safeguard-Blocks
 
-Detailseite zu `R-safe-block` (`.act/rules/shared/10-safety.md`). Lies sie immer, wenn ein Tool eine Anfrage
-oder Aktion als riskant markiert — eine Schutzvorkehrung, ein Inhaltsfilter, eine Rechteausweitung.
+summary: Eskalationsweg nach einem Safeguard-Block und Umgang mit fremden Inhalten
 
 ## test-env
-<!-- source: 37499195e13957c4 -->
+<!-- source: 7b4239294d337474 -->
 Test-Server: `test_env.py`
 
-summary: Test-Server starten, stoppen, auflisten und aufräumen, auf Slots aus dem eigenen Portbereich des Projekts; Registry unter .act-local/test-env/; nur für Projekte mit dem Abschnitt test-env in testing.md
+summary: Test-Server starten, stoppen, auflisten und aufräumen, auf Slots aus dem eigenen Portbereich des Projekts; Registry unter .act-local/test-env/
 
 ## whiteboard
 <!-- source: 77a5b822a4a8dc32 -->
@@ -88,6 +111,12 @@ des Sitzungsinhabers — `docs/ai/whiteboard-<identity>.md`, Regeln für den Men
 hat, die neu oder seit der letzten Verarbeitung geändert sind, eine Erinnerung zu einem fälligen Datum oder eine
 Erinnerung zu einem Ereignis, das zu prüfen ist; der Sitzungsstart nennt sie in Hinweisen `[act] whiteboard:`.
 Mechanik: `.act/scripts/whiteboard.py`, aufgerufen aus `.act/hooks/checks/session_context.py`.
+
+## worker
+<!-- source: 1acd814994adbecc -->
+Worker-Details
+
+summary: Git-Proben, Scripts, die ein Worker startet, Scope-Prüfungen und die Tests-Zeile: die Mechanik von R-role-worker
 
 ## _intro
 <!-- source: 8c88cf2e463d41fe -->
