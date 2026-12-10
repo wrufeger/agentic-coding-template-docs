@@ -17,7 +17,8 @@ already past the newest release keeps its state.
 
 ## Steps
 
-1. Clean working tree first; an unfinished task closes via `act-commit`. A project older than `v2.2.0` is refused
+1. Clean working tree first, and no worker running (the script refuses while one runs: its writes to settings and
+   bridges would be undone); an unfinished task closes via `act-commit`. A project older than `v2.2.0` is refused
    with a message naming the way: set it up again with `act-adopt`.
 2. `python .act/scripts/update.py --plan` and share its summary with the human. It changes nothing. Show the
    migration lines (one `<id>: <effect>` line each under `[8/10]`) as they stand before asking for consent;
@@ -29,6 +30,8 @@ already past the newest release keeps its state.
    was installed meanwhile: the real run applies that commit and says so when the source moved on since. A plan is
    applied only in the act-update run that made it; a new act-update always starts again with a fresh `--plan` for
    the newest state. A plan that no longer fits stops the real run before any fetch: run `--plan` again.
+   If the run ends with the note that the act-update skill changed, read the installed file it names again and carry
+   out steps 5 onward from that text, not from the version loaded before the run.
 4. A project from before the changelog file is offered `CHANGELOG.md` by migration `007-changelog-file` (the plan
    lists it). Tell the human before step 3 that the row `changelog` = `off` under § Formats in `docs/ai/config.md`
    declines it; `config.py` cannot set a missing row, `.act/skeleton/config.md` shows its shape.
@@ -43,19 +46,31 @@ already past the newest release keeps its state.
    check (§ Content) on exactly those. All hits go into **one** inbox question for this update: one sub-item per
    hit, quoting both texts (cut to the matching lines), options drop · keep (name the difference) · adapt.
    Nothing is deleted or switched off (`R-work-override`). No such rule or skill in the plan: skip the step.
-7. Packages. With `packages-update` (`docs/ai/config.md` § Packages) `ask` and active packages
+7. The run files at most one inbox question about refusal sentences copied into the project's own files (title
+   `Refusal sentences copied into your own files`, in a German project `Gesperrte Sätze in eigenen Dateien kopiert`): if it did, name it in the summary. When it is answered: a) remove
+   exactly the quoted lines (the line only, never a file), c) only the ones the answer names, b) nothing; commit with
+   the answer.
+8. Packages. With `packages-update` (`docs/ai/config.md` § Packages) `ask` and active packages
    (`python .act/scripts/packages.py list`): run `/act-packages update` (skill `act-packages`): one plan and diff over every
    package with a newer version (a local source first, else fetched from the sources; a source that cannot deliver is named
    in one line and skipped), the human's yes to that plan, only then `--yes` — one yes for the whole set. Nothing newer: one
    line saying so. `off`, or no active package: skip.
    `update.py`'s own package lines (a `requires-template` the new template no longer meets, a newer zip already there)
    come first and fetch nothing; show them with the rest.
-8. Settings missing from `docs/ai/config.md`: when the plan's `[8/10]` or the doctor's todo (slug `config-scaffold`)
+9. Settings missing from `docs/ai/config.md`: when the plan's `[8/10]` or the doctor's todo (slug `config-scaffold`)
    names scaffold sections or keys, add them at once in `language-docs`: rows into the matching section, a missing
    section with heading and explanation translated, marks (`<!-- act:... -->`) unchanged. Show the diff, archive the
    todo (`entries.py archive`) and commit the config.md change as its own commit right after the update's commit, its
    message naming the update. A gap that is only a missing mark gets only the mark under the existing heading.
-9. A template bug noticed along the way: an `act-feedback` entry right away (its immediate trigger).
+   Each row of the todo names the value that applies now; a row without `scaffold:` goes in as it stands, a row marked
+   `scaffold: <value>` goes in with the value that applies now (behavior unchanged) and all of them get one bundled
+   inbox question, per key: keep the value that applies now (recommended) · take the scaffold's value.
+10. A template bug noticed along the way: an `act-feedback` entry right away (its immediate trigger).
+11. The run's closing `reload:` line says whether the session must start over. Claude Code reloads hooks, roles and
+    skills itself, but reads the rule texts only at session start. The reload comes only after steps 5–9, because
+    that follow-up needs this session's plan: then `/clear` at the task boundary or a new session, as the line names
+    it, and afterwards the restart check of `R-work-session-start`. A line saying no restart is needed: nothing more
+    to do here.
 
 ## `.act/` pulled in some other way
 

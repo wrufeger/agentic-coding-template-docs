@@ -14,7 +14,7 @@ session start), so its whole file loads: an unchecked group in it is **off** —
 
 ## Rule sets from the template
 
-- [x] use: @../../.act/coding/typescript.md
+- [x] use: .act/coding/typescript.md
   - [x] `CR-typescript-basics`
   - [x] `CR-typescript-conventions`
   - [x] `CR-typescript-module-structure`
