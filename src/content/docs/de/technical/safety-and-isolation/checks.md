@@ -3,7 +3,7 @@ title: Die Prüfungen im Detail
 description: Wie sich die Prüfungen verhalten, was die aufwendigeren einzeln tun, Ignore-Dateien und warum die Prüfungen keine Sandbox sind.
 sidebar:
   order: 1
-sourceHash: e0f98be6ff02e91d5b003c4275fb386255c0934ff465f5d1f6e0589567d6b68e
+sourceHash: cbf994af79fbabdd2c653ab5b966cc0e785f4001ea6ba480fb2d256ae961e1c7
 ---
 
 Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/#prüfungen-block-warn-off): Zeitgrenzen, die aufwendigeren Prüfungen einzeln und was die Prüfungen nicht sind. Die ganze Tabelle der Prüfungen mit ihren Standards steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#checks).
@@ -24,6 +24,7 @@ Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die
 - Eine Zeile mit einem `act:allow-secret`-Kommentar ist ausgenommen.
 - Für eine Datei, die keine Kommentare enthalten kann (JSON), trägst du die Zeile in `docs/ai/local/secret-accepted.md` als `- <path> <hash>: <reason>` ein. Die Haltemeldung gibt den fertigen Eintrag aus: Pfad und einen Zeilen-Hash, nie den Wert.
 - Eine geänderte Zeile, dieselbe Zeile in einer anderen Datei oder eine fehlende oder unlesbare Liste wird wieder angehalten.
+- Das Ziel einer Umleitung nach `git add` oder `git commit` (`git add a 2> b`, `2>/dev/null`) wird nicht als Pfadangabe gelesen.
 - Die Override-Hashes, die `doctor --accept` in `.act-lock.json` im Projekt-Root schreibt, werden nicht angehalten. Jeder hat eine Regel-ID als Schlüssel, genau 64 Hex-Ziffern in Kleinbuchstaben als Wert und sonst nichts in der Zeile.
 
 ### secret-read-allow
@@ -40,6 +41,11 @@ Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die
 - Bei `warn` wird jede Änderung nur gemeldet. Die „immer erlauben“-Einträge von Claude Code in `settings.local.json` bleiben unangetastet und werden nur gemeldet.
 - Sie meldet nach dem Aufruf und verhindert nichts.
 
+### git-metadata-guard
+
+- `git-metadata-guard` verweigert vor der Ausführung ein Schreiben in Git-Hooks und Repository-Konfiguration ([`R-safe-git-metadata`](/agentic-coding-template-docs/de/reference/rules/#r-safe-git-metadata)).
+- Ein Lesen einer geschützten Datei geht durch (`Select-String`, `Get-Content`, `cat`, `grep` und Ähnliches), auch hinter `$var =` oder in einem Script-Block. Die Verweigerung eines Schreibens nennt `git config --get` zum Lesen eines Schlüssels.
+
 ### model-switch
 
 - `model-switch` (standardmäßig `warn`, `off` überspringt sie; sie verweigert nie) sagt dir, wenn ein Worker oder die Sitzung selbst auf einem anderen Modell weiterläuft. Das passiert typischerweise, nachdem der Sicherheitsfilter eine Anfrage abgelehnt hat, was Claude Code in einem Sub-Agent nicht ankündigt.
@@ -51,6 +57,13 @@ Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die
 - `worker-run-watch` (standardmäßig `warn`, `off` überspringt sie; sie verweigert nie) meldet, wenn ein Skript, ein Programm, Python- oder Node-Inline-Code (`-c`, `-e`) oder ein Programm von der Standardeingabe, das ein Worker gestartet hat, committet, eine Ref bewegt oder eine Datei außerhalb des `Write scope:` jedes laufenden Workers geschrieben hat.
 - Der Worker wird informiert, ebenso der Orchestrator, mit der ID des Workers und bei einem neuen Commit mit dem Weg zurück ([`R-role-worker`](/agentic-coding-template-docs/de/reference/rules/#r-role-worker)).
 - Ein unsicherer Befund wird nur im Vorfallsprotokoll gezählt (eine Zeile mit einer Zahl je Tag). In den Inbox-Bericht des Tages kommt er nur, wenn ein sicherer Befund diesen Bericht öffnet oder der Bericht schon offen ist; unsichere Zeilen allein öffnen keinen. Ein sicherer Befund wird wie oben gemeldet.
+
+### worker-scope-overlap
+
+- `worker-scope-overlap` verweigert einen Worker-Start, dessen `Write scope:` oder `Tests:` sich mit dem eines noch laufenden Workers überschneidet. Jeder Start wird in einem Register unter `.act-local/worker-scopes/` festgehalten, und der Eintrag wird frei, wenn der Worker endet.
+- `SessionEnd` mit einem anderen Grund als `clear` beendet die Einträge dieser Sitzung, sodass ihre Worker einen Start in einer neuen Sitzung nicht mehr vor der 15-Minuten-Regel blockieren. `/clear` beendet nichts.
+- Ein Start mit weder einer Zeile `Write scope:` noch `Tests:` zählt als `Write scope: none` für `web-fetch`, `claude-code-guide` und einen einfachen Projekt-Agenten, der nur lesende Tools nennt. Bei jedem Zweifel bleibt das Urteil „alles“.
+- Berührt ein eigener Schreibzugriff oder Testlauf des Orchestrators den `Tests:`-Baum eines laufenden Workers, bekommt er nur einen Hinweis, nie eine Verweigerung. `python .act/scripts/worker_scopes.py` listet die Einträge; `--free <id>` gibt einen frei, dessen Worker nachweislich beendet ist.
 - Die Schwesterprüfung `worker-git-write` verweigert außerdem das `git update-ref` eines Workers und ein schreibendes `git symbolic-ref`, `git tag` oder `git config`.
 
 ## Orte
@@ -62,6 +75,8 @@ Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die
 - Ein absoluter Eintrag außerhalb des Projekts und deines Home-Ordners, etwa der Programmordner eines Browsers (`D:/Program Files/Browser`), ist wie ` (read)` nur lesbar.
   - Der Assistent darf darunter lesen und Programme starten, und die Schreibzugriffe, die die Prüfung erkennt, werden verweigert. Ein absoluter Eintrag mit Glob-Zeichen außerhalb des Projekts und deines Home-Ordners bleibt beschreibbar, solange kein ` (read)` folgt.
 - Ein `file:`-Eintrag wird ignoriert, und eine `file:`-URL in einem Befehl wird als der Pfad gelesen, den sie nennt.
+- Die Prüfung liest das Script von `sed -ne` oder `--expression=`, ein Muster-Literal in `python -c` oder `node -e` oder ein Musterwort in einem unquotierten Heredoc nicht als Pfad; `//host/share`-Literale und Datei-APIs bleiben geprüft.
+- Ein Wort, das mit einer Umgebungsvariablen beginnt, wird nach ihrem Wert in der Form der jeweiligen Shell beurteilt: Bash `$NAME`, PowerShell `$env:NAME`, `%NAME%` in `cmd /c`. Ein PowerShell-`$path` geht durch.
 - Die Regel ist [`R-safe-outside-root`](/agentic-coding-template-docs/de/reference/rules/#r-safe-outside-root).
 
 ### throwaway-place
@@ -82,6 +97,8 @@ Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die
 ## Commits und Git
 
 - **`cd-git`** (standardmäßig `block`; `warn` oder `off`; läuft nur, wenn `tools` `claude-code` enthält) verweigert einen Bash-Aufruf, der `cd` oder `pushd` mit `git` verkettet, weil Claude Code dich für diese Kombination jedes Mal um Freigabe bittet. Sie nennt stattdessen `git -C <folder> <command>` in einem eigenen Aufruf. `warn` nennt den Weg und lässt den Aufruf durch.
+- **`inline-substitution`** (standardmäßig `block`; `warn` nennt den Weg und lässt den Aufruf durch, `off` überspringt sie) verweigert einen Bash-Aufruf, dessen `python -c`- oder `node -e`-Code außerhalb einfacher Anführungszeichen einen Backtick oder `$(` enthält, weil die Shell ihn vor dem Programmstart ausführt. Sie gilt für die Hauptsitzung und für Worker und nennt den Ausweg: den Code in eine Datei schreiben und ihren Pfad übergeben.
+  - `\$(`, `$((1+2))`, `$name` und alles in einfachen Anführungszeichen gehen durch; PowerShell wird nicht angesehen.
 - **`commit-hashes`** (standardmäßig `warn`, `off` überspringt sie; sie verweigert nie) vermerkt einen Commit-Hash in Backticks, den kein Repository kennt, in einer Commit-Nachricht oder in einer Zeile, die einer gestagten Journal-Datei hinzugefügt wurde. Ein in `.act-lock.json` verzeichneter Template-Commit gilt als bekannt, sodass die Änderung des Basis-Commits, die ein Update ins Journal schreibt, keinen Hinweis auslöst.
 - **`commit-hashes-repos`** listet weitere Repositories, in denen nachgeschaut wird (`none` oder kommagetrennte Pfade wie `../agentic-coding-template`), für ein Journal, das Commits eines anderen Repositorys nennt ([`R-work-evidence`](/agentic-coding-template-docs/de/reference/rules/#r-work-evidence)).
 

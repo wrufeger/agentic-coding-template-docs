@@ -21,6 +21,7 @@ Imports in `docs/ai/local/rules.md` resolve relative to `docs/ai/local/`, hence 
   - What cannot be entered safely is named by `python .act/scripts/rules.py --add-missing`.
 - **Trimming the template:** the keys `profile` (`minimal`, `standard` or `full`, the default) and `exclude` in the Scope section of `docs/ai/config.md` leave out template skills, roles, rule files (not `shared/10-safety.md`) and topics.
   - The session start removes the copies, switches the import line of an excluded rule file to a bare path in `docs/ai/local/rules.md` and names the cut in one line.
+  - `exclude` also takes a role that a package brings and a role's `-high` variant (also of a template role alone): the copy is removed and not made again; an edited copy is kept and named.
   - It takes effect from the next session, and the checks stay on. See [Scope](/agentic-coding-template-docs/reference/configuration/#scope).
 - **Replacing a rule's wording:** under `## Overrides`, a bullet of the form ``- replaces `R-...`: <your version>`` names the rule and your version (lines starting with `<!--` are skipped). A `replaces` line wins over the template text whether the rule is checked or not.
 - **Own rules:** under `## Own rules`, one item per rule that has no counterpart in the template.

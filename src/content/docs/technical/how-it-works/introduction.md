@@ -33,7 +33,7 @@ The tools in use are the `tools` key in `docs/ai/config.md`, default `claude-cod
 - **Codex and Grok Build (formerly Cursor):** have no hooks, so nothing is enforced mechanically there, and no sub-agent roles.
 - **GitHub Copilot, with `claude-code` in `tools`:** runs the Claude Code hooks too, since v2.7.0 also on Windows (in PowerShell).
 - **GitHub Copilot, with only `copilot` in `tools`:** the template's hooks come as `.github/hooks/act.json` (since v2.8.0).
-- **GitHub Copilot, in both cases:** the protection has gaps: the worker checks do not run, there is no quick capture, edits through Copilot's `apply_patch` tool are not checked, and on macOS and Linux a refusal reaches Copilot without its reason.
+- **GitHub Copilot, in both cases:** the protection has gaps: Copilot writes no worker metadata (`meta.json`), so a worker call cannot be bound the Claude Code way and an unbound one is refused as a precaution (only on Windows with `copilot` alone in `tools` does a writing worker bind to its `Write scope:` by claim, and an unbound one gets a note instead), there is no quick capture, edits through Copilot's `apply_patch` tool are not checked, and on macOS and Linux a refusal reaches Copilot without its reason.
 - **GitHub Copilot, with `copilot` in `tools`:** Copilot also gets the roles as files under `.github/agents/`.
 - **Gemini CLI:** reads `GEMINI.md` and `.agents/skills/`; `GEMINI.md` is the bridge, written while `gemini` is in `tools`.
 

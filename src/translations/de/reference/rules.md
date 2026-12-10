@@ -99,14 +99,14 @@ Hauptsitzung ins System-Temp-Verzeichnis oder direkt unter `.act-local/` bekommt
 durch `throwaway-place`). Einzelheiten: `topics/checks.md`.
 
 ## R-role-worker
-<!-- source: 0f99def670a2f949 -->
+<!-- source: 95b286adec751c9b -->
 Was ein Worker darf und was nicht
-summary: begrenzter Auftrag, Beleg, keine Commits, kein docs/ai/, Git nur lesend (-C-Form für einen anderen Ordner, Proben in einem eigenen Repository), Tests nur auf einer Tests:-Zeile, nichts außerhalb des Write Scope, keine Sub-Worker
+summary: begrenzter Auftrag, Beleg, keine Commits, kein docs/ai/, Git nur lesend (-C-Form für einen anderen Ordner, Proben in einem eigenen Repository, strikte Optionen für eine Bash-Probe), Scope vor und nach dem Schreiben geprüft, Tests nur auf einer Tests:-Zeile, nichts außerhalb des Write Scope, keine Sub-Worker
 
 Ein Worker (Sub-Agent) arbeitet nach einem begrenzten Auftrag und liefert sein ganzes Ergebnis **samt Beleg** —
 höchstens 40 Zeilen, keine Rohdaten, nie „siehe oben“, jede Annahme als **Annahme** (assumption) markiert. Er
 committet nie, schreibt nie nach `docs/ai/`, startet nie einen weiteren Worker (eine bessere Aufteilung kommt in
-sein Ergebnis) und fragt den Menschen nie direkt: Offene Fragen und jeden Fehler, der ihm im Ablauf der Arbeit
+sein Ergebnis), meldet einen abgewiesenen Zugriff, wie `R-safe-access-refused` es sagt, und fragt den Menschen nie direkt: Offene Fragen und jeden Fehler, der ihm im Ablauf der Arbeit
 auffällt (`R-work-process-error`), gibt er mit seinem Ergebnis zurück. Spricht der Mensch ihn direkt an, antwortet
 er nur „bitte den Orchestrator fragen“ und arbeitet weiter; nach dem Stand gefragt, antwortet er sofort mit Fakten:
 erledigt, offen, unerwartet. Git ist nur lesend (lesende Befehle wie `status`, `diff`, `log`, `show`, `ls-files`,
@@ -119,27 +119,26 @@ Aufruf: kein `cd` oder `pushd` im selben Aufruf, auch nicht für einen anderen B
 einem Script oder Interpreter mit `cwd=` auf diesem Ordner. Eine Git-Probe läuft nur in einem eigenen Repository unter dem
 Wegwerf-Ordner: Die Probe (ein Script; ein eigenes `git init` des Workers im Projekt wird abgewiesen) führt dort
 zuerst `git init` aus, mit `GIT_CEILING_DIRECTORIES` auf diesen Ordner gesetzt, und hält an, wenn
-`git rev-parse --show-toplevel` nicht diesen Ordner nennt. Ein Script, Interpreter oder Programm, das der Worker
+`git rev-parse --show-toplevel` nicht diesen Ordner nennt; das gilt für jede Git-Probe, wer sie auch startet und wo (Hauptsitzung, ein Klon), und eine Probe als Bash-Script läuft mit strikten Optionen (`CR-bash-basics`). Ein Script, Interpreter oder Programm, das der Worker
 startet, schreibt nur dort, wo der Worker selbst schreiben darf; nach dem Aufruf einer Script-Datei, eines Moduls, von
 Python oder Node mit Inline-Code (`-c`, `-e`) oder eines Programms von der Standardeingabe oder nach einem Script, das
 per Pfad läuft, meldet `worker-run-watch`
 einen Commit, eine Ref-Änderung oder eine Datei außerhalb des Scopes jedes laufenden Workers, und der Worker nennt das
-in seinem Ergebnis, statt es rückgängig zu machen. Tests und Proben laufen nur, wenn der Auftrag eine
+in seinem Ergebnis, statt es rückgängig zu machen. Ein Script oder Worker, das oder der Dateien schreibt, prüft seine Zieldateien vor dem Schreiben gegen den `Write scope:` und `git status --short` vor seinem Ergebnis gegen den eigenen Scope. Tests und Proben laufen nur, wenn der Auftrag eine
 `Tests:`-Zeile hat, und in dem Baum, den sie nennt. Eine Probe, die der Worker für den Auftrag schreibt und die nur
 ihr eigenes Wegwerfmaterial liest und ausführt, braucht keine `Tests:`-Zeile; den Code oder die Tests oder Proben
 des Projekts auszuführen oder zu importieren, auch in einer Kopie, braucht eine, die diesen Baum nennt. Eine Datei außerhalb des `Write scope:` des Auftrags (der Wegwerf-Ort
 `.act-local/tmp/` ausgenommen) wird nie geschrieben —
 weder mit dem Tool, das eine Prüfung abweisen würde, noch über einen Interpreter, ein Script oder einen anderen
 Umweg, gleich ob eine Prüfung es abgelehnt hat; das Ergebnis nennt die Datei und die nötige Änderung. Jeden anderen
-Schreibzugriff, den eine Prüfung abgelehnt hat, führt er ebenfalls nicht auf anderem Weg aus, weder über eine
-Script-Datei noch ein Heredoc, einen Interpreter oder sonst einen Umweg; die Ablehnung kommt in das Ergebnis. Pfadgebundene Regeln (`.claude/rules/`, `paths:`) laden erst, wenn eine passende Datei gelesen
+Aufruf, den eine Prüfung abgelehnt hat (ein Schreibzugriff, ein Git-Befehl, ein Löschen), wiederholt er nur in der Form, die ihre Ablehnungsmeldung nennt, nie auf anderem Weg: nicht über eine Script-Datei, ein Heredoc, einen Interpreter oder sonst einen Umweg; gibt es keine solche Form, kommt die Ablehnung in das Ergebnis. Pfadgebundene Regeln (`.claude/rules/`, `paths:`) laden erst, wenn eine passende Datei gelesen
 oder geschrieben wird, nicht bei einer Suche oder einem Shell-Befehl: vor der Arbeit in einem solchen Bereich die
 passende Regeldatei lesen.
 
 ## rules/shared/10-safety.md
-<!-- source: 4648e875a83335eb -->
+<!-- source: 9bc1bd733ec479c5 -->
 Sicherheitsregeln
-summary: Freigabe, Secrets, Projektwurzel, Löschen, Git-Hooks, Dev-Server, Sperren der Schutzmechanismen, fremde Inhalte
+summary: Freigabe, Secrets, Projektwurzel, Löschen, Git-Hooks, Dev-Server, Sperren der Schutzmechanismen, fremde Inhalte, abgewiesener Zugriff
 
 ## R-safe-approval
 <!-- source: 053fa01e5d82a267 -->
@@ -232,22 +231,27 @@ Details (erfasste Schlüssel und Formen, Grenze): `topics/checks.md`, vollständ
 `.act/hooks/checks/git_metadata_guard.py`.
 
 ## R-safe-dev-server
-<!-- source: 0997c5c0148b4073 -->
+<!-- source: e041ff0ebd06ee94 -->
 Der Dev-Server des Eigentümers gehört ihm
 summary: Testserver auf eigenen Ports; der Server des Eigentümers wird nie beendet, neu gestartet oder verschoben; keine Prozesse nach Namen beenden; Browser-Sitzungen nach Gebrauch geschlossen
 
 Ein Server, den der Assistent für Tests, eine Browser-Prüfung oder einen Screenshot startet (ein `webServer`
 von Playwright, `npm run dev`, `vite`, `php -S` …), läuft nie auf einem Default-Port des Projekts; die gehören dem
 Eigentümer (gesetzt durch `run` in `docs/ai/config.md` oder die Framework-Config, sonst der Default des
-Frameworks; Frontend und API haben je einen). Der Testserver nimmt den Port aus `docs/project/testing.md`, sonst
-seinen Default plus 100, und wird nach der Arbeit beendet. Ein Browser, den er für eine solche Prüfung öffnet (eine
+Frameworks; Frontend und API haben je einen). Der Testserver nimmt den Port oder Port-Bereich, den `docs/project/testing.md`
+nennt und den auf diesem Rechner allein dieses Projekt nutzt; nur ohne einen solchen Eintrag seinen Default plus 100, wobei jedes
+Projekt mit demselben Framework bei derselben Nummer landet. Er wird nach der Arbeit beendet. Ein Test-Setup, das einen schon
+antwortenden Server auf seinem Port wiederverwendet, prüft zuerst ein Merkmal der eigenen App (eine Route, einen
+Response-Header, den Seitentitel); eine fremde Antwort gilt als belegter Port, nie als der eigene Server. Ein Browser, den der Assistent für eine solche Prüfung öffnet (eine
 Playwright-Sitzung, ein Screenshot), überlebt seinen Gebrauch nicht: Er wird geschlossen, sobald die Prüfung ihr Ergebnis
 hat, spätestens mit der Aufgabe. Eine Test-Config, die selbst einen Server auf einem
 Default-Port startet, sobald dort nichts antwortet, verstößt ebenso gegen diese Regel. Einen Server, den der
 Eigentümer schon laufen hat, darf der Assistent mitbenutzen, aber nie beenden, neu starten oder auf einen anderen
 Port verschieben; braucht eine Aktion genau das, erst fragen und warten. Vor dem Beenden eines Prozesses per Port
 oder PID an lauschendem Port und Befehlszeile prüfen, dass es ein Testserver ist, den der Assistent gestartet hat
-(in dieser oder einer früheren Sitzung); im Zweifel fragen. Nie Prozesse nach Namen beenden (`taskkill /IM node.exe`, `Stop-Process -Name node`, `pkill node`).
+(in dieser oder einer früheren Sitzung); im Zweifel fragen. Wo `docs/project/testing.md` den Abschnitt test-env hat, wird ein solcher Server mit
+`.act/scripts/test_env.py` gestartet und beendet (`topics/test-env.md`), das Port-Bereich und Befehlszeile selbst prüft.
+Nie Prozesse nach Namen beenden (`taskkill /IM node.exe`, `Stop-Process -Name node`, `pkill node`).
 
 ## R-safe-block
 <!-- source: 0c8d7a503a8695cb -->
@@ -270,6 +274,18 @@ Orchestrators (`brief-<slug>.md`) sind sein eigener Text, kein fremder Inhalt. D
 Plan der Mensch nach dessen Anzeige Ja gesagt hat (`packages.py add`), das Package so, wie `.act-lock.json` es
 festhält, gilt nur für diese Installation als Anweisung des Menschen; eine Freigabe im Sinne von `R-safe-approval` ist
 sie nicht.
+
+## R-safe-access-refused
+<!-- source: 1f0365fb24cfeef9 -->
+Ein abgewiesener Zugriff wird gemeldet, nicht umgangen
+summary: ein abgewiesener Login oder eine abgewiesene Berechtigung, die die Arbeit braucht, wird sofort mit Code und Meldung gemeldet; kein neuer Versuch mit anderen Werten und nirgends eine Eigenschaft eines geheimen Werts
+
+Weist eine Datenbank, ein Dienst, ein Konto, ein Token oder eine API einen Login oder eine Berechtigung ab, die die Arbeit
+braucht, und zwar mit den Zugangsdaten, die sie bekommen hat, wird angehalten und das sofort mit Fehlercode und Meldung
+gemeldet. Nie ein neuer Versuch mit anderen Werten, Hosts, Benutzern, Ports oder Kodierungen, und nie eine Eigenschaft des
+geheimen Werts (Länge, Zeichenart, Anfang, Kodierung) in ein Ergebnis, ein Log oder den Chat. Eine Abweisung, die ein Test,
+eine Probe oder ein Review gerade sucht, ist deren Ergebnis, nicht dieser Fall. Ein Time-out oder Netzwerkfehler ist keine
+Abweisung: ein erneuter Versuch mit unveränderten Werten ist in Ordnung, und eine Abweisung dabei wird wie jede andere gemeldet.
 
 ## rules/shared/20-code.md
 <!-- source: a8d4b718a3ac5c7f -->
@@ -423,9 +439,9 @@ Arbeitsregeln
 summary: festhalten, Prozessfehler, Neustarts, erst das Konzept, config.md, Übergabe, Gedächtnis des Werkzeugs
 
 ## R-work-record-now
-<!-- source: 7b82c690d45c2bf4 -->
+<!-- source: fcf45c42a3c4593e -->
 Sofort schreiben, nicht erst am Sitzungsende
-summary: Journal, Aufgabenstatus und Inbox-Einträge direkt nach jedem Schritt aktualisieren, berührte offene Einträge im selben Schritt; Ergänzungen in ihren Abschnitt eingearbeitet, der offene Teil zuletzt; eine Übergabe zuerst beim Empfänger geschrieben
+summary: Journal, Aufgabenstatus und Inbox-Einträge direkt nach jedem Schritt aktualisieren, berührte offene Einträge im selben Schritt; Ergänzungen in ihren Abschnitt eingearbeitet, der offene Teil zuletzt; eine Übergabe zuerst beim Empfänger geschrieben; ein Todo enthält nur die offenen Schritte
 
 Journal, Aufgabenstatus und neue Fragen kommen direkt nach dem Schritt, der sie hervorgebracht hat, an ihren
 Platz, solange der Beleg frisch ist — nicht später aus dem Gedächtnis rekonstruiert. Wohin eine Frage oder eine
@@ -437,7 +453,7 @@ Eine Ergänzung zu einem offenen Eintrag (Frage, Todo, Aufgabe, Backlog-Eintrag)
 den sie ändert, und ersetzt den veralteten eigenen Text des Assistenten; sie wird nie als Nachtrag darunter
 angehängt. Reihenfolge: die Information, `## History` mit einer Zeile je Ereignis und zuletzt, nach `---`, `## Open`
 (Überschriften in `language-docs`) mit den Optionen einer Frage und dem Antwort-Label als letzter Zeile, den
-fehlenden Teilen einer Aufgabe oder eines Backlog-Eintrags oder dem Schritt eines Todos für den Menschen. Der Text des
+fehlenden Teilen einer Aufgabe oder eines Backlog-Eintrags oder dem Schritt eines Todos für den Menschen. Ein teilweise erledigtes Todo wird auf den Rest gekürzt; ein neues Todo enthält nur Schritte, keine Ergebnisse, Korrekturen oder Entscheidungen früherer Läufe. Der Text des
 Menschen bleibt unberührt (`R-human-text`); der Arbeitsstand einer Aufgabe bleibt in `entries.py state` (die Zeile
 landet auch, mit Datum, in der History der Aufgabe). Ein Punkt, der an einen anderen Eintrag weitergegeben wird, wird
 im selben Schritt mit seiner Herkunft beim Empfänger geschrieben; erst dann vermerkt der Abgebende die Übergabe.
@@ -484,7 +500,7 @@ unverändert. Ändert sich das Projekt in einer Weise, die `config.md` beschreib
 aktualisiert.
 
 ## R-work-handover
-<!-- source: 01be08dffd67794e -->
+<!-- source: 61f91683c987a1a6 -->
 Jeder Schritt endet übergabebereit
 summary: Stand, offene Aufgabe, Entscheidungen und Annahmen für eine frische Sitzung festgehalten; vor /clear die Übergabe geprüft; ab context-hint kein Worker für ein neues Thema
 
@@ -499,7 +515,8 @@ Stand der offenen Aufgabe erneut gelesen. Bevor zu einem Neustart geraten wird, 
 und `act-handover` ausgeführt.
 
 An einer Aufgabengrenze (Aufgabe erledigt und committet, kein Worker läuft, nichts steht nur im Chat) wird,
-sobald der Kontext `context-hint` (`docs/ai/config.md`) erreicht hat, `python .act/scripts/handover.py`
+sobald der Kontext `context-hint` (`docs/ai/config.md`; auf 80 % des Kontextfensters des Modells gekürzt, wenn dieses bekannt ist,
+nie von einem größeren angehoben) erreicht hat, `python .act/scripts/handover.py`
 ausgeführt, behoben, was es findet, und die Stand-Zeile jeder offenen Aufgabe so hinterlassen, dass das Board
 allein ihren nächsten Schritt nennt. Erst dann sagt die Schlusszeile „jetzt `/clear`“ mit der Kontextgröße als
 `ctx <n>k` (`python .act/scripts/context_size.py`), ohne einen Satz zum Kopieren: nach `/clear` setzt ein
@@ -529,15 +546,16 @@ Regeln für den Umgang mit dem Menschen
 summary: Reihenfolge der Inbox, Fragen, Chat-Antworten und -Sprache, Text von Menschen, externe Anfragen
 
 ## R-human-inbox-first
-<!-- source: 5ca1f4b6115f19a2 -->
+<!-- source: 502183403ccb8ca4 -->
 Beantwortete Inbox-Einträge zuerst
-summary: beantwortete Inbox-Einträge vor anderer Arbeit abräumen
+summary: beantwortete Inbox-Einträge vor anderer Arbeit abräumen, dann Triage und die eigenen Todos des Assistenten
 
 Inbox-Einträge, die der Mensch schon beantwortet hat, werden vor allem anderen bearbeitet. Ein Eintrag mit
-`triage: open` kommt direkt danach (`R-human-capture`).
+`triage: open` kommt direkt danach (`R-human-capture`), dann ein offenes Todo mit `by: assistant`:
+Arbeit, die ein Werkzeug für den Assistenten angelegt hat, damit er sie selbst erledigt (etwa `config-scaffold` oder `translate-scaffold`).
 
 ## R-human-ask
-<!-- source: 7d67823e49b8a2b1 -->
+<!-- source: 8f6161999bbf61ee -->
 Fragen bündeln; nie selbst entscheiden
 summary: der eine Ort für Fragen: gebündelt, im Chat nur wenn Arbeit verloren ginge, sonst ein Inbox-Eintrag; keine stillen Entscheidungen; eingerichtete Wege versucht, bevor ein Schritt an den Menschen geht
 
@@ -553,7 +571,7 @@ in die Inbox.
 
 Ein Schritt geht wegen fehlenden Zugangs oder Wissens erst an den Menschen, nachdem die Wege versucht wurden, die das
 Projekt schon hat — `docs/project/integrations.md`, die vorhandenen MCP-Server und Werkzeuge, laufende Sitzungen
-anderer Projekte, die das Werkzeug erreichen kann; das Todo führt sie auf und sagt, warum jeder nicht genügte.
+anderer Projekte, die das Werkzeug erreichen kann; das Todo hat eine kurze Zeile „Checked: …“, die sie nennt, ohne Begründung für jeden.
 
 Wo eine offene Entscheidung wartet, bestimmt `inbox-decisions` (`docs/ai/config.md`): Bei `immediate` (dem
 Standard) kommt sie im selben Schritt in die Inbox, in dem der Befund, der Backlog-Eintrag oder die Aufgabe
@@ -581,17 +599,19 @@ Inbox-README, der Text des Menschen wird nie geändert, und `status: answered`. 
 entfernt.
 
 ## R-human-chat
-<!-- source: dcc591d54eb7ef2e -->
+<!-- source: a500ae55e170a778 -->
 Einmal, kurz und erst, wenn die Antwort feststeht, antworten
-summary: keine Zwischenberichte, kurze Abschlusszusammenfassung, knapper Stil, Stufen von output-depth
+summary: keine Zwischenberichte, eine Chat-Frage zuerst beantwortet, kurze Abschlusszusammenfassung, knapper Stil, Stufen von output-depth
 
 Geantwortet wird nur, wenn die Antwort feststeht — nicht, solange sie noch von laufenden Workern oder
 ausstehenden Befunden abhängt, und nie mit dem Bericht eines Workers, während andere noch laufen. Bei einem
 langen Lauf ist ein einzeiliger Stand in Ordnung. Ein Zug, den nur die Abschlussmeldung eines Workers auslöst,
 endet ganz ohne Text oder mit höchstens einer Zeile, außer wenn genau diese Meldung die Antwort endgültig macht.
 Nach dem Start von Workern endet der Zug mit einer Zeile, die sagt, wie viele laufen; diese Zeile ist kein
-Zwischenbericht. Fragt der Mensch zwischendurch etwas, sagt die Antwort, dass
-sie auf dem Stand vor den Ergebnissen der Worker beruht, und gibt nie ein Teilergebnis weiter. Eine `[act] tip:`-Zeile
+Zwischenbericht. Eine Frage, die der Mensch im Chat stellt, kommt vor aller anderen Arbeit, auch mitten in der Aufgabe: Die laufende Arbeit
+startet keinen weiteren Schritt, nur was die Antwort braucht, und die Antwort wartet weder auf laufende Worker noch auf das
+Ende der Aufgabe oder einen Commit; sie sagt, wenn sie auf dem Stand vor den Ergebnissen der Worker beruht, gibt nie ein
+Teilergebnis weiter, und dann geht die Arbeit weiter. Eine `[act] tip:`-Zeile
 des Sitzungsstarts kommt, im Text unverändert, als eine Zeile in die erste Antwort der Sitzung, bei jedem
 `output-depth` (auch `sparse`). Fragen folgen `R-human-ask`. Ein Inbox-Eintrag, den der Mensch schon beantwortet hat, wird in dem Zug verbucht und
 archiviert, in dem die Antwort auffällt (`entries.py archive <id>`), und nie offen gelassen. Eine Frage, die an mehr als einer Stelle beantwortet wurde (Chat, ihre Inbox-Datei), wird mit allen Antworten und Kommentaren ausgewertet; weichen sie ab, gilt der Chat vor der Datei, und ein krasser Widerspruch geht an den Menschen, bevor etwas verbucht oder gebaut wird. Den Abschluss bildet

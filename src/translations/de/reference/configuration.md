@@ -55,7 +55,7 @@ ohne ID bleiben. Die IDs sind
 `T<n>` (Aufgabe), `B<n>` (Backlog-Eintrag), `Q<n>` (Frage) und `U<n>` (Todo für dich); eine Meldung oder Notiz hat keine.
 
 ## Scope
-<!-- source: a8e906be2a5dfbba -->
+<!-- source: fa378bcee264de9e -->
 | Schlüssel | Wert |
 | :--- | :--- |
 | `profile` | &lt;profile> |
@@ -76,7 +76,9 @@ und Rollen des Projekts (unter `docs/ai/local/`) werden nie gekürzt.
 
 `exclude`: `none` oder eine kommagetrennte Liste dessen, was zusätzlich zum Profil wegfällt — der Name eines
 Template-Skills (`act-seo`), einer Template-Rolle (`test-writer`), einer Regeldatei (`orchestrator/30-cost.md`)
-oder eines Topics (`logging` oder `topics/logging.md`). Regeldateien fallen nur über ihren Namen weg, nie über das Profil. Eine Regeldatei
+oder eines Topics (`logging` oder `topics/logging.md`). Ein Name darf auch eine Rolle sein, die ein Package mitbringt, oder die
+`-high`-Variante einer Rolle (auch einer Template-Rolle allein): ihre Kopie unter `.claude/agents/` (für Copilot auch unter
+`.github/agents/`) wird entfernt und nicht wieder angelegt; eine von dir bearbeitete Kopie bleibt und wird im Plan genannt. Regeldateien fallen nur über ihren Namen weg, nie über das Profil. Eine Regeldatei
 bleibt unter `.act/`, aber ihre Zeile in `docs/ai/local/rules.md` verliert das `@`, und Claude Code lädt sie nicht mehr
 (die Sub-Agenten ebenso wenig); ein ausgeschlossenes Topic wird beim Sitzungsstart nicht mehr genannt. `shared/10-safety.md`
 lässt sich nicht ausschließen (eine Warnung, der Eintrag wird ignoriert), und ein unbekannter Name gibt nur eine Warnung. Die Prüfungen unter
@@ -98,11 +100,12 @@ wegfällt. Zum Rückgängigmachen `profile` auf `full` und `exclude` auf `none` 
 Kopien und Import-Zeilen zurück.
 
 ## Status line
-<!-- source: 76c4b99270d4fa45 -->
+<!-- source: 5e17c905f0914d2e -->
 Die Statuszeile von Claude Code (`statusLine` in `.claude/settings.json`) zeigt nur, was neu ist, zum
-Beispiel `act · new: 1 question, 2 todos, /act-update · ctx 220k/180k`: jede offene Frage an dich, bis sie
+Beispiel `act · new: 1 question, 2 todos, /act-update · ctx 260k/250k`: jede offene Frage an dich, bis sie
 beantwortet ist, ein offenes Todo in seinen ersten 24 Stunden, `/act-update`, solange ein Template-Update
-wartet, und die Kontextgröße mit dem Limit aus `context-hint`. Das Template setzt sie, sobald noch keine
+wartet, und die Kontextgröße mit ihrem Limit (`context-hint`; mit dem Kontextfenster des Modells in Klammern,
+wenn es größer ist, `ctx 125k/250k(1M)`). Das Template setzt sie, sobald noch keine
 vorhanden ist; das Board hält die vollständige Liste. Um sie dauerhaft abzuschalten: einen eigenen
 `statusLine`-Befehl setzen, und sei er trivial — das
 Template ersetzt nur seinen eigenen, zuvor erzeugten Eintrag, nie einen anderen, sodass deiner
@@ -112,8 +115,24 @@ nur bis zum nächsten `init`/`update`-Lauf ab, der keine findet und den Eintrag 
 bereits eine benutzerweite `statusLine` (`~/.claude/settings.json`), bleibt das Projekt von Anfang an ohne eigene,
 sodass sich beide nie überlagern — ein einzeiliger Hinweis sagt das bei Einrichtung/Update.
 
+| Schlüssel | Wert |
+| :--- | :--- |
+| `status-activity` | on |
+
+`status-activity`: `on` \| `off`. `on` (Standard; ein fehlender Schlüssel gilt als `on`) beginnt die Zeile mit dem,
+was diese Sitzung gerade tut: `RUN` (der Assistent arbeitet), `WAIT 2 (agent 1, shell 1)` (sie wartet auf
+Hintergrundarbeit oder einen laufenden Worker) oder `IDLE` (nichts, was diese Sitzung gestartet hat, läuft nachweislich
+noch). Die Hooks des Templates halten das je Sitzung unter `.act-local/session-state/` fest. Ist der Zustand nicht
+bekannt, zeigt die Zeile lieber keinen Status als ein falsches `IDLE`: vor dem ersten Prompt einer Sitzung, wenn
+Claude Code die Liste der Hintergrundarbeit nicht mitgibt, und nach einem Zug, der durch Esc oder einen API-Fehler endete,
+nachdem darin Hintergrundarbeit gestartet worden war. `IDLE` sagt nicht, dass die Sitzung bereit zur Übergabe ist —
+das prüft `act-handover`. Es braucht ein aktuelles Claude Code (gebaut gegen 2.1.340): `refreshInterval` in der Statuszeile
+(ab 2.1.101) hält sie aktuell, solange die Sitzung ruht, `background_tasks` im `Stop`-Hook liefert `WAIT` oder `IDLE`,
+und der `Interrupt`-Hook (ab 2.1.335) beendet `RUN` nach Esc; mit einem älteren kann `RUN` nach Esc stehen bleiben.
+`off` zeigt die Zeile wie zuvor und hält nichts fest.
+
 ## Board
-<!-- source: c6529e28a0633f98 -->
+<!-- source: 3ca19311390fcc13 -->
 | Schlüssel | Wert |
 | :--- | :--- |
 | `board` | docs |
@@ -122,7 +141,8 @@ sodass sich beide nie überlagern — ein einzeiliger Hinweis sagt das bei Einri
 `board`: `docs` (Standard) \| `shared` \| `local` — wohin das erzeugte Board geschrieben wird. `docs`:
 `docs/ai/board.md`, per gitignore ausgeschlossen, eines je Checkout; seine Überschrift nennt den Branch. `shared`: behält die
 lokale Ansicht in `docs/ai/board.md` und schreibt beim Commit durch `act-commit` das versionierte Board je Person
-`docs/ai/board-<identity>.md` (ohne letzten Commit, ohne Arbeitsverzeichnis, ohne Zeitstempel). `local`: `.act-local/board-<branch>.md`. Die lokale Ansicht wird beim Sitzungsstart
+`docs/ai/board-<identity>.md` (ohne letzten Commit, ohne Arbeitsverzeichnis, ohne Zeitstempel, ohne Feedback-Zähler, ohne Prüfdaten,
+ohne Update-Spalte, ohne About-Text, ohne nicht installierte Packages). `local`: `.act-local/board-<branch>.md`. Die lokale Ansicht wird beim Sitzungsstart
 und nach Git-Befehlen in der Sitzung neu erzeugt, die den ausgecheckten Stand ändern (merge, pull,
 rebase, switch, checkout …); eine versionierte Datei wird dadurch nie neu geschrieben. `board-others`: `on` \| `off` — ein
 Abschnitt für Aufgaben, die anderen zugewiesen sind (`for:` im Aufgabenkopf); mit `shared` listet er auch die
@@ -171,20 +191,22 @@ Nötige — keinen Zwischenstand, eine Antwort je Frage; `verbose` schreibt Antw
 verstanden wurde, Gründe, Hinweise zu selbst geschriebenem Code und worauf zu achten ist.
 
 ## Chat shortcuts
-<!-- source: aaa25698e343f1fe -->
+<!-- source: 968b85a8bd7a789b -->
 | Schlüssel | Wert |
 | :--- | :--- |
+| `chat:fbw` | Fragen beantwortet, weiter |
+| `chat:qap` | questions answered, proceed |
 
 Abkürzungen für das, was du oft im Chat schreibst, je eine Zeile: der Schlüssel `chat:<abbreviation>`, der Wert der
-Text, für den sie steht, zum Beispiel `chat:c` mit dem Wert `continue`. Der Sitzungsstart nennt sie einmal; eine
-Nachricht, die nur aus einer Abkürzung besteht, in beliebiger Groß- und Kleinschreibung, bedeutet ihren Text. Das
-Präfix hält sie von den Einstellungen auf dieser Seite getrennt.
+Text, für den sie steht. Die zwei Zeilen oben sind Beispiele und stehen in jedem Projekt, gleich welcher Sprache;
+ändere, ergänze oder lösche Zeilen nach Belieben. Der Sitzungsstart nennt sie einmal; eine Nachricht, die nur aus
+einer Abkürzung besteht, in beliebiger Groß- und Kleinschreibung, bedeutet ihren Text. Das Präfix hält sie von den Einstellungen auf dieser Seite getrennt.
 
 ## Session length
-<!-- source: 6d9576bd54164f6d -->
+<!-- source: a24234980d64d3b6 -->
 | Schlüssel | Wert |
 | :--- | :--- |
-| `context-hint` | 180000 |
+| `context-hint` | 250000 |
 | `task-wait-hours` | 12 |
 | `board-at-start` | on |
 | `session-name` | project |
@@ -217,8 +239,11 @@ es nach `session-start-refresh` an (`block` schreibt, `warn` nennt es nur, `off`
 `context-hint`: eine Token-Anzahl oder `off`. Erreicht der Kontext der Sitzung (die Eingabe ihres letzten
 Modellaufrufs, aus dem Transkript gelesen) diesen Wert, und erneut bei jedem weiteren Vielfachen davon, bekommt
 der Assistent einen einmaligen Hinweis, an der nächsten Aufgabengrenze `/clear` oder eine neue Sitzung
-vorzuschlagen (`R-work-handover`); die Statuszeile zeigt die Größe als `ctx <n>k/<limit>k`, bei `off` als
-`ctx <n>k`. Jeder Schritt einer langen Sitzung sendet den ganzen Kontext erneut, eine frische Sitzung nach einer
+vorzuschlagen (`R-work-handover`). Ist das Kontextfenster des Modells bekannt (Claude Code und Copilot gleichermaßen),
+ist das Limit `min(context-hint, 80 % des Fensters)`: ein größeres Fenster hebt es nie an, und der Sitzungsstart
+nennt einen kleineren Wert zum Setzen, wenn `context-hint` über 80 % davon liegt. Die Statuszeile zeigt die Größe als
+`ctx <n>k/<limit>k`, das Fenster in Klammern, wenn es größer als das Limit ist (`ctx 125k/250k(1M)`), ein gekürztes
+Limit ohne (`ctx 125k/160k`), bei `off` als `ctx <n>k`. Jeder Schritt einer langen Sitzung sendet den ganzen Kontext erneut, eine frische Sitzung nach einer
 abgeschlossenen Aufgabe ist daher die größte Ersparnis überhaupt. `task-wait-hours`: Eine begonnene Aufgabe gilt
 auf dem Board als *wartend* statt als *laufend*, sobald eine dieser Bedingungen zutrifft: Ihre letzte Stand-Zeile
 wurde mit `entries.py state <id> --wait` geschrieben; diese Zeile ist älter als diese Stundenzahl (ohne datierte
@@ -296,7 +321,7 @@ Datei; `act-release` hält die Notizen im Tag und im Release-Eintrag) \| `off`. 
 `with-toc` \| `minimal` (von `init` gelesen, wenn es die README schreibt, und von `act-audit-docs`).
 
 ## Checks
-<!-- source: e3d4cb2f36b7cb4a -->
+<!-- source: 07a44ad873fbb20c -->
 Jede der folgenden Prüfungen läuft vor der Aktion, die sie nennt; `block` verweigert die Aktion, `warn` erlaubt sie
 mit einem Hinweis, `off` überspringt die Prüfung ganz. Eine Prüfung, die nur hinweist (markiert mit „never
 refuses“), behandelt `block` wie `warn`.
@@ -335,8 +360,9 @@ refuses“), behandelt `block` wie `warn`.
 | `commit-hashes` | warn | nur `git commit`, verweigert nie: ein Commit-Hash in Backticks (7 bis 40 Hex-Zeichen, mit einer Ziffer und einem Buchstaben) in der Commit-Nachricht oder in einer Zeile, die zu einer gestagten Journal-Datei (`docs/ai/work/ledger/`) hinzukommt, den kein Repository kennt (`git cat-file -e <hash>^{commit}`) und der kein Vorlagen-Commit aus `.act-lock.json` einleitet (Arbeitsbaum, gestagt oder in ihrer Historie), wird in einem Hinweis genannt; `block` zählt als `warn`, `off` überspringt es (`R-work-evidence`, Einzelheiten in `topics/checks.md`) |
 | `commit-hashes-repos` | none | weitere Repositories, in denen `commit-hashes` nachsieht: `none` oder eine kommagetrennte Liste von Pfaden, jeder relativ zum Projektstamm oder absolut, z. B. `../agentic-coding-template`; ein Journal kann Commits eines anderen Repositories nennen; ein Pipe-Zeichen im Wert bekommt einen Backslash davor |
 | `cd-git` | block | ein Bash-Aufruf mit `cd`/`pushd` und `git` in einer Kette wird verweigert und `git -C <folder> <command>` in einem eigenen Aufruf genannt, weil Claude Code bei dieser Kombination jedes Mal den Eigentümer um Freigabe bittet; läuft nur, wenn `tools` `claude-code` enthält; ein `cd` in den Ordner, in dem der Aufruf ohnehin läuft, zählt nicht; `warn` nennt den Weg und lässt den Aufruf durch, `off` überspringt es (Einzelheiten in `topics/checks.md`) |
+| `inline-substitution` | block | ein Bash-Aufruf, dessen `python -c`-/`node -e`-Code einen Backtick oder `$(` außerhalb einfacher Anführungszeichen und nicht maskiert enthält, wird verweigert und der Weg genannt (den Code in eine Datei schreiben und ihren Pfad übergeben), weil die Shell diesen Teil als Befehl ausführt, bevor Python oder Node den Code sehen; `warn` nennt den Weg und lässt den Aufruf durch, `off` überspringt die Prüfung (Details in `topics/checks.md`) |
 | `update-branch-hint` | warn | Update oder Einstellungsimport auf einem anderen Branch als dem Default-Branch: ein Hinweis, dass die anderen es erst mit dem Merge bekommen — verweigert nie, `block` zählt als `warn`, `off` lässt den Hinweis weg |
-| `update-check` | block | beim Sitzungsstart: ein Hinweis, wenn `.act/` ohne `update.py` hereingeholt wurde, und — höchstens einmal am Tag geprüft — ein Hinweis, dass das Template weitergezogen ist, bei jedem Start wiederholt und auf dem Board und in der Statuszeile gezeigt, bis das Update eingespielt ist; verweigert nie, `off` überspringt beides |
+| `update-check` | block | beim Sitzungsstart: ein Hinweis, wenn `.act/` ohne `update.py` hereingeholt wurde, und — höchstens einmal am Tag geprüft — ein Hinweis, dass das Template weitergezogen ist, bei jedem Start wiederholt und auf dem Board und in der Statuszeile gezeigt, bis das Update eingespielt ist; derselbe tägliche Lauf nennt die neueren Template-Tags und liest für das Board die `index.json` jedes Eintrags von `packages-sources`; verweigert nie, `off` überspringt alles davon |
 | `docs-order` | warn | nur `act-doctor`, verweigert nie: ein Ordner unter `docs/project/` mit fünf oder mehr Einträgen und ohne `README.md`, eine Datei, die seine `README.md` nicht nennt, eine Indexzeile ohne Datei, ein toter relativer Link, ein Konzept, dessen Fragen alle beantwortet sind; `block` zählt als `warn`, `off` überspringt es (`R-docs-order`) |
 | `changelog-length` | warn | nur `act-doctor`, verweigert nie: ein Eintrag unter `[Unreleased]` in `CHANGELOG.md`, der länger als 250 Zeichen ist (seine Zeilen aneinandergehängt), genannt mit seinen ersten Wörtern; `block` zählt als `warn`, `off` überspringt es |
 | `own-rules-budget` | 6000 | nur `act-doctor`, verweigert nie: die Zeichen, die die Abschnitte „Own rules“ von `docs/ai/local/rules.md` und `docs/project/coding_rules.md` zusammen haben dürfen, mit den Dateien, die sie per `@` importieren (je einmal, nicht die unter `.act/` oder außerhalb des Projekts), bevor eine Warnung die Größe und bis zu fünf Zeilen nennt, die wie Verlauf klingen (ein Datum, eine Eintrags-ID, „früher … seit …“) und rät, was davon dem Template nützen würde, als Feedback zu senden; `off` oder `0` überspringt es |
@@ -354,7 +380,7 @@ Projektwurzelverzeichnis (nicht versioniert) — um live mitzuverfolgen, z. B. i
 `log-level`: `DEBUG` \| `INFO` \| `WARN` \| `ERROR`. Details: `.act/rules/topics/logging.md`.
 
 ## Feedback
-<!-- source: 06a94a77567a2a51 -->
+<!-- source: efade5b8d2dd227e -->
 | Schlüssel | Wert |
 | :--- | :--- |
 | `feedback` | <feedback-mode> |
@@ -365,7 +391,7 @@ Freiwilliges Feedback an den Template-Autor über die Arbeitsweise, nie über da
 `feedback`: `off` \| `confirm` \| `automatic` \| `manual` \| `local` (dieses Projekt sendet nie etwas an den
 Template-Autor; Befunde werden stattdessen hier zu Backlog-Einträgen). `feedback-cadence` ist eine Obergrenze:
 `manual` \| `immediate` \| `hourly` \| `daily` \| `weekly` \| `adaptive`. `feedback-scope`: `a`
-Metriken, `b` Regel- und Strukturänderungen, `c` Tool-Nutzung (Zähler der seit dem letzten Senden genutzten Template-Skills/-Scripte; deine eigenen nur als ein `own`-Zähler; festgehaltene Gründe für nachgearbeitete Worker-Ergebnisse, je Template-Rolle und Tier). Die vollständige Kopie jeder gesendeten Nutzlast bleibt
+Metriken, `b` Regel- und Strukturänderungen, `c` Tool-Nutzung (Zähler der seit dem letzten Senden genutzten Template-Skills/-Scripte; deine eigenen nur als ein `own`-Zähler; festgehaltene Gründe für nachgearbeitete Worker-Ergebnisse, je Template-Rolle und Tier; wie oft jede Prüfung eine Rolle verweigert hat, mit der Klasse der Verweigerung). Die vollständige Kopie jeder gesendeten Nutzlast bleibt
 lokal (`.act-local/feedback/sent/`, per gitignore ausgeschlossen) — das Journal bekommt zudem einen Eintrag pro Tag mit einer Zeile je Senden
 (Uhrzeit, Art, Anzahl der Einträge, Art und Titel jedes Eintrags, nie dessen Text). Eine Nachricht, die du selbst schreibst
 (`feedback: <text>`), geht immer raus, auch bei `off` (aber nie bei `local`), zusammen mit dem Template-Commit und der
@@ -390,7 +416,7 @@ quittierst; `off` fragt und zeigt nichts. Die Abfrage läuft mit dem Hintergrund
 stoppt sie also ebenfalls. Details: `python .act/scripts/advisory.py --help`.
 
 ## Packages
-<!-- source: 1e10426315a7b846 -->
+<!-- source: 067b1571a6cbafe4 -->
 | Schlüssel | Wert |
 | :--- | :--- |
 | `packages-unverified` | block |
@@ -406,7 +432,8 @@ Signatur, die nicht passt, wird in jedem Modus verweigert; Plan, Diff und dein J
 
 `packages-sources`: eine kommagetrennte Liste von Orten, in denen `packages.py fetch <id>` in dieser Reihenfolge sucht:
 eine `https://`-Adresse oder ein lokaler Ordner, jeweils mit einer `index.json`; ein Pipe-Zeichen im Wert bekommt einen
-Backslash davor.
+Backslash davor. Die tägliche Hintergrundprüfung (`update-check`) liest zudem einmal am Tag jede `index.json` für die
+Package-Liste auf dem Board; `update-check: off` schaltet auch das ab.
 
 `packages-update`: `ask` \| `off`. `ask` (der Standard): Nach einem Template-Update zeigt `act-update` den Diff jedes
 installierten Packages, dessen Quelle eine neuere Version hat, und fragt; `off` lässt Packages in Ruhe.

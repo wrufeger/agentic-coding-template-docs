@@ -3,7 +3,7 @@ title: Pakete nutzen
 description: Packages aus dem allgemeinen Package-Repository finden, installieren, aktualisieren und entfernen, oder ein eigenes oder fremdes Package hinzufügen.
 sidebar:
   order: 8
-sourceHash: e27203633f13ad85c925ff84f6309db03255ce02122d06b8e4a19813f4a76844
+sourceHash: ed4512c588373c4df21da45157ee306d41184e18d2aa40dc84957c9afe8b921a
 ---
 
 import { Steps } from '@astrojs/starlight/components';
@@ -60,7 +60,11 @@ Nach `act-update` zeigt der Assistent beim Standard `packages-update: ask` einen
 
 Jedes Package im Plan steht als `update <old> → <new>`, mit den Einheiten, die die neue Version weglässt. Dein eines Ja gilt für die ganze Menge; die Packages werden dann nacheinander installiert.
 
-Schlägt eines fehl, wird es zurückgesetzt, und der Lauf hört auf mit einem Vermerk, was installiert wurde und was nicht. Mit `packages-update: off` werden Packages in Ruhe gelassen. Um ein einzelnes Package zu aktualisieren, sag `/act-packages install <id>`.
+Ein Package, das schon vor dem Schreiben abgelehnt wird (schlechte Signatur, unlesbare Zip-Datei, nicht verifiziert unter `block`, zu altes Template), wird ausgelassen, und der Plan gilt weiter für die übrigen. Schlägt eines bei der Installation fehl, wird es zurückgesetzt, und der Lauf hört auf mit einem Vermerk, was installiert wurde und was nicht. Mit `packages-update: off` werden Packages in Ruhe gelassen. Um ein einzelnes Package zu aktualisieren, sag `/act-packages install <id>`.
+
+Installieren, Aktualisieren und Entfernen brechen mit einer Meldung ab, bevor sie etwas schreiben, solange ein Worker läuft. Starte sie erneut, wenn er fertig ist, damit `.act/` nie halb neu ist.
+
+Eine Rolle, die ein Package mitbringt, wird nach `.claude/agents/` kopiert. Diese Kopie darfst du anpassen (mehr `tools:`-Einträge, eine andere `description`): ein Update lässt eine solche Kopie unverändert und nennt sie im Plan. Eine Änderung allein an `model` oder `effort` zählt nicht als Bearbeitung, weil das Template diese Zeilen selbst setzt. Eine Rolle, die du nicht willst, oder nur ihre `-high`-Variante, kommt in `exclude` im Abschnitt Scope von `docs/ai/config.md`; die Kopie wird entfernt, eine bearbeitete bleibt stehen und wird genannt.
 
 ### Entfernen
 

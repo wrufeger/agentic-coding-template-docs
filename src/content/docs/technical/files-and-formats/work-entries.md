@@ -37,6 +37,7 @@ Each file opens with YAML frontmatter between two `---` lines, so Markdown edito
 | `status` | `open`, `answered` or `done` |
 | `created` | the creation time |
 | `started`, `finished` | on a task: the first working-state line or `entries.py start T7` writes `started:`; archiving writes `finished: <timestamp>` below it (else below `created:`) |
+| `by` | `by: assistant` on a todo that a tool files for the assistant itself (such as `config-scaffold` or `translate-scaffold`): the board and the session start list it as the assistant's own work, not under "Waiting for you"; migration `018-assistant-todos` marks open ones |
 | `triage` | `triage: open` marks a quick capture the assistant still has to sort |
 | `decision` | `decision: open` on a backlog item, with `inbox-decisions: at-start` |
 
@@ -86,7 +87,7 @@ An addition to an open entry is worked into the section it changes and replaces 
 
 The order is the information: `## History` with one line per event and, last after `---`, `## Open` (headings in `language-docs`).
 
-`## Open` holds a question's options and the answer label as the last line, the missing parts of a task or backlog item, or a todo's step for you.
+`## Open` holds a question's options and the answer label as the last line, the missing parts of a task or backlog item, or a todo's step for you. A todo holds only steps still open: a partly done todo is cut to the rest, and the ways already tried stand in one "Checked:" line.
 
 A point handed from one entry to another is written into the receiving entry first, with its origin, and only then does the giver note the hand-over.
 
@@ -149,11 +150,12 @@ Where the board goes depends on the `board` key:
 
 When a list is cut, the board and the session-start excerpt say so: `- … +N more (docs/ai/inbox/)` below a cut group or the answered list, and the excerpt's `+N more` counts every open entry not shown. A second generated file, `.act-local/inbox-<identity>.md`, collects the full text of every open entry addressed to you.
 
-The status line shows one line with only what is new, for example `act · new: 1 question, 2 todos, /act-update · ctx 220k/180k`:
+The status line shows one line with only what is new, for example `act · RUN · new: 1 question, 2 todos, /act-update · ctx 220k/250k`:
 
+- the leading status, from the session's hooks (background tasks at `Stop` and the worker register): `RUN` while the assistant works, `WAIT n (agent 1, shell 1)` while it waits for background work or a running worker, `IDLE` when nothing this session started is known to run; where the state is unknown there is no status (`status-activity`, default `on`);
 - every open question for you until it is answered, an open todo during its first 24 hours, and `/act-update` while a template update waits;
-- the context size with the `context-hint` limit (`ctx 127k` without a limit);
-- a `critical` advisory for the installed version first, right after `act`, as `⚠ A<n>`;
+- the context size with the `context-hint` limit (`ctx 127k` without a limit; a larger model window follows in brackets, `ctx 125k/250k(1M)`);
+- a `critical` advisory for the installed version right after `act` and the status field, as `⚠ A<n>`;
 - tasks, reports, notes and older todos stay on the board.
 
 A started task counts as waiting, and the board marks it "(waiting)", when its last state line was written with `entries.py state <id> --wait`, is older than `task-wait-hours`, or an open todo or question names it. The keys are in the [configuration reference](/agentic-coding-template-docs/reference/configuration/#status-line).

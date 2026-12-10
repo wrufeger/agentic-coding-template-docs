@@ -3,7 +3,7 @@ title: Tiers und Reasoning
 description: Modelle je Werkzeug, die erzeugten -high-Dateien, das Auffrischen der Rollendateien, der Standard-Cap und wie aus Ergebnissen Tier-Vorschläge werden.
 sidebar:
   order: 5
-sourceHash: a61e02fc6ddbda249e0a6992c5c7ce8bffb4fab0ccc2a894a8f5896f7812d12d
+sourceHash: 7c5ebbee71cd670e8d04ec63233700acb9d73515b6a780d27c8ed04de3c0dd7d
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Tiers und Reasoning](/agentic-coding-template-docs/de/concepts/reasoning/): auf welche Modelle die Tiers abgebildet werden, welche Dateien erzeugt werden und wie Ergebnisse gezählt werden. Was jeder Tier und jede Stufe bedeutet und die Overrides stehen auf jener Seite; die Caps je Tier stehen auch unter [Rollen und Worker im Unterbau](/agentic-coding-template-docs/de/technical/how-it-works/roles/#caps).
@@ -29,6 +29,7 @@ Für Copilot gibt die Tabelle `copilot` in derselben Datei jedem Tier eine geord
 Neben `.claude/agents/<role>.md` (mit Copilot auch `.github/agents/<role>.agent.md`) erzeugt das Template für `builder` und `reviewer` `.claude/agents/<role>-high.md` (`.github/agents/<role>-high.agent.md`).
 
 - Ein Update entfernt früher erzeugte Varianten von Rollen, die jetzt keine haben.
+- `exclude` in `docs/ai/config.md` kann eine `-high`-Variante nennen (auch nur einer Template-Rolle): Ihre Kopie wird entfernt und nicht neu angelegt; eine bearbeitete Kopie bleibt und wird im Plan genannt.
 - Ein Auftrag, der eine entfernte Variante nannte, nennt die Rolle selbst oder `builder-high` bzw. `reviewer-high`.
 
 ## Erzeugte Rollendateien auffrischen

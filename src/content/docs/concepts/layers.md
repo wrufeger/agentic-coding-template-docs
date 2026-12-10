@@ -39,7 +39,7 @@ A package adds rules, coding sets, skills, roles, topics, scripts and check modu
 3. the package's `post-template/` files,
 4. `docs/ai/local/`.
 
-A package takes effect from the next session. Where its import lines sit and how to see the resulting order: [Technical details](/agentic-coding-template-docs/technical/how-it-works/layers/#package-imports).
+A package takes effect from the next session. If you changed the frontmatter of a package's role copy (other than `model` and `effort`), a package update keeps your copy and names it in the plan. `exclude` in `docs/ai/config.md` also takes a role a package brings. Where its import lines sit and how to see the resulting order: [Technical details](/agentic-coding-template-docs/technical/how-it-works/layers/#package-imports).
 
 ## Switching rules on and off
 

@@ -59,7 +59,11 @@ After `act-update`, with the default `packages-update: ask`, the assistant shows
 
 Each package in the plan reads `update <old> → <new>`, with the units the new version drops. Your one yes covers the whole set; the packages are then installed one after another.
 
-If one fails, it is put back and the run stops with a note of what was installed and what was not. With `packages-update: off` packages are left alone. To update a single package, say `/act-packages install <id>`.
+A package that is refused before anything is written (bad signature, unreadable zip, unverified under `block`, a template that is too old) is left out and the plan still covers the rest. If one fails while it is installed, it is put back and the run stops with a note of what was installed and what was not. With `packages-update: off` packages are left alone. To update a single package, say `/act-packages install <id>`.
+
+Installing, updating and removing stop before writing anything while a worker is running, with a message. Start them again once it has finished, so `.act/` never ends up half new.
+
+A role a package brings is copied to `.claude/agents/`. You may adapt that copy (more `tools:` entries, another `description`): an update keeps such a copy unchanged and names it in the plan. A change to `model` or `effort` alone does not count as an edit, because the template sets those lines itself. A role you do not want, or only its `-high` variant, goes into `exclude` in the Scope section of `docs/ai/config.md`; the copy is removed, and an edited one stays and is named.
 
 ### Removing
 

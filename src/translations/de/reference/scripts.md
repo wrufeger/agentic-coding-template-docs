@@ -47,6 +47,10 @@ Warnungen des Template-Autors an Projekte, die eine betroffene Template-Version 
 <!-- source: 4bb21fb40b4a4068 -->
 Erzeugt das Board — einen vollständig abgeleiteten Schnappschuss (aktueller Branch, letzter Commit, Änderungsstand, jüngste Journal-Einträge, eine Liste „Waiting for you“…
 
+## table:board_sections.py
+<!-- source: c94031fdb5f3d6ee -->
+Die Teile des Boards, die die Einrichtung des Projekts beschreiben statt seiner Arbeit, von board.py gelesen: die Template-Zeile unter „Status“, die…
+
 ## table:compact_check.py
 <!-- source: 7c8d387d4d19041a -->
 Prüft die Abschnitte der Archiv-Sammeldateien (`entries.py compact`) gegen ihren vollen Text sowie die monatliche Übersicht…
@@ -56,8 +60,8 @@ Prüft die Abschnitte der Archiv-Sammeldateien (`entries.py compact`) gegen ihre
 Zeigt und setzt die Einstellungen in docs/ai/config.md ohne Modell: die Übersicht aller Einstellungen, eine einzelne Einstellung mit ihren erlaubten Werten…
 
 ## table:context_size.py
-<!-- source: a41eea3f2cab3332 -->
-Kontextgröße der laufenden Claude-Code-Sitzung, für die Statuszeile („ctx 127k/180k“: Größe und Limit aus `context-hint`) und für den einmaligen…
+<!-- source: 9516ad1176c51fb8 -->
+Kontextgröße der laufenden Claude-Code-Sitzung, für die Statuszeile („ctx 127k/250k“: Größe und Limit aus `context-hint`; „ctx 127k/250k(1M)“…
 
 ## table:doctor.py
 <!-- source: 3cf9de477dcfd1f4 -->
@@ -187,6 +191,10 @@ Datenmodell, Parser und Serialisierer für die Einstellungsdatei („settings.md
 <!-- source: bcef523f67d68b13 -->
 Listet die Skills des Projekts wie eine Man-Page (Name plus einzeilige Beschreibung aus dem Frontmatter jeder `SKILL.md`) oder gibt die `SKILL.md` eines Skills aus…
 
+## table:test_env.py
+<!-- source: f9474166a8feec4d -->
+Startet, listet und beendet die Test-Server eines Projekts auf den Ports, die es dafür reserviert hat, und räumt Übriggebliebenes auf. Ein hier gestarteter Server bekommt…
+
 ## table:tiers.py
 <!-- source: c7ee14df033437f0 -->
 Löst Tier/Reasoning einer Rolle -- nirgends sonst unter .act/ steht ein echter Modellname -- in ein konkretes Paar aus Modell-Alias und Effort für ein…
@@ -210,6 +218,10 @@ Beobachtet einen Test- oder Probenlauf, während er noch läuft, und meldet die 
 ## table:whiteboard.py
 <!-- source: a13c431e0f9dbc1c -->
 Das Whiteboard je Person `docs/ai/whiteboard-<identity>.md` — eine versionierte Datei für jede Person eines Projekts, von dieser Person geschrieben als…
+
+## table:worker_block.py
+<!-- source: 293c3afb1cce9e83 -->
+ein gemeinsamer Test von update.py und packages.py für „in diesem Projekt läuft ein Worker“.
 
 ## table:worker_scopes.py
 <!-- source: 36befd99eb8517bd -->

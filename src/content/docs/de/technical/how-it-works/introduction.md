@@ -1,7 +1,7 @@
 ---
 title: Einführung
 description: Der Befehl /act, welcher Skill welches Format liest, die Details je Werkzeug und was die Regeln kosten.
-sourceHash: d8127506e3d325c5b3dc1a1ef59505bc7335f595d3cf659261fe4dc8fe0773ed
+sourceHash: 26e3b1faf123d602771827a89ce87173dda8dd1059a47734fbbaa8e5143e088b
 sidebar:
   order: 0
 ---
@@ -34,7 +34,7 @@ Welche Werkzeuge im Einsatz sind, steht im Schlüssel `tools` in `docs/ai/config
 - **Codex und Grok Build (früher Cursor):** haben keine Hooks, also wird dort nichts mechanisch durchgesetzt, und keine Sub-Agenten-Rollen.
 - **GitHub Copilot, mit `claude-code` in `tools`:** führt die Hooks von Claude Code ebenfalls aus, seit v2.7.0 auch unter Windows (in PowerShell).
 - **GitHub Copilot, mit nur `copilot` in `tools`:** die Hooks des Templates kommen als `.github/hooks/act.json` (seit v2.8.0).
-- **GitHub Copilot, in beiden Fällen:** der Schutz hat Lücken: die Worker-Prüfungen laufen nicht, es gibt keine Schnellerfassung, Änderungen über Copilots Werkzeug `apply_patch` werden nicht geprüft, und unter macOS und Linux erreicht eine Ablehnung Copilot ohne ihren Grund.
+- **GitHub Copilot, in beiden Fällen:** der Schutz hat Lücken: Copilot schreibt keine Worker-Metadaten (`meta.json`), ein Worker-Aufruf lässt sich also nicht wie unter Claude Code binden, und ein ungebundener wird vorsorglich abgelehnt (nur unter Windows mit `copilot` allein in `tools` wird ein schreibender Worker per Claim an seinen `Write scope:` gebunden, und ein ungebundener bekommt stattdessen einen Hinweis), es gibt keine Schnellerfassung, Änderungen über Copilots Werkzeug `apply_patch` werden nicht geprüft, und unter macOS und Linux erreicht eine Ablehnung Copilot ohne ihren Grund.
 - **GitHub Copilot, mit `copilot` in `tools`:** Copilot bekommt zusätzlich die Rollen als Dateien unter `.github/agents/`.
 - **Gemini CLI:** liest `GEMINI.md` und `.agents/skills/`; `GEMINI.md` ist die Bridge, geschrieben solange `gemini` in `tools` steht.
 

@@ -3,7 +3,7 @@ title: Von der Chat-Eingabe zum Code
 description: Was von einer Chat-Nachricht bis zur committeten Änderung der Reihe nach auslöst, mit den Hooks, Prüfungen und Dateien jeder Stufe.
 sidebar:
   order: 1.5
-sourceHash: daa831caf3a87307593d1e90d0415196f19cca1fc7d74c215415d129be043e3a
+sourceHash: fa50bf9fc34a58575bd32f3bd9b0763c58514292e164c8c70d7e77c24813abd1
 ---
 
 import Chat from '../../../../../components/Chat.astro';
@@ -36,7 +36,7 @@ Der Sitzungsstart bereitet die Dateien vor, mit denen der Assistent arbeitet.
 Der Hook `UserPromptSubmit` läuft, bevor das Modell die Nachricht sieht.
 
 - Eine Nachricht mit `todo:`, `note:` oder `idea:` am Anfang legt die Schnellerfassung ohne Modell-Durchlauf ab; `/act` zeigt die Skill-Liste. Beides beantwortet der Hook, die Nachricht geht nicht weiter.
-- Sonst notieren die Observer sie: das Event-Log (bei `logging` an), eine fällige Erinnerung, den Hinweis auf `/clear` bei großem Kontext.
+- Sonst notieren die Observer sie: das Event-Log (bei `logging` an), eine fällige Erinnerung oder einen Tipp, den Hinweis auf `/clear` bei großem Kontext. Das synchrone `--act-check` dieses Hooks liefert nur die Erinnerung oder den Tipp und den Hinweis auf `/clear` im selben Prompt, nicht einen Prompt später; das Event-Log bleibt bei den anderen Observern.
 - Unsere Nachricht ist nichts davon, sie erreicht den Orchestrator. Ihre Beschreibung passt zum Skill `act-idea` („can we add X“), den der Orchestrator ausführt.
 
 ## 3. Von der Idee zur Aufgabe
@@ -68,7 +68,7 @@ Jeder Aufruf eines Workers durchläuft `PreToolUse` davor und `PostToolUse` dana
 | Eigene Dateien | `template-write-guard`, `git-metadata-guard` | ablehnen |
 | Grenzen des Workers | `worker-write-scope`, `worker-docs-ai`, `worker-git-write`, `worker-nesting-guard`, `worker-cap` | ablehnen (`worker-cap` weist zuerst am Cap hin) |
 | Orte und Secrets | `outside-root`, `secret-read` | ablehnen |
-| Gefährliche Befehle | `recursive-delete`, `git-discard`, `commit-pathspec`, `cd-git` | ablehnen |
+| Gefährliche Befehle | `recursive-delete`, `git-discard`, `commit-pathspec`, `cd-git`, `inline-substitution` | ablehnen |
 | Nach dem Aufruf | `protected-watch` | eine geänderte geschützte Datei zurücksetzen |
 | Nach dem Aufruf | `worker-run-watch` | Hinweis an Worker und Orchestrator |
 
@@ -86,14 +86,16 @@ Ein Worker endet mit einem Ergebnis von höchstens 40 Zeilen und seinem Beleg, z
 
 Der Orchestrator führt [`act-commit`](/agentic-coding-template-docs/de/reference/skills/#act-commit) aus: Beleg, Archiv, Journal, Commit.
 
+- Vor dem Commit vergleicht `act-commit` den Index mit den Pfaden dieses Commits, hält bei allem an, was außerhalb davon gestagt ist, und committet mit `-- <pfade>`.
 - `PreToolUse` auf dem `git commit` führt `secret-scan` und die Prüfungen von `security-check` auf dem gestagten Diff aus; das Stagen läuft durch `commit-pathspec`. `commit-hashes` weist danach auf einen Hash hin, den kein Repository kennt.
 - Du bekommst eine Chat-Antwort, wenn das Ergebnis feststeht (`R-human-chat`): Ergebnis, Beleg, offene Kennungen.
 - Eine Frage oder ein Todo wartet in `docs/ai/inbox/`; das Board zeigt sie, neu erzeugt beim Sitzungsstart und nach einem Merge oder Pull.
-- `Stop` und `SessionEnd` zeigen dir nichts; sie schreiben höchstens das Log (`logging: on`), und `Stop` stellt den Hinweis `model-switch` in die Warteschlange.
+- `Stop` und `SessionEnd` zeigen dir nichts. `Stop` stellt den Hinweis `model-switch` in die Warteschlange und hält die Hintergrundarbeit fest, die noch läuft; daraus wird in der Statuszeile `RUN`, `WAIT` oder `IDLE` (`status-activity`). `StopFailure` und `Interrupt` (nur Claude Code) beenden `RUN` nach einem API-Fehler oder Esc. `SessionEnd` mit einem anderen Grund als `clear` beendet die Worker-Einträge der Sitzung, sodass sie keinen Start in einer neuen Sitzung mehr blockieren. Ereignisse werden bei `logging: on` protokolliert.
 
 ## Sonderfälle
 
 - **Nur Copilot:** Mit nur `copilot` in `tools` kommen die Hooks als `.github/hooks/act.json`; Änderungen über sein Tool `apply_patch` werden nicht geprüft.
+- **Copilot unter Windows mit `.github/hooks/act.json`:** Läuft diese Datei (ihre `powershell`-Form; `tools` enthält `copilot` und nicht `claude-code`), wird ein schreibender Worker per Claim (Rolle, Sitzung, `agent_id`) an seinen `Write scope:` gebunden. Ein ungebundener bekommt einen Hinweis statt der vorsorglichen Ablehnung; starte Schreiber derselben Rolle nacheinander, damit ihre Scopes durchgesetzt werden. Steht zusätzlich `claude-code` in `tools` (Copilot führt die Hooks dann aus `.claude/settings.json` aus) oder läuft es unter Linux/macOS, wird ein ungebundener Worker vorsorglich abgelehnt, wie unter Claude Code.
 - **Ein Tool ohne Hooks:** Gemini CLI liest die Regeln und Skills als Anweisungen; keine Prüfung läuft, also lehnt nichts ab.
 - **Eine abgeschaltete Prüfung:** Eine Zeile auf `off` in `docs/ai/config.md` § Checks überspringt die Prüfung; `warn` lässt den Aufruf mit einem Hinweis durch.
 

@@ -43,6 +43,7 @@ For `builder` and `reviewer` the template generates a `-high` variant: the same 
 - The other template roles have no variant, and neither does a role already at the top of the scale (`expert-solver`).
 - A role at `default` gets `high` in its variant.
 - A project's own role keeps its variant.
+- `exclude` in `docs/ai/config.md` takes a `-high` variant by name (also of a template role alone); its copy is removed and not made again.
 
 The files and what an update does with variants are on the [technical page](/agentic-coding-template-docs/technical/how-it-works/reasoning/#the--high-variant-files).
 

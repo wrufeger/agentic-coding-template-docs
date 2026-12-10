@@ -35,7 +35,7 @@ The session start prepares the files the assistant works from.
 The `UserPromptSubmit` hook runs before the model sees the message.
 
 - A message starting with `todo:`, `note:` or `idea:` is filed by quick capture without a model turn; `/act` shows the skill list. Both answers are the hook's, the message goes no further.
-- Otherwise the observers note it: the event log (when `logging` is on), a reminder when one is due, the hint to `/clear` once the context is large.
+- Otherwise the observers note it: the event log (when `logging` is on), a reminder or tip when one is due, the hint to `/clear` once the context is large. The synchronous `--act-check` of this hook delivers only the reminder or tip and the hint to `/clear` in the same prompt, not one prompt later; the event log stays with the other observers.
 - Our message is none of these, so it reaches the orchestrator. Its description matches the skill `act-idea` ("can we add X"), which the orchestrator runs.
 
 ## 3. From idea to task
@@ -67,7 +67,7 @@ Every call of a worker passes `PreToolUse` before it runs and `PostToolUse` afte
 | Own files | `template-write-guard`, `git-metadata-guard` | refuse |
 | Worker bounds | `worker-write-scope`, `worker-docs-ai`, `worker-git-write`, `worker-nesting-guard`, `worker-cap` | refuse (`worker-cap` notes at the cap first) |
 | Places and secrets | `outside-root`, `secret-read` | refuse |
-| Dangerous commands | `recursive-delete`, `git-discard`, `commit-pathspec`, `cd-git` | refuse |
+| Dangerous commands | `recursive-delete`, `git-discard`, `commit-pathspec`, `cd-git`, `inline-substitution` | refuse |
 | After the call | `protected-watch` | put back a changed protected file |
 | After the call | `worker-run-watch` | note to the worker and the orchestrator |
 
@@ -85,14 +85,16 @@ A worker ends with a result of at most 40 lines and its evidence, for example th
 
 The orchestrator runs [`act-commit`](/agentic-coding-template-docs/reference/skills/#act-commit): evidence, archive, journal, commit.
 
+- Before committing, `act-commit` compares the index with this commit's paths, stops on anything staged outside them and commits with `-- <paths>`.
 - `PreToolUse` on the `git commit` runs `secret-scan` and the checks of `security-check` on the staged diff; the add runs through `commit-pathspec`. `commit-hashes` then notes a hash no repository knows.
 - You get one chat answer when the result is final (`R-human-chat`): the result, the evidence, open ids.
 - A question or a todo waits in `docs/ai/inbox/`; the board shows it, regenerated at the session start and after a merge or pull.
-- `Stop` and `SessionEnd` show you nothing; they only log (`logging: on`), and `Stop` queues the `model-switch` note.
+- `Stop` and `SessionEnd` show you nothing. `Stop` queues the `model-switch` note and records the background work that still runs, which gives the status line its `RUN`, `WAIT` or `IDLE` (`status-activity`); `StopFailure` and `Interrupt` (Claude Code only) end `RUN` after an API error or Esc. `SessionEnd` with a reason other than `clear` ends the session's worker entries, so they stop blocking a start in a new session. Events are logged with `logging: on`.
 
 ## Special cases
 
 - **Copilot only:** with only `copilot` in `tools`, the hooks come as `.github/hooks/act.json`; edits through its `apply_patch` tool are not checked.
+- **Copilot on Windows with `.github/hooks/act.json`:** when that file runs (its `powershell` form; `tools` holds `copilot` and not `claude-code`), a writing worker binds to its `Write scope:` by claim (role, session, `agent_id`). An unbound one gets a note instead of the precaution refusal; start writers of the same role one at a time to have their scopes enforced. With `claude-code` in `tools` too (Copilot then runs the hooks from `.claude/settings.json`), or on Linux/macOS, an unbound worker is refused as a precaution, as under Claude Code.
 - **A tool without hooks:** Gemini CLI reads the rules and skills as instructions; no check runs, so nothing refuses.
 - **A check switched off:** a row set to `off` in `docs/ai/config.md` § Checks skips that check; `warn` lets the call through with a note.
 

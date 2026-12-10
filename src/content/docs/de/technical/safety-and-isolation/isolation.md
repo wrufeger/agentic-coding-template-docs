@@ -3,7 +3,7 @@ title: Isolation im Detail
 description: Wo die Prüfungen des Templates laufen, was jede davon rund um die Isolation sperrt oder meldet und wo sie enden.
 sidebar:
   order: 3
-sourceHash: 274b1c848791be193ba7a22f9feeace49dfcc44595cd2c2bdd5791b654318fd9
+sourceHash: 3559861520cb96bbcbc55e8a3e1c5280f494bc36f5dfc81ff49d55013878ab16
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Isolation](/agentic-coding-template-docs/de/guides/isolation/): wo die Prüfungen laufen und was `secret-read`, `outside-root`, `git-metadata-guard`, der Write Scope des Workers, `template-write-guard`, `protected-watch`, `worker-git-write` und `worker-run-watch` sperren oder melden.
@@ -11,7 +11,7 @@ Diese Seite ergänzt die Mechanik hinter [Isolation](/agentic-coding-template-do
 ## Wo die Prüfungen laufen
 
 - `secret-read`, `outside-root`, `git-metadata-guard` und der Write Scope des Workers wirken innerhalb der Sitzung, in Claude Code.
-- GitHub Copilot führt dieselben Hooks ebenfalls aus, ohne die Worker-Prüfungen: in einem Projekt mit `claude-code` in `tools` (unter Windows seit v2.7.0) und seit v2.8.0 auch, über `.github/hooks/act.json`, in einem mit `copilot` und ohne `claude-code`.
+- GitHub Copilot führt dieselben Hooks und Worker-Prüfungen ebenfalls aus, schreibt aber keine Worker-Metadaten (`meta.json`): ein Worker-Aufruf lässt sich nicht wie unter Claude Code binden, und ein ungebundener wird vorsorglich abgelehnt; nur unter Windows mit `copilot` allein in `tools` wird ein schreibender Worker per Claim an seinen `Write scope:` gebunden, und ein ungebundener bekommt stattdessen einen Hinweis. Das gilt in einem Projekt mit `claude-code` in `tools` (unter Windows seit v2.7.0) und seit v2.8.0 auch, über `.github/hooks/act.json`, in einem mit `copilot` und ohne `claude-code`.
 - Die anderen Werkzeuge haben keine Hooks; Gemini CLI liest die Regeln und Skills nur als Anweisungen, dort wird also nichts geprüft oder gesperrt. Siehe die [Einführung](/agentic-coding-template-docs/de/start/introduction/).
 
 ## Was die Prüfungen sperren
@@ -20,12 +20,14 @@ Diese Seite ergänzt die Mechanik hinter [Isolation](/agentic-coding-template-do
 - `outside-root` sperrt ein Lesen oder Schreiben außerhalb des Projekts und seiner erlaubten Orte.
 - `git-metadata-guard` sperrt ein Schreiben in Git-Hooks und Repository-Konfiguration.
 - Der Write Scope sperrt ein Schreiben eines Workers außerhalb seines Auftrags (`.act-local/tmp/` steht jedem Worker offen).
+- Eine Verweigerung durch eine Datenbank, einen Dienst oder ein Konto (ein Login oder eine Berechtigung, die die Arbeit braucht) ist keine Prüfung: Nach [`R-safe-access-refused`](/agentic-coding-template-docs/de/reference/rules/#r-safe-access-refused) meldet der Assistent sie sofort mit Code und Meldung und versucht es nicht erneut mit anderen Werten, Hosts oder Kodierungen.
 - Eine Ablehnung endet mit „nothing of the call ran“ (nichts vom Aufruf ist gelaufen). Für einen Worker nennt sie auch den Ausweg: den Git-Schritt, oder die Datei und die Änderung, in seinem Ergebnis nennen; der Orchestrator führt ihn aus.
 
 ## Write Scope der Worker
 
 - Ein Eintrag in `Write scope:` oder `Tests:`, der einen vorhandenen Ordner nennt, braucht `*` oder ein abschließendes `/` (`docs/` schreiben). Ein Worker-Start wird abgelehnt, wenn sein Scope-Eintrag nicht geschrieben werden kann.
 - `python .act/scripts/worker_scopes.py` listet die Einträge noch nicht beendeter Worker. `--free <id>` gibt einen nur frei, wenn das Transkript der Sitzung belegt, dass sein Worker beendet ist.
+- Endet eine Sitzung (`SessionEnd`, nicht nach `/clear`), enden ihre Einträge mit ihr, sodass ihre Worker einen Start in der nächsten Sitzung nicht mehr blockieren ([`worker-scope-overlap`](/agentic-coding-template-docs/de/technical/safety-and-isolation/checks/#worker-scope-overlap)).
 
 ## Orte und Geheimnisse
 

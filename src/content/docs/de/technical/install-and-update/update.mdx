@@ -3,7 +3,7 @@ title: Update
 description: Die Scripts, Schritte und Sonderfälle hinter act-update.
 sidebar:
   order: 3
-sourceHash: 492c6f4b3758816b02857d61261d067d9ec167e8a1daf8e42ac5ad19a1b7b4ec
+sourceHash: 5daaabb25167454563da8b5386ac27df524214b304b7bf08a5bd768241adc95f
 ---
 
 import { Steps } from '@astrojs/starlight/components';
@@ -43,6 +43,9 @@ Weitere Optionen:
 ## Bevor du anfängst
 
 - **Sauberer Stand.** Committe oder beende offene Arbeit zuerst. Das Update braucht Git 2.25 oder neuer.
+- **Kein laufender Worker.** Ein echter Lauf (auch `--catch-up`) hält vor seinem ersten Schreiben an, solange ein Worker als laufend registriert ist, weil `protected-watch` die Einstellungen und Bridges zurücksetzen würde, die das Update schreibt.
+  - `--plan` und `--versions` schreiben nichts ins Projekt und laufen trotzdem.
+  - Warte, bis der Worker fertig ist, oder stoppe ihn, und starte neu. Das erste Update auf eine Version mit dieser Prüfung läuft unter dem alten Script und ist nicht geschützt.
 - **Quelle.** Die Adresse des Templates steht in `.act-lock.json` (`template.source`).
   - Die dort eingetragene Quelle hat Vorrang. Ein Git-Remote namens `template` wird nur genommen, wenn die Lock-Datei
     keine Quelle nennt, und das Script sagt, welche es genommen hat.
@@ -215,7 +218,7 @@ Commits, die Inbox oder Archiv berührten, höchstens 3 Kandidatendateien, etwa 
    - Für weitere Einstellungen des Gerüsts `.act/skeleton/config.md`, die `docs/ai/config.md` fehlen, gibt es keine
      Migration. Der Plan nennt sie in einer eigenen Zeile unter `[8/10]` (`config.md lacks scaffold settings: …`),
      gefunden über Schlüssel und Marke (`<!-- act:... -->`), nicht über Wörter der Überschrift. `act-update` lässt sie
-     dann vom Assistenten in `language-docs` eintragen, mit ihren Standardwerten, als eigenen Commit.
+     dann vom Assistenten in `language-docs` eintragen, mit dem Wert, der gilt, solange der Schlüssel fehlt, als eigenen Commit. Eine Zeile, in der das Gerüst davon abweicht (`outside-root`), wird mit diesem Wert eingetragen und einmal erfragt, nie stillschweigend geändert.
    - Die Abschnitte Packages und Archive des Gerüsts tragen die Marken `<!-- act:section-packages -->` und
      `<!-- act:section-archive -->`; eine übersetzte Überschrift wird über ihre Marke gefunden.
    - Ein Gerüst-Dokument, dessen Projektkopie die Marke `act:default` noch trägt und der installierten Template-Datei
@@ -233,10 +236,11 @@ Commits, die Inbox oder Archiv berührten, höchstens 3 Kandidatendateien, etwa 
      - ein lokaler Skill, der einen Template-Skill gleichen Namens überschreibt, bis du ihn mit
        `python .act/scripts/doctor.py --accept skill:<name>` behältst oder löschst (`own-rules-review`).
      - Einstellungen des Gerüsts `config.md`, die `docs/ai/config.md` fehlen (`config-scaffold`): ein Todo je Stand des
-       Gerüsts listet sie mit ihren Standardwerten.
+       Gerüsts listet sie mit dem Wert, der gilt, solange der Schlüssel fehlt, und markiert, wo das Gerüst abweicht.
      - ein geändertes Gerüst-Dokument, dessen Projektkopie übersetzt ist (ohne Marke `act:default`) oder die Marke
        trägt, aber bearbeitet wurde: `act-update` legt ein Todo mit dem Gerüst-Diff an; die Kopie selbst wird nie
        überschrieben.
+     - Solche Todos sind die eigene Arbeit des Assistenten (`by: assistant`); das Board und der Sitzungsstart listen sie getrennt von dem, was auf dich wartet.
    - Ein Tier-Vorschlag wird als eigene Inbox-Frage angelegt, erst wenn eine Rolle auf einem Tier 30 erfasste Ergebnisse
      hat und mindestens 60 % der letzten 30 nachgearbeitet oder eskaliert wurden.
      - Er empfiehlt, zuerst die Fälle anzusehen; seine Zahlen stehen in einem eigenen Bericht
@@ -271,6 +275,7 @@ Commits, die Inbox oder Archiv berührten, höchstens 3 Kandidatendateien, etwa 
     Package überspringt den Schritt.
   - `update.py` selbst nennt nur ein Package, dessen `requires-template` das neue Template nicht mehr erfüllt oder
     dessen neuere Zip schon da ist.
+- Hat sich der Skill `act-update` selbst geändert, endet `update.py` mit einem Hinweis: den installierten Skill neu lesen und die Schritte nach dem Lauf daraus ausführen, nicht aus der vorher geladenen Fassung.
 - Danach ergänzt der Assistent eine Journalzeile mit der Änderung des Basis-Commits und der Zahl der Befunde.
 
 Hat das Template keinen neueren Stand, melden `--plan` und der echte Lauf „nothing to update“. Eine Brückendatei, deren
@@ -335,6 +340,7 @@ Siehe [Schichten und Overrides](/agentic-coding-template-docs/de/concepts/layers
 - **Eine Frage bekommt keine Eingabe:** Fragt `update.py` und kommt keine Eingabe an, obwohl stdin wie ein Terminal
   aussieht (unter Windows zählt `< /dev/null` dazu), nimmt es den sicheren Standardwert statt mit einem Traceback
   abzubrechen: keine Zustimmung zum Update und `abort` bei lokalen Änderungen in `.act/`.
+- **Ein Worker läuft:** `update.py` und die schreibenden Befehle von `packages.py` (`add`, `remove`, `install`, `update`) verweigern und nennen den laufenden Worker. Es gibt keinen Schalter, der das überspringt; ein Worker, der ohne Stopp abstürzte, gibt seinen Eintrag nach drei Stunden frei, oder `python .act/scripts/worker_scopes.py --free <id>` gibt ihn frei.
 - **`.act-local` ist ein Link aus dem Projekt hinaus:** Ein Worker-Start mit einer Zeile `Write scope:` oder `Tests:`
   wird abgelehnt; mach daraus einen gewöhnlichen Ordner oder setze `worker-write-scope` und `worker-scope-overlap` auf
   `warn`.

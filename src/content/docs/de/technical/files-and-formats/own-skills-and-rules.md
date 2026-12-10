@@ -3,7 +3,7 @@ title: Eigene Regeln, Skills und Rollen
 description: Regeldatei, Overrides, Skill-Kopien, Rollen-Brücken sowie Export und Import von Einstellungen hinter den eigenen Ergänzungen eines Projekts.
 sidebar:
   order: 2
-sourceHash: f46ca653aa7820dab29d0be3218668440fc40eca568bcfa431390c8ffa6a9328
+sourceHash: 2f13495f475d6506c62b881910d69692d6e8db92d822ed72361515f0e3086842
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Eigene Regeln, Skills und Rollen](/agentic-coding-template-docs/de/guides/own-skills-and-rules/): wie die Regeldatei gelesen und aktuell gehalten wird, wo ein Override gesucht wird, wie Skill-Kopien und Rollen-Brücken entstehen und welche Optionen Export und Import von Einstellungen haben.
@@ -22,6 +22,7 @@ Importe in `docs/ai/local/rules.md` werden relativ zu `docs/ai/local/` aufgelös
   - Was sich nicht sicher eintragen lässt, nennt `python .act/scripts/rules.py --add-missing`.
 - **Das Template beschneiden:** Die Schlüssel `profile` (`minimal`, `standard` oder `full`, der Default) und `exclude` im Abschnitt Scope von `docs/ai/config.md` lassen Skills, Rollen, Regeldateien (nicht `shared/10-safety.md`) und Topics des Templates weg.
   - Der Sitzungsstart entfernt die Kopien, stellt die Importzeile einer ausgeschlossenen Regeldatei in `docs/ai/local/rules.md` auf einen bloßen Pfad um und nennt den Schnitt in einer Zeile.
+  - `exclude` nimmt auch eine Rolle, die ein Package mitbringt, und die `-high`-Variante einer Rolle (auch einer reinen Template-Rolle): die Kopie wird entfernt und nicht wieder angelegt; eine bearbeitete Kopie bleibt und wird genannt.
   - Er gilt ab der nächsten Sitzung, und die Prüfungen bleiben an. Siehe [Scope](/agentic-coding-template-docs/de/reference/configuration/#scope).
 - **Den Wortlaut einer Regel ersetzen:** Unter `## Overrides` nennt ein Punkt der Form ``- replaces `R-...`: <deine Fassung>`` die Regel und deine Fassung (Zeilen, die mit `<!--` beginnen, werden übersprungen). Eine `replaces`-Zeile gewinnt gegenüber dem Text des Templates, ob die Regel angekreuzt ist oder nicht.
 - **Eigene Regeln:** Unter `## Own rules` ein Eintrag je Regel, die im Template keine Entsprechung hat.

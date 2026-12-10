@@ -3,7 +3,7 @@ title: Feedback
 description: Die Mechanik des Feedbacks - Modi, der Modus local, Takt und Scope, die Aufrufe von feedback.py, die lokale Kopie und das lokale Incident-Log.
 sidebar:
   order: 6
-sourceHash: d2fefb3e266fdaf680a45afa28a189a3e226e4fa7bfe56bf283cb47159d3a764
+sourceHash: c84c04f6b25946e940d0dc21b14f9571c3bdff6a6dad126d7d0102f7f18b4f4f
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Feedback](/agentic-coding-template-docs/de/guides/feedback/): was jeder Modus tut, was Takt und Scope sammeln, welche Aufrufe senden und was auf deinem Rechner bleibt.
@@ -42,7 +42,7 @@ Bei `immediate` sendet `feedback.py --add` jeden Eintrag gleich beim Hinzufügen
 | :--- | :--- |
 | `a` | Kennzahlen |
 | `b` | Regel- und Strukturänderungen |
-| `c` | Werkzeugnutzung: wie viele Agenten, Skills und Scripts es gibt und wie oft jeder Skill und jedes Script des Templates seit dem letzten Senden benutzt wurde (auch ein Skill, der durch Eintippen seines Slash-Befehls gestartet wurde, zählt). Deine eigenen Skills und Scripts erscheinen nur als eine `own`-Zahl je Art, nie mit Namen. Ein Senden zählt außerdem die festgehaltenen Gründe für nachgearbeitete oder eskalierte Worker-Ergebnisse je Rolle und Tier des Templates seit dem letzten Senden; eine eigene Rolle oder ein eigenes Tier geht nur als `own` / `other` mit, nie mit Namen. Namen von MCP-Servern werden nicht gesendet. |
+| `c` | Werkzeugnutzung: wie viele Agenten, Skills und Scripts es gibt und wie oft jeder Skill und jedes Script des Templates seit dem letzten Senden benutzt wurde (auch ein Skill, der durch Eintippen seines Slash-Befehls gestartet wurde, zählt). Deine eigenen Skills und Scripts erscheinen nur als eine `own`-Zahl je Art, nie mit Namen. Ein Senden zählt außerdem die festgehaltenen Gründe für nachgearbeitete oder eskalierte Worker-Ergebnisse je Rolle und Tier des Templates seit dem letzten Senden; eine eigene Rolle oder ein eigenes Tier geht nur als `own` / `other` mit, nie mit Namen. Ein Senden zählt außerdem, wie oft die Sicherheitsprüfungen einen Aufruf abgelehnt haben, je Prüfung und Rolle sowie je Prüfung und Klasse, als Zuwachs seit dem letzten Senden (höchstens 60 Schlüssel je Gruppe, `refusals` und `refusal_classes`; eine eigene Rolle geht nur als `own` mit). Namen von MCP-Servern werden nicht gesendet. |
 
 Die Kennzahlen von Scope `a` zählen nur die Dateien des Projekts (`git ls-files`); ein Vendor-, IDE- oder Medienordner, den git ignoriert, geht also nicht ein; außerhalb eines git-Checkouts wird ein Ordner oder Link, der sich nicht lesen lässt, übersprungen. Ein von Hand geschriebener Befund landet immer im Ausgang, egal welcher Scope gilt.
 
@@ -54,7 +54,7 @@ Die Kennzahlen von Scope `a` zählen nur die Dateien des Projekts (`git ls-files
 ## Die lokale Kopie
 
 - Jedes Senden schreibt eine vollständige Kopie seiner Nutzlast nach `.act-local/feedback/sent/` (per gitignore ausgeschlossen, verlässt nie deinen Checkout). Wartende Einträge und Buchführung liegen daneben in `.act-local/feedback/`.
-- Messwerte der Worker (`usage.py --estimates`) bleiben in `.act-local/usage.json` und sind nie Teil einer Nutzlast; nur die Zählungen der Gründe aus Scope `c` gehen mit, als Zahlen ohne eigene Namen.
+- Messwerte der Worker (`usage.py --estimates`) bleiben in `.act-local/usage.json` und sind nie Teil einer Nutzlast; nur die Zählungen der Gründe und der Ablehnungen von Prüfungen aus Scope `c` gehen mit, als Zahlen ohne eigene Namen.
 - Das Journal des Projekts bekommt einen Eintrag pro Tag, `<date>-feedback-sent.md`, mit einer Zeile pro Senden: Uhrzeit, Art des Sendens (Sammelversand oder Direktnachricht) und bei einem Sammelversand die Anzahl der Einträge sowie Art und Titel jedes Eintrags. Der Text eines Eintrags und einer Direktnachricht wird nie festgehalten.
 
 ## Das lokale Incident-Log
@@ -63,9 +63,9 @@ Getrennt vom Feedback und nie gesendet: echte Fehler (eine zurückgesetzte gesch
 
 Festgehalten werden nur Kennungen, nie ein Befehl oder ein Pfad. `ACT_INCIDENT_LOG=off` in der Umgebung pausiert das Log für einen Lauf. `ACT_INCIDENT_ORIGIN=<Marke>` fügt den Logzeilen ein Feld `origin` hinzu, damit ein Test-Runner die Zeilen seiner eigenen Proben von denen deiner Sitzung unterscheiden kann.
 
-Ablehnungen der Sicherheitsprüfungen werden nur gezählt, je Prüfung und Rolle (in `.act-local/usage.json`). Hat eine Prüfung Worker innerhalb von 7 Tagen mindestens 3-mal abgelehnt, legt `doctor.py --inbox` eine Frage an: Sie schlägt einen Satz für die Rollendatei oder den Auftragskopf vor, der Workern vorab sagt, was diese Prüfung nicht erlaubt.
+Ablehnungen der Sicherheitsprüfungen werden still gezählt, je Prüfung und Rolle (in `.act-local/usage.json`), und gehen mit dem Feedback von Scope `c` hinaus. `doctor.py --inbox` legt dazu keine Frage an; eine noch offene, unbeantwortete Frage der früheren Art schließt es mit einer Notiz. Wo die Zahlen nicht gesendet werden, nennt der Doctor-Bericht sie in einer Zeile.
 
-Trägt die Rollen-Brücke, deine eigenen Regeln oder eine geladene Regeldatei einen solchen Satz schon, sagt die Frage das, bietet als erste Option eine Meldung an das Template an (den Satz trotzdem zu übernehmen bleibt möglich), nennt diese Datei und zählt nur Ablehnungen ab dem Tag nach dem letzten Commit der Datei.
+`doctor.py --inbox` fragt weiterhin in zwei Fällen, still gezählt und nur mit Zahlen: Eine Rolle bekommt den gleichen Nacharbeitsgrund 3-mal in 7 Tagen, oder der Auto-Modus blockiert Aufrufe 3-mal in 7 Tagen.
 
 ## Sonderfälle
 

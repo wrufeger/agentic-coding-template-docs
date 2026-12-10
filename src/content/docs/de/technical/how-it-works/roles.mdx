@@ -3,7 +3,7 @@ title: Rollen und Worker
 description: Caps, Write Scope, Prüfungen, Regeln, Git-Zugriff und Messwerte hinter den Rollen und Workern.
 sidebar:
   order: 3
-sourceHash: a7866c5c13c779604c9c7bd9f4888d02405ffc2294e9745c5f5db46ef8108481
+sourceHash: 7d96b9a8a1a3c652dd919f26ceacf6c9003e77d111e6606b0f47d6ffa4f988bf
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Rollen und Worker](/agentic-coding-template-docs/de/concepts/roles/): wie ein Auftrag abgegrenzt wird, was die Prüfungen ablehnen und was gemessen wird.
@@ -80,6 +80,7 @@ Ohne `Cap:` gilt der Standardwert des Tiers:
 - Eckige Klammern in einem Muster werden wörtlich gelesen, `server/api/[id]/**` meint also den Ordner namens `[id]`.
 - Ein Shell-Befehl, dessen Platzhalter über den Write Scope hinausreicht, wird abgelehnt.
 - Mit einer `Write scope:`-Zeile wird ein Ziel im temporären Verzeichnis des Systems oder im Scratchpad des Workers wie jedes andere Ziel außerhalb des Write Scopes abgelehnt.
+- `Write scope: none` gefolgt von einer Bemerkung in Klammern oder von `·`, `|`, `;` oder `,` und weiterem Text bedeutet weiterhin `none`.
 - Ein Worker, dessen Auftrag keine `Write scope:`-Zeile hat, wird von `worker-write-scope` nicht eingeschränkt.
 
 ## Prüfungen
@@ -131,7 +132,9 @@ Die Sätze, die jede Rolle teilt, stehen in `R-role-worker`, `R-code-encoding`, 
 
 - Nie committen und nie nach `docs/ai/` schreiben.
 - Dich nie direkt fragen: offene Fragen gehen mit dem Ergebnis an den Orchestrator zurück.
-- Einen Schreibzugriff, den eine Prüfung abgelehnt hat, nie auf anderem Weg machen (Interpreter, Script, anderes Werkzeug); die Ablehnung mit dem Ergebnis melden.
+- Einen Schreibzugriff, den eine Prüfung abgelehnt hat, nie auf anderem Weg machen (Interpreter, Script, anderes Werkzeug); die Ablehnung mit dem Ergebnis melden. Ein abgelehnter Aufruf wird nur in der Form wiederholt, die seine Meldung nennt.
+- Ein Script oder Worker, das Dateien schreibt, prüft seine Zieldateien vor dem Schreiben gegen den `Write scope:` und `git status --short` vor seinem Ergebnis gegen den eigenen Scope.
+- Verweigert eine Datenbank, ein Dienst, ein Konto oder ein Token einen Login oder eine Berechtigung, die die Arbeit braucht, hält der Worker an und meldet es sofort mit Fehlercode und Meldung. Nie mit anderen Werten, Hosts, Benutzern oder Kodierungen neu versuchen und nie eine Eigenschaft des geheimen Werts in ein Ergebnis schreiben (`R-safe-access-refused`).
 - Nie einen weiteren Worker starten. Sollte eine Aufgabe geteilt werden, sagt er das, und der Orchestrator entscheidet.
 - Ein Ergebnis samt Beleg in höchstens 40 Zeilen liefern, keine Rohdaten.
 - Jede Annahme als Annahme kennzeichnen; der Orchestrator bestätigt sie, fragt dich oder hält sie fest, nie nur im Bericht.
@@ -163,6 +166,7 @@ Siehe die [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/co
 
 - Eine fehlschlagende Prüfung im Code beheben, nie durch Löschen, Überspringen oder Lockern der Prüfung; der `reviewer` sperrt das, wenn kein Grund genannt ist.
 - Ein Test, der rot gelaufen ist, wird nur mit deiner Zustimmung für den Fall geändert (oder wo der Auftrag die Änderung vor dem ersten roten Lauf nannte); sonst die Änderung mit dem Ergebnis zurückgeben.
+- Ein Test, der nach einer von dir entschiedenen Verhaltensänderung rot lief, wird ohne Rückfrage angepasst, so streng wie vorher; Grund und Änderung gehen ins Journal, und der `reviewer` prüft beides. Aufweichen bleibt verboten.
 - Eine erste Zeitüberschreitung oder ein erster Abbruch wird einmal allein wiederholt; eine zweite zählt als Fehlschlag.
 - Solange eine Prüfung rot ist, committet und pusht der Orchestrator nichts.
 
@@ -178,7 +182,8 @@ Nach dem Annehmen, Nacharbeiten oder Eskalieren eines Ergebnisses hält der Orch
 - Nur Ergebnisse ohne Grund oder mit `worker` zählen für das folgende Fenster, denn `assignment`, `edge-case` und `decision` gehen auf den Orchestrator zurück.
 - `doctor.py --inbox` betrachtet die letzten 30 Ergebnisse einer Rolle bei einem Tier. Sobald 30 vorliegen und mindestens 60 % nachgearbeitet oder eskaliert wurden, legt es einen Vorschlag für ein höheres Tier als kurze Inbox-Frage an (die Empfehlung steht vorn: erst die Fälle ansehen), die Zahlen in einem eigenen Inbox-Report.
 - Ein angelegter Vorschlag kommt auch am selben Tag nicht wieder, bis 30 weitere Ergebnisse vorliegen, und du entscheidest (Einzelheiten: [Tiers und Reasoning](/agentic-coding-template-docs/de/concepts/reasoning/#caps)).
-- Davon getrennt fragt `doctor.py --inbox`, wenn eine Rolle denselben Nacharbeitsgrund 3-mal innerhalb von 7 Tagen bekommt: eine Prüfung daraus machen, eine Regel daraus machen oder nichts tun. Nur die Gründe `edge-case`, `assignment` und `decision` zählen hier, nicht `worker` (der speist das Tier-Fenster oben). Es zählt still und fragt höchstens einmal in 7 Tagen.
+- Davon getrennt fragt `doctor.py --inbox`, wenn eine Rolle denselben Nacharbeitsgrund 3-mal innerhalb von 7 Tagen bekommt: eine Prüfung daraus machen, eine Regel daraus machen oder nichts tun. Nur die Gründe `edge-case`, `assignment` und `decision` zählen hier, nicht `worker` (der speist das Tier-Fenster oben). Es zählt still und fragt höchstens einmal in 7 Tagen. Sind alle Gründe `edge-case`, empfiehlt es statt einer Prüfung einen Katalog der Grenzfälle im Auftrag.
+- `doctor.py --inbox` fragt auch, wenn der Auto-Modus Aufrufe 3-mal innerhalb von 7 Tagen blockiert (Optionen: erlauben, Vorgehen ändern, nichts). Es fragt nicht mehr nach Prüfungen, die Worker ablehnen; deren Zahlen gehen mit dem Feedback von Scope `c` hinaus.
 
 ## Nutzungsmessung
 
@@ -209,5 +214,8 @@ Modell, Tier, Reasoning und Werkzeuge jeder Rolle: [Rollen-Referenz](/agentic-co
 - **Ältere Claude-Code-Version:** Vor 2.1.271 wird das Feld `omitClaudeMd` ignoriert, die Worker bekommen die Regeln dann doppelt, was nur Tokens kostet.
 - **Copilot unter Windows:** GitHub Copilot führt die Hooks von Claude Code in PowerShell aus und zeigt den Grund einer Ablehnung.
 - **Copilot-Änderungen:** Änderungen über das Werkzeug `apply_patch` von Copilot werden nicht geprüft.
-- **Worker einer beendeten Sitzung:** Ein solcher Worker gilt als beendet, sobald sein Transkript 15 Minuten ruhig war. `python .act/scripts/worker_scopes.py` listet die nicht beendeten Einträge, und `--free <id>` markiert einen als beendet, nur wenn das Transkript der Sitzung belegt, dass sein Worker beendet ist.
+- **Copilot unter Windows, Write Scope:** Nur wenn `.github/hooks/act.json` läuft (ihre `powershell`-Form; `tools` enthält `copilot` und nicht `claude-code`), wird ein schreibender Worker per Claim (Rolle, Sitzung, `agent_id`) an seinen `Write scope:` gebunden; steht zusätzlich `claude-code` in `tools` (Copilot führt die Hooks dann aus `.claude/settings.json` aus) oder läuft es unter Linux/macOS, wird ein ungebundener Worker vorsorglich abgelehnt, wie unter Claude Code. Wo die Bindung greift, bekommt ein ungebundener bekommt einen Hinweis statt der vorsorglichen Ablehnung, und `SubagentStop` beendet seinen Eintrag. Starte Schreiber derselben Rolle nacheinander, damit ihre Scopes durchgesetzt werden. `worker_scopes.py --free <id>` gibt einen dort ohne Claude-Code-Sitzungs-ID angelegten Eintrag frei.
+- **Update bei laufendem Worker:** `update.py` und `packages.py add|remove|install|update` brechen vor dem Schreiben ab, solange ein Worker läuft, statt `.act/` neu und Settings und Bridges alt zu lassen. Das erste Update auf diese Version läuft ungeprüft.
+- **Rollenkopien von Packages:** Die Rollenkopie eines Packages, deren Frontmatter du geändert hast (außer `model` und `effort`), gilt als bearbeitet: Ein Package-Update behält sie und nennt sie im Plan. `exclude` kann eine Package-Rolle oder eine `-high`-Variante nennen.
+- **Worker einer beendeten Sitzung:** Ein solcher Worker gilt als beendet, sobald sein Transkript 15 Minuten ruhig war, oder sofort, wenn `SessionEnd` die Sitzung mit einem anderen Grund als `clear` beendet. `python .act/scripts/worker_scopes.py` listet die nicht beendeten Einträge, und `--free <id>` markiert einen als beendet, nur wenn das Transkript der Sitzung belegt, dass sein Worker beendet ist.
 - **Gemeinsamer Baum:** Ein Projekt, das `worker-scope-overlap` auf `warn` setzt, darf parallele Builder einen Baum teilen lassen, jeder mit einem eigenen Testplatz aus `docs/project/testing.md` (`R-cost-delegate`). Der Template-Standard bleibt `block`.

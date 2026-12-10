@@ -3,7 +3,7 @@ title: Tiers und Reasoning
 description: Wie Rollen eine Modellkapazität (Tier) und eine Reasoning-Stufe bekommen, die -high-Varianten, Overrides und Caps.
 sidebar:
   order: 5
-sourceHash: ff723a081a1dcf2bd65a6d166cd0208e68330e98c83886a8b1e03d072043236a
+sourceHash: 65ff5cfad34dec56250fd03770b6f059e6a50a3c851a13d27f1fc6d0ae606470
 ---
 
 Jede Worker-Rolle hat einen **Tier** (wie viel Modellkapazität) und eine **Reasoning**-Stufe (wie viel sie vor der Antwort nachdenkt). Beides steht in einer werkzeugneutralen Skala in der Definition der Rolle. Ein echter Modellname erscheint nur in `.act/tiers.json` und wird angewendet, wenn die Datei der Rolle für dein Werkzeug erzeugt wird.
@@ -44,6 +44,7 @@ Für `builder` und `reviewer` erzeugt das Template eine `-high`-Variante: diesel
 - Die anderen Rollen der Vorlage haben keine Variante, ebenso wenig eine Rolle, die schon an der Spitze der Skala steht (`expert-solver`).
 - Eine Rolle auf `default` bekommt in ihrer Variante `high`.
 - Eine eigene Rolle des Projekts behält ihre Variante.
+- `exclude` in `docs/ai/config.md` nimmt eine `-high`-Variante beim Namen (auch einer Template-Rolle allein); ihre Kopie wird entfernt und nicht neu angelegt.
 
 Die Dateien und was ein Update mit Varianten macht, stehen auf der [Technik-Seite](/agentic-coding-template-docs/de/technical/how-it-works/reasoning/#die--high-variantendateien).
 

@@ -74,7 +74,7 @@ Jeder andere `##`-Abschnitt, eine Zeile in `disables`, `settings` oder `checks`,
 wiederholter Eintrag oder Abschnitt werden abgelehnt.
 
 ## Units and names
-<!-- source: beabe7f88a903df7 -->
+<!-- source: e1feafa214c0eee0 -->
 Einheiten und Namen
 
 Eine Einheit, deren Name dem einer Template-Einheit derselben Art gleicht:
@@ -119,7 +119,13 @@ nutzen) und der Text der Rolle. Eine neue Rolle wird als Rollendatei kopiert; ei
 einer Template-Rolle ersetzt sie; eine Rolle in `post-template/` erweitert sie: Ihr Text wird nach dem Hauptteil der
 Template-Rolle zwischen zwei Marken `<!-- act:package <id> -->` und `<!-- /act:package <id> -->` eingefügt. Die
 `-high`-Variante der Rolle folgt ihrer Basisrolle. Eine Kopie, die ein Mensch bearbeitet hat, wird nie überschrieben oder
-gelöscht, und der Plan nennt sie.
+gelöscht, und der Plan nennt sie. Bei einer Rollenkopie gilt als Bearbeitung jede Änderung am Text oder an einer
+Frontmatter-Zeile außer `model` und `effort` (die setzt das Template selbst aus seiner Tier-Tabelle), gemessen an dem,
+was das Package zuletzt geliefert hat, nicht an der neuen Version. So passt man eine Package-Rolle an ein Projekt an
+(mehr `tools:`-Einträge, eine geänderte `description`): die Kopie unter `.claude/agents/` bearbeiten. Ein Package-Update
+lässt sie dann unverändert und nennt sie im Plan; die neue Version der Package-Rolle wird nicht eingemischt. Ein Projekt,
+das eine Package-Rolle (oder nur ihre `-high`-Variante) nicht will, trägt ihren Namen in `exclude` ein
+(`docs/ai/config.md` § Scope): Die Kopie entfällt, eine bearbeitete bleibt und wird im Plan genannt.
 
 Grenze: Rollen erreichen nur Claude Code (`.claude/agents/`). Rollendateien für Copilot (`.github/agents/`) werden aus
 einem Package noch nicht erzeugt.

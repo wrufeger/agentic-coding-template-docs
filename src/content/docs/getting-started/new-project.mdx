@@ -77,6 +77,8 @@ To keep everything in the project and send nothing, say:
 
 `/act-config` alone lists every setting.
 
+Under Claude Code, setup also fits [`context-hint`](/agentic-coding-template-docs/reference/configuration/#session-length) (the context size at which the assistant suggests `/clear`) to the context window of your model, when that window is already known; otherwise 250000 stays and the session start names a fitting value later.
+
 ## Start the next project from a project
 
 Once a project runs the template, `/act-adopt` there starts the next project or takes over another one. It can carry

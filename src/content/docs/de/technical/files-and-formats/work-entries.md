@@ -3,7 +3,7 @@ title: Inbox, Aufgaben und Journal
 description: Ordner, Kopffelder, Statusablauf, Archiv, Compacting und Id-Vergabe hinter den Einträgen unter docs/ai/.
 sidebar:
   order: 1
-sourceHash: 602c4e910888ce510d19de7d8acdfd7e96dacd7cd8f5bdbdcddd2c7ce4bc8f50
+sourceHash: e33a6e14e388090fe5ca51e9f3298b3f3eb754e7dd62ca89235f6cca4d30e535
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/concepts/work-entries/): die Dateien und ihre Kopffelder, den Statusablauf, wie Archiv und Compacting arbeiten und wann ein Eintrag seine Id bekommt.
@@ -38,6 +38,7 @@ Jede Datei beginnt mit YAML-Frontmatter zwischen zwei `---`-Zeilen, damit Markdo
 | `status` | `open`, `answered` oder `done` |
 | `created` | der Zeitpunkt der Anlage |
 | `started`, `finished` | bei einer Aufgabe: die erste Arbeitsstand-Zeile oder `entries.py start T7` schreibt `started:`; das Archivieren schreibt `finished: <Zeitstempel>` darunter (sonst unter `created:`) |
+| `by` | `by: assistant` an einem Todo, das ein Werkzeug für den Assistenten selbst anlegt (etwa `config-scaffold` oder `translate-scaffold`): Board und Sitzungsstart listen es als eigene Arbeit des Assistenten, nicht unter „Waiting for you“; die Migration `018-assistant-todos` markiert offene |
 | `triage` | `triage: open` markiert ein Quick Capture, das der Assistent noch sortieren muss |
 | `decision` | `decision: open` an einem Backlog-Eintrag, mit `inbox-decisions: at-start` |
 
@@ -87,7 +88,7 @@ Eine Ergänzung zu einem offenen Eintrag wird in den Abschnitt eingearbeitet, de
 
 Die Reihenfolge ist die Information: `## History` mit einer Zeile pro Ereignis und, zuletzt nach `---`, `## Open` (Überschriften in `language-docs`).
 
-`## Open` enthält die Optionen einer Frage und das Antwort-Label als letzte Zeile, die fehlenden Teile einer Aufgabe oder eines Backlog-Eintrags oder den Schritt eines Todos für dich.
+`## Open` enthält die Optionen einer Frage und das Antwort-Label als letzte Zeile, die fehlenden Teile einer Aufgabe oder eines Backlog-Eintrags oder den Schritt eines Todos für dich. Ein Todo enthält nur noch offene Schritte: ein teilweise erledigtes wird auf den Rest gekürzt, und die schon versuchten Wege stehen in einer Zeile „Checked:“.
 
 Ein Punkt, der von einem Eintrag an einen anderen übergeben wird, steht zuerst im empfangenden Eintrag, mit seiner Herkunft, und erst dann vermerkt der Abgebende die Übergabe.
 
@@ -152,11 +153,12 @@ Wohin das Board geht, bestimmt der Schlüssel `board`:
 
 Wird eine Liste gekürzt, sagen es das Board und der Auszug beim Sitzungsstart: `- … +N more (docs/ai/inbox/)` unter einer gekürzten Gruppe oder der Liste der beantworteten, und das `+N more` des Auszugs zählt jeden offenen Eintrag, der nicht gezeigt wird. Eine zweite erzeugte Datei, `.act-local/inbox-<identity>.md`, sammelt den vollen Text jedes offenen Eintrags an dich.
 
-Die Statuszeile zeigt eine Zeile mit nur dem, was neu ist, zum Beispiel `act · new: 1 question, 2 todos, /act-update · ctx 220k/180k`:
+Die Statuszeile zeigt eine Zeile mit nur dem, was neu ist, zum Beispiel `act · RUN · new: 1 question, 2 todos, /act-update · ctx 220k/250k`:
 
+- der führende Status, aus den Hooks der Sitzung (Hintergrundaufgaben bei `Stop` und das Worker-Register): `RUN`, solange der Assistent arbeitet, `WAIT n (agent 1, shell 1)`, solange er auf Hintergrundarbeit oder einen laufenden Worker wartet, `IDLE`, wenn nichts bekannt ist, was diese Sitzung gestartet hat und noch läuft; ist der Zustand unbekannt, steht kein Status da (`status-activity`, Standard `on`);
 - jede offene Frage an dich, bis sie beantwortet ist, ein offenes Todo in seinen ersten 24 Stunden und `/act-update`, solange ein Template-Update wartet;
-- die Kontextgröße mit dem Limit `context-hint` (`ctx 127k` ohne Limit);
-- eine `critical`-Warnmeldung für die installierte Version zuerst, direkt nach `act`, als `⚠ A<n>`;
+- die Kontextgröße mit dem Limit `context-hint` (`ctx 127k` ohne Limit; ein größeres Modellfenster folgt in Klammern, `ctx 125k/250k(1M)`);
+- eine `critical`-Warnmeldung für die installierte Version direkt nach `act` und dem Status, als `⚠ A<n>`;
 - Aufgaben, Reports, Notizen und ältere Todos bleiben auf dem Board.
 
 Eine gestartete Aufgabe zählt als wartend, und das Board markiert sie mit „(waiting)“, wenn ihre letzte Statuszeile mit `entries.py state <id> --wait` geschrieben wurde, älter als `task-wait-hours` ist oder ein offenes Todo oder eine offene Frage sie nennt. Die Schlüssel stehen in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#status-line).

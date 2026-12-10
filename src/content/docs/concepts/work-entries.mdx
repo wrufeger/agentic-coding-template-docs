@@ -79,22 +79,27 @@ The next session start notices what is new or changed, or a reminder that is due
 
 ## Board and status line
 
-The **board** is a generated snapshot: branch, recent journal entries, what is waiting for you, open tasks, open decisions and the backlog. It also lists a template update that waits to be installed, and a `critical` [advisory](/agentic-coding-template-docs/getting-started/update/#advisories) for your version. It is rewritten at session start and after git commands that change the checked-out state.
+The **board** is a generated snapshot: branch, recent journal entries, what is waiting for you, open tasks, open decisions and the backlog. It also lists a template update that waits to be installed, and a `critical` [advisory](/agentic-coding-template-docs/getting-started/update/#advisories) for your version.
+
+Under Status the board shows the template version, the update channel and newer tags, and two sections, Feedback and Configuration, describe the setup (a path, an address or a command appears only as "set"). The board is rewritten at session start and after git commands that change the checked-out state.
 
 The `board` key says where it goes; the default is `docs/ai/board.md`, which git ignores. A second generated file, `.act-local/inbox-<identity>.md`, collects the full text of every open entry addressed to you.
 
 The **status line** of Claude Code shows one line under the chat with only what is new:
 
 ```text
-act · new: 1 question, 2 todos, /act-update · ctx 220k/180k
+act · RUN · new: 1 question, 2 todos, /act-update · ctx 220k/250k
 ```
 
+- what this session is doing: `RUN` (working), `WAIT 2 (agent 1, shell 1)` (waiting for background work or a running worker) or `IDLE`; no status where the state is unknown;
 - every open question for you, until it is answered;
 - an open todo, during its first 24 hours;
 - `/act-update`, while a template update waits to be installed;
-- the context size against the `context-hint` limit.
+- the context size against the `context-hint` limit (250000 by default, never above 80 % of the model's window; a larger window shows in brackets, `ctx 125k/250k(1M)`).
 
-Tasks, reports, notes and older todos stay on the board. A started task counts as waiting when it has stalled for `task-wait-hours` or an open todo or question names it. To turn the status line off, set your own `statusLine` command in `.claude/settings.json`. The template never replaces an entry it did not generate.
+Tasks, reports, notes and older todos stay on the board. A started task counts as waiting when it has stalled for `task-wait-hours` or an open todo or question names it.
+
+The `status-activity` key (default `on`) switches the `RUN`/`WAIT`/`IDLE` field. To turn the status line off, set your own `statusLine` command in `.claude/settings.json`. The template never replaces an entry it did not generate.
 
 ## Related
 

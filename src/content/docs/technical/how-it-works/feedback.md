@@ -41,7 +41,7 @@ With `immediate`, `feedback.py --add` sends each entry when it is added (consent
 | :--- | :--- |
 | `a` | metrics |
 | `b` | rule and structure changes |
-| `c` | tool usage: how many agents, skills and scripts exist, and how often each of the template's own skills and scripts was used since the last sending (a skill started by typing its slash command counts too). Your own skills and scripts appear only as one `own` count per kind, never by name. A send also counts the recorded reasons for reworked or escalated worker results per template role and tier since the last send; a role or tier of your own goes only as `own` / `other`, never by name. No MCP server names are sent. |
+| `c` | tool usage: how many agents, skills and scripts exist, and how often each of the template's own skills and scripts was used since the last sending (a skill started by typing its slash command counts too). Your own skills and scripts appear only as one `own` count per kind, never by name. A send also counts the recorded reasons for reworked or escalated worker results per template role and tier since the last send; a role or tier of your own goes only as `own` / `other`, never by name. A send also counts how often the safety checks refused a call, per check and role and per check and class, as growth since the last send (at most 60 keys per group, `refusals` and `refusal_classes`; a role of your own goes only as `own`). No MCP server names are sent. |
 
 The metrics of scope `a` count only the project's files (`git ls-files`), so a vendor, IDE or media folder that git ignores adds nothing; outside a git checkout, a directory or link that cannot be read is skipped. A finding written by hand always goes into the outbox, whatever the scope.
 
@@ -53,7 +53,7 @@ The metrics of scope `a` count only the project's files (`git ls-files`), so a v
 ## The local copy
 
 - Every send writes a full copy of its payload to `.act-local/feedback/sent/` (gitignored, never leaves your checkout). Pending entries and bookkeeping live next to it in `.act-local/feedback/`.
-- Worker measurements (`usage.py --estimates`) stay in `.act-local/usage.json` and are never part of a payload; only the reason counts of scope `c` go along, as counts without names of your own.
+- Worker measurements (`usage.py --estimates`) stay in `.act-local/usage.json` and are never part of a payload; only the reason counts and the check refusal counts of scope `c` go along, as counts without names of your own.
 - The project's journal gets one entry per day, `<date>-feedback-sent.md`, with one line per send: the time, the kind of send (batch or direct message) and, for a batch, the number of entries and each entry's kind and title. The text of an entry and of a direct message is never recorded.
 
 ## The local incident log
@@ -62,9 +62,9 @@ Separate from feedback, and never sent: real faults (a protected file that was p
 
 Only identifiers are logged, never a command or a path. `ACT_INCIDENT_LOG=off` in the environment pauses it for one run. `ACT_INCIDENT_ORIGIN=<mark>` adds an `origin` field to the log lines, so a test runner can tell its own probes' lines from your session's.
 
-Refusals of the safety checks are only counted, per check and role (in `.act-local/usage.json`). When one check refused workers at least 3 times within 7 days, `doctor.py --inbox` files one question proposing a sentence for the role file or the assignment header that tells workers beforehand what that check does not allow.
+Refusals of the safety checks are counted silently, per check and role (in `.act-local/usage.json`), and go out with feedback of scope `c`. `doctor.py --inbox` files no question about them; it closes a still-open, unanswered question of the earlier kind with a note. Where the counts are not sent, the doctor report names them in one line.
 
-If the role bridge, your own rules or a loaded rule file already carries such a sentence, the question says so, offers a report to the template as its first option (adopting the sentence anyway stays possible), names that file and counts only blocks from the day after the file's last commit.
+`doctor.py --inbox` still asks in two cases, counted silently and with numbers only: a role gets the same rework reason 3 times in 7 days, or auto mode blocks calls 3 times in 7 days.
 
 ## Special cases
 

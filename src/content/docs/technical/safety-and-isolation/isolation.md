@@ -10,7 +10,7 @@ This page adds the mechanics behind [Isolation](/agentic-coding-template-docs/gu
 ## Where the checks run
 
 - `secret-read`, `outside-root`, `git-metadata-guard` and the worker's write scope work inside the session, in Claude Code.
-- GitHub Copilot runs the same hooks too, without the worker checks: in a project with `claude-code` in `tools` (on Windows since v2.7.0), and since v2.8.0 also, through `.github/hooks/act.json`, in one with `copilot` and without `claude-code`.
+- GitHub Copilot runs the same hooks and worker checks too, but writes no worker metadata (`meta.json`): a worker call cannot be bound the Claude Code way and an unbound one is refused as a precaution; only on Windows with `copilot` alone in `tools` does a writing worker bind to its `Write scope:` by claim, and an unbound one gets a note instead. This holds in a project with `claude-code` in `tools` (on Windows since v2.7.0), and since v2.8.0 also, through `.github/hooks/act.json`, in one with `copilot` and without `claude-code`.
 - The other tools have no hooks; Gemini CLI reads the rules and skills only as instructions, so nothing is checked or refused there. See the [introduction](/agentic-coding-template-docs/start/introduction/).
 
 ## What the checks refuse
@@ -19,12 +19,14 @@ This page adds the mechanics behind [Isolation](/agentic-coding-template-docs/gu
 - `outside-root` refuses a read or write outside the project and its allowed places.
 - `git-metadata-guard` refuses a write to git hooks and repository config.
 - The write scope refuses a worker's write outside its assignment (`.act-local/tmp/` is open to every worker).
+- A refusal by a database, service or account (a login or permission the work needs) is no check: under [`R-safe-access-refused`](/agentic-coding-template-docs/reference/rules/#r-safe-access-refused) the assistant reports it at once with code and message and does not retry with other values, hosts or encodings.
 - A refusal ends with "nothing of the call ran". For a worker it also names the way out: name the git step, or the file and the change, in its result, and the orchestrator carries it out.
 
 ## Write scope of workers
 
 - A `Write scope:` or `Tests:` entry that names an existing folder needs `*` or a trailing `/` (write `docs/`). A worker start is refused when its scope entry cannot be written.
 - `python .act/scripts/worker_scopes.py` lists the entries of workers not yet ended. `--free <id>` frees one only when the session's transcript proves that its worker ended.
+- When a session ends (`SessionEnd`, not after `/clear`), its entries end with it, so its workers no longer block a start in the next session ([`worker-scope-overlap`](/agentic-coding-template-docs/technical/safety-and-isolation/checks/#worker-scope-overlap)).
 
 ## Places and secrets
 

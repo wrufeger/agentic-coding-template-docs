@@ -104,7 +104,9 @@ What they do:
 - **The code:** it covers every byte of the package. If anything changes after the plan was shown, the old code is refused.
 - **add with `--yes <code>`:** unpacks, writes the lock entry and loads the package. If something fails, everything is put back.
 - **install:** a local source wins (a folder or a zip in `.act-local/packages/` that `fetch` did not write, or one named with `--source`; origin `local`); otherwise the zip is fetched from `packages-sources` (origin `release` for an `https://` source). Then it plans and installs as `add` does.
-- **update:** plans every installed package with a newer version in one run, with one code for the set. Nothing newer prints `all packages up to date`. The packages are installed one after another in id order; if one fails it is put back and the run stops, naming what was installed and what was not.
+- **update:** plans every installed package with a newer version in one run, with one code for the set. Nothing newer prints `all packages up to date`. The packages are installed one after another in id order; if one fails it is put back and the run stops, naming what was installed and what was not. A package refused at staging (bad signature, unreadable zip, unverified under `block`, `requires-template`) is left out, and the rest is updated.
+- **Waiting for workers:** `add`, `remove`, `install` and `update` stop before writing while a worker runs, since `protected-watch` would put back the settings and bridges they write. Run them again once the worker has ended.
+- **Package roles:** a copy of a package role whose frontmatter you changed (other than `model` and `effort`) counts as edited. A package update keeps it and names it in the plan instead of overwriting it. `exclude` in § [Scope](/agentic-coding-template-docs/reference/configuration/#scope) also takes a package role and its `-high` variant.
 
 Removing and settings:
 

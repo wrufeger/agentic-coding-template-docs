@@ -3,7 +3,7 @@ title: Update
 description: Einen neueren Stand des Templates mit act-update in ein Projekt holen.
 sidebar:
   order: 4
-sourceHash: db88e0886bd1042615c4559ca6c44cb165af7a539549af1b2ca01e531f842a11
+sourceHash: 816bd4b1e958e00104cc22d1314adad54dc115fe37f9c4a064d729a67f65cf13
 ---
 
 import Chat from '../../../../components/Chat.astro';
@@ -13,7 +13,7 @@ Update wird eingespielt. Es gibt keinen Merge und nichts, was du von Hand auflö
 
 ## Das Update ausführen
 
-Committe oder beende offene Arbeit zuerst, damit `git status` sauber ist. Bitte dann den Assistenten:
+Committe oder beende offene Arbeit zuerst, damit `git status` sauber ist, und lass laufende Worker fertig werden: Das Update startet nicht, solange einer läuft. Bitte dann den Assistenten:
 
 <Chat>/act-update</Chat>
 
@@ -45,7 +45,9 @@ Nimm `release`, außer du willst der Entwicklung des Templates folgen.
   bevor er etwas ändert.
 - **Neue Einstellungen.** Hat das neue Template Einstellungen, die deiner `docs/ai/config.md` fehlen, nennt der Plan
   sie. Der Assistent trägt sie mit ihren Standardwerten in deiner Doku-Sprache ein, zeigt dir den Diff und committet ihn
-  für sich.
+  für sich. Gilt eine Prüfung oder Einstellung schon mit einem anderen Wert als dem des Gerüsts, fragt er einmal, ob deiner bleiben soll.
+- **Gerüst-Dokumente.** Ein Starttext, den das Template geändert hat, wird ersetzt, wenn deine Kopie noch unverändert ist. Eine
+  übersetzte oder bearbeitete Kopie wird nie überschrieben; stattdessen legt der Assistent ein Todo mit dem Diff an.
 - **Bricht das Update ab,** nennt die Meldung die Ursache und den Ausweg. Behebe sie und bitte erneut darum. Die
   [Technik-Seite zum Update](/agentic-coding-template-docs/de/technical/install-and-update/update/#bevor-du-anfängst) listet die Ursachen eines Abbruchs
   und die Sonderfälle.

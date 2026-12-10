@@ -13,6 +13,7 @@ This page adds the mechanics behind [How configuration works](/agentic-coding-te
 - `init` fills in the values from what it asked or detected.
 - Nothing needs a rebuild: the session-start hook reads the file and reports what changed since the last sync.
 - An update keeps your values.
+- A setting the template's scaffold has and your file lacks: `update.py --plan` names it, `act-update` has the assistant add it, and `act-doctor --inbox` files one todo with the default values (check `config-scaffold`). Where a key is missing, the value that applies meanwhile is named; a check is never changed silently.
 
 ## Environment
 
@@ -40,7 +41,7 @@ This page adds the mechanics behind [How configuration works](/agentic-coding-te
 
 - `profile` is `minimal`, `standard` or `full`. A missing key counts as `full`. `init` writes `full` for a web project and `standard` for any other, `--scope` decides otherwise, and `update` never changes it.
 - `standard` leaves out the web and design skills (the teaching skills are the package `teach`). `minimal` keeps only the core skills and roles; `act-packages` is one of them.
-- `exclude` (`none` or a comma-separated list) names single skills, roles, rule files such as `orchestrator/30-cost.md`, or topics on top.
+- `exclude` (`none` or a comma-separated list) names single skills, roles, rule files such as `orchestrator/30-cost.md`, or topics on top. A role a package brings and a role's `-high` variant (also of a template role alone) can be named too: its copy is removed and not made again, and an edited copy is kept and named in the plan.
 - The session start removes the copies of what is left out and switches the import line of an excluded rule file in `docs/ai/local/rules.md` to a bare path, so Claude Code stops loading it. It says so in one line; a change takes effect from the next session.
 - `shared/10-safety.md` cannot be excluded, and the checks stay on either way. To undo it, set `profile` to `full` and `exclude` to `none`.
 - `methods` is `none` by default, or a comma-separated list of `test-first`, `spec-first` and `simple-changes`. A method is a rule set for how the assistant works, from `.act/methods/` or your own in `docs/ai/local/methods/`.
@@ -56,7 +57,8 @@ This page adds the mechanics behind [How configuration works](/agentic-coding-te
 
 ### Session length
 
-- `context-hint` (a token count, default 180000, or `off`) is the context size at which the assistant suggests `/clear` or a new session at the next task boundary. Before it says "now `/clear`", the assistant checks the handover itself (`handover.py`). After `/clear` a bare "continue" picks up from the board.
+- `context-hint` (a token count, default 250000, or `off`) is the context size at which the assistant suggests `/clear` or a new session at the next task boundary. The hint comes in the prompt that crosses the limit, not one prompt later. Before it says "now `/clear`", the assistant checks the handover itself (`handover.py`). After `/clear` a bare "continue" picks up from the board.
+- The limit never rises above 80 % of the model's context window (Claude Code and Copilot): the status line shows `ctx 125k/250k(1M)` with the larger window in brackets, and the session start names a smaller value to set. A project still on the old default 180000 is moved to 250000 by a migration; any other value stays.
 - From `context-hint` on no worker starts for a new topic: a new request is only booked, running work is committed, then `/clear`. A higher limit needs your explicit number ([`R-work-handover`](/agentic-coding-template-docs/reference/rules/#r-work-handover)).
 - `session-name` (`project`, `auto` or any other text, default `project`) sets the Claude Code session title at start, resume and fork. `project` uses the project's `name` (else the folder name), so a Remote Control session on the phone shows which project it is; `auto` leaves it to the tool; other text becomes the title.
   - A title set with `/rename` or `claude -n` is never overwritten.
@@ -87,6 +89,7 @@ This page adds the mechanics behind [How configuration works](/agentic-coding-te
 - `packages-unverified` (`block`, `scan` or `allow`, default `block`) decides what `packages.py` does with a package that has no valid signature of the template author. A signature that does not match is always refused.
 - `packages-sources` lists where `packages.py fetch <id>` looks: an `https://` address or a folder with an `index.json`.
 - `packages-update` (`ask` or `off`, default `ask`) lets `act-update` offer every installed package with a newer version, see [Update](/agentic-coding-template-docs/getting-started/update/).
+- `packages.py add`, `remove`, `install` and `update` stop before writing while a worker runs, so `.act/` is never new while settings and bridges are old. `update.py` does the same.
 - A package can bring its own settings, asked at install. The teaching skills `act-teach` and `act-slides` are the package [`teach`](/agentic-coding-template-docs/packages/teach/); its setting `teach-lessons` (`local` or `docs`) is set with `python .act/scripts/packages.py settings teach teach-lessons=docs`.
 
 ### Archive
@@ -105,7 +108,8 @@ This page adds the mechanics behind [How configuration works](/agentic-coding-te
 
 ### Other groups
 
-- **Board:** `board` chooses where the generated board goes (`docs`, `shared`, `local`); `board-others` toggles the section for tasks assigned to other people.
+- **Board:** `board` chooses where the generated board goes (`docs`, `shared`, `local`); `board-others` toggles the section for tasks assigned to other people. The board shows the template version, channel and newer tags under `## Status`, and has a `## Feedback` and a `## Configuration` section; paths, addresses and commands appear there only as "set". The shared board leaves out packages not installed and the About text.
+- **Status line:** `status-activity` (`on` or `off`, default `on`) starts the line with `RUN`, `WAIT n (agent 1, shell 1)` or `IDLE`. The hooks of the session record it per session; where the state is unknown the line shows no status rather than a wrong `IDLE`. It needs a recent Claude Code.
 - **Git hosting:** `target-branch`, `forge` and `forge-host` tell the pull-request skill where to go. github.com and gitlab.com receive the token without being named; a self-hosted host only after you have named it.
 - **Logging:** `logging` and `log-level` write every agent action to `ai.log` at the project root, not versioned.
 - **Feedback:** new projects start with `feedback: confirm`, so nothing is sent without your yes. `feedback: local` makes the project never send anything: `feedback.py --send`, `--direct` and `--add` refuse, reminders never fall due, and a template bug, a hand-written `feedback: <text>` or a recurring finding becomes a backlog entry in the project. See [Sending feedback](/agentic-coding-template-docs/guides/feedback/).

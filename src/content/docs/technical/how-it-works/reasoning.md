@@ -28,6 +28,7 @@ For Copilot, the `copilot` table in the same file gives each tier an ordered lis
 Next to `.claude/agents/<role>.md` (with Copilot also `.github/agents/<role>.agent.md`), the template generates `.claude/agents/<role>-high.md` (`.github/agents/<role>-high.agent.md`) for `builder` and `reviewer`.
 
 - An update removes variants generated earlier for roles that have none now.
+- `exclude` in `docs/ai/config.md` can name a `-high` variant (also of a template role alone): its copy is removed and not made again; an edited copy is kept and named in the plan.
 - An assignment that named a removed variant names the role itself, or `builder-high` or `reviewer-high`.
 
 ## Refreshing the generated role files

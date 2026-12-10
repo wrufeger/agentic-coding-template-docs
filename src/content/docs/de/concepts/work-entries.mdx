@@ -3,7 +3,7 @@ title: Inbox, Aufgaben und Journal
 description: Was dir in docs/ai/ begegnet - Inbox, Aufgaben, Backlog, Journal, Whiteboard, das Board und die Statuszeile.
 sidebar:
   order: 3
-sourceHash: 6af728332a405e4dccec38c53ad171070ebb1a5901d15a6be298b46d06867f15
+sourceHash: 1b9f84fbd912ea081cc62161f69c5c28722ecae91898ca6d7206fb2e373f6920
 ---
 
 import Chat from '../../../../components/Chat.astro';
@@ -80,22 +80,27 @@ Der nächste Sitzungsstart bemerkt, was neu oder geändert ist oder ein fällige
 
 ## Board und Statuszeile
 
-Das **Board** ist eine erzeugte Momentaufnahme: Branch, jüngste Journal-Einträge, was auf dich wartet, offene Aufgaben, offene Entscheidungen und der Backlog. Es nennt auch ein Template-Update, das auf die Installation wartet, und eine `critical`-[Warnmeldung](/agentic-coding-template-docs/de/getting-started/update/#warnmeldungen) für deine Version. Es wird beim Sitzungsstart neu geschrieben und nach Git-Befehlen, die den ausgecheckten Stand ändern.
+Das **Board** ist eine erzeugte Momentaufnahme: Branch, jüngste Journal-Einträge, was auf dich wartet, offene Aufgaben, offene Entscheidungen und der Backlog. Es nennt auch ein Template-Update, das auf die Installation wartet, und eine `critical`-[Warnmeldung](/agentic-coding-template-docs/de/getting-started/update/#warnmeldungen) für deine Version.
+
+Unter Status zeigt das Board die Template-Version, den Update-Channel und neuere Tags, und zwei Abschnitte, Feedback und Konfiguration, beschreiben die Einrichtung (ein Pfad, eine Adresse oder ein Befehl erscheint nur als „set“). Das Board wird beim Sitzungsstart neu geschrieben und nach Git-Befehlen, die den ausgecheckten Stand ändern.
 
 Der Schlüssel `board` bestimmt, wohin es geht; Standard ist `docs/ai/board.md`, das Git ignoriert. Eine zweite erzeugte Datei, `.act-local/inbox-<identity>.md`, sammelt den vollen Text jedes offenen Eintrags an dich.
 
 Die **Statuszeile** von Claude Code zeigt unter dem Chat eine Zeile mit nur dem, was neu ist:
 
 ```text
-act · new: 1 question, 2 todos, /act-update · ctx 220k/180k
+act · RUN · new: 1 question, 2 todos, /act-update · ctx 220k/250k
 ```
 
+- was diese Sitzung gerade tut: `RUN` (arbeitet), `WAIT 2 (agent 1, shell 1)` (wartet auf Hintergrundarbeit oder einen laufenden Worker) oder `IDLE`; kein Status, wo der Zustand unbekannt ist;
 - jede offene Frage an dich, bis sie beantwortet ist;
 - ein offenes Todo, in seinen ersten 24 Stunden;
 - `/act-update`, solange ein Template-Update auf die Installation wartet;
-- die Kontextgröße gegen das Limit `context-hint`.
+- die Kontextgröße gegen das Limit `context-hint` (Standard 250000, nie über 80 % des Modellfensters; ein größeres Fenster steht in Klammern, `ctx 125k/250k(1M)`).
 
-Aufgaben, Reports, Notizen und ältere Todos bleiben auf dem Board. Eine gestartete Aufgabe zählt als wartend, wenn sie länger als `task-wait-hours` ruht oder ein offenes Todo oder eine offene Frage sie nennt. Um die Statuszeile auszuschalten, setz einen eigenen `statusLine`-Befehl in `.claude/settings.json`. Das Template ersetzt nie einen Eintrag, den es nicht erzeugt hat.
+Aufgaben, Reports, Notizen und ältere Todos bleiben auf dem Board. Eine gestartete Aufgabe zählt als wartend, wenn sie länger als `task-wait-hours` ruht oder ein offenes Todo oder eine offene Frage sie nennt.
+
+Der Schlüssel `status-activity` (Standard `on`) schaltet das Feld `RUN`/`WAIT`/`IDLE`. Um die Statuszeile auszuschalten, setz einen eigenen `statusLine`-Befehl in `.claude/settings.json`. Das Template ersetzt nie einen Eintrag, den es nicht erzeugt hat.
 
 ## Siehe auch
 

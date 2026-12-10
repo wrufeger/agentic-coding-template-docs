@@ -3,7 +3,7 @@ title: Konfiguration im Detail
 description: Wie docs/ai/config.md gelesen und bearbeitet wird, Umgebungs-Overrides und die Mechanik hinter den Gruppen.
 sidebar:
   order: 4
-sourceHash: aa1715d64c55062372e26aae8989abc5778ab97a59a8089de12155af803515c6
+sourceHash: 1a538ec6eeac825e78fe6fc08327feca60fafaf18eea506ed2059097981fad48
 ---
 
 Diese Seite ergänzt die Mechanik hinter [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/): wie die Datei gelesen und bearbeitet wird und was hinter den Gruppen liegt. Jeder Schlüssel mit seinen erlaubten Werten steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/). Die Prüfungen haben [eine eigene Seite](/agentic-coding-template-docs/de/technical/safety-and-isolation/checks/).
@@ -14,6 +14,7 @@ Diese Seite ergänzt die Mechanik hinter [So funktioniert die Konfiguration](/ag
 - `init` trägt die Werte ein, die es erfragt oder erkannt hat.
 - Nichts braucht einen Neuaufbau: Der Hook beim Sitzungsstart liest die Datei und meldet, was sich seit dem letzten Abgleich geändert hat.
 - Ein Update behält deine Werte.
+- Eine Einstellung, die das Gerüst des Templates hat und deine Datei nicht: `update.py --plan` nennt sie, `act-update` lässt den Assistenten sie ergänzen, und `act-doctor --inbox` legt ein Todo mit den Standardwerten an (Prüfung `config-scaffold`). Fehlt ein Schlüssel, wird der Wert genannt, der bis dahin gilt; eine Prüfung wird nie stillschweigend geändert.
 
 ## Umgebung
 
@@ -41,7 +42,7 @@ Diese Seite ergänzt die Mechanik hinter [So funktioniert die Konfiguration](/ag
 
 - `profile` ist `minimal`, `standard` oder `full`. Ein fehlender Schlüssel gilt als `full`. `init` schreibt `full` für ein Web-Projekt und `standard` für jedes andere, `--scope` entscheidet anders, und `update` ändert es nie.
 - `standard` lässt die Web- und Design-Skills weg (die Teaching-Skills sind das Package `teach`). `minimal` behält nur die Kern-Skills und Rollen; `act-packages` gehört dazu.
-- `exclude` (`none` oder eine kommagetrennte Liste) nennt dazu einzelne Skills, Rollen, Regeldateien wie `orchestrator/30-cost.md` oder Topics.
+- `exclude` (`none` oder eine kommagetrennte Liste) nennt dazu einzelne Skills, Rollen, Regeldateien wie `orchestrator/30-cost.md` oder Topics. Auch eine Rolle, die ein Package mitbringt, und die `-high`-Variante einer Rolle (auch nur einer Template-Rolle) lassen sich nennen: Ihre Kopie wird entfernt und nicht neu angelegt, eine von dir bearbeitete Kopie bleibt und wird im Plan genannt.
 - Der Sitzungsstart entfernt die Kopien dessen, was fehlt, und stellt die Import-Zeile einer ausgeschlossenen Regeldatei in `docs/ai/local/rules.md` auf einen bloßen Pfad um, sodass Claude Code sie nicht mehr lädt. Er sagt das in einer Zeile; eine Änderung wirkt ab der nächsten Sitzung.
 - `shared/10-safety.md` lässt sich nicht ausschließen, und die Prüfungen bleiben in jedem Fall an. Zum Rückgängigmachen setzt du `profile` auf `full` und `exclude` auf `none`.
 - `methods` ist standardmäßig `none`, sonst eine kommagetrennte Liste aus `test-first`, `spec-first` und `simple-changes`. Eine Methode ist ein Regelsatz dafür, wie der Assistent arbeitet, aus `.act/methods/` oder deine eigene in `docs/ai/local/methods/`.
@@ -57,7 +58,8 @@ Diese Seite ergänzt die Mechanik hinter [So funktioniert die Konfiguration](/ag
 
 ### Session length
 
-- `context-hint` (eine Token-Zahl, Standard 180000, oder `off`) ist die Kontextgröße, ab der der Assistent an der nächsten Aufgabengrenze `/clear` oder eine neue Sitzung vorschlägt. Bevor er „jetzt `/clear`“ sagt, prüft der Assistent die Übergabe selbst (`handover.py`). Nach `/clear` setzt ein bloßes „weiter“ am Board an.
+- `context-hint` (eine Token-Zahl, Standard 250000, oder `off`) ist die Kontextgröße, ab der der Assistent an der nächsten Aufgabengrenze `/clear` oder eine neue Sitzung vorschlägt. Der Hinweis kommt in dem Prompt, der die Grenze überschreitet, nicht erst einen Prompt später. Bevor er „jetzt `/clear`“ sagt, prüft der Assistent die Übergabe selbst (`handover.py`). Nach `/clear` setzt ein bloßes „weiter“ am Board an.
+- Die Grenze steigt nie über 80 % des Kontextfensters des Modells (Claude Code und Copilot): Die Statuszeile zeigt `ctx 125k/250k(1M)` mit dem größeren Fenster in Klammern, und der Sitzungsstart nennt einen kleineren Wert, den du setzen kannst. Ein Projekt, das noch auf dem alten Standard 180000 steht, setzt eine Migration auf 250000; jeder andere Wert bleibt.
 - Ab `context-hint` startet kein Worker mehr für ein neues Thema: Eine neue Anfrage wird nur verbucht, laufende Arbeit wird committet, dann `/clear`. Ein höheres Limit braucht deine ausdrückliche Zahl ([`R-work-handover`](/agentic-coding-template-docs/de/reference/rules/#r-work-handover)).
 - `session-name` (`project`, `auto` oder ein anderer Text, Standard `project`) setzt den Titel der Claude-Code-Sitzung bei Start, Fortsetzen und Fork. `project` nimmt den `name` des Projekts (sonst den Ordnernamen), sodass eine Remote-Control-Sitzung auf dem Handy zeigt, welches Projekt es ist; `auto` überlässt es dem Werkzeug; anderer Text wird der Titel.
   - Ein mit `/rename` oder `claude -n` gesetzter Titel wird nie überschrieben.
@@ -86,6 +88,7 @@ Diese Seite ergänzt die Mechanik hinter [So funktioniert die Konfiguration](/ag
 ### Packages
 
 - `packages-unverified` (`block`, `scan` oder `allow`, Standard `block`) bestimmt, was `packages.py` mit einem Package macht, das keine gültige Signatur des Template-Autors hat. Eine Signatur, die nicht passt, wird immer abgelehnt.
+- `packages.py add`, `remove`, `install` und `update` brechen vor dem Schreiben ab, solange ein Worker läuft, damit `.act/` nie neu ist, während Settings und Bridges alt sind. `update.py` verhält sich genauso.
 - `packages-sources` listet, wo `packages.py fetch <id>` sucht: eine `https://`-Adresse oder ein Ordner mit einer `index.json`.
 - `packages-update` (`ask` oder `off`, Standard `ask`) lässt `act-update` jedes installierte Package mit neuerer Version anbieten, siehe [Update](/agentic-coding-template-docs/de/getting-started/update/).
 - Ein Package kann eigene Einstellungen mitbringen, die bei der Installation erfragt werden. Die Teaching-Skills `act-teach` und `act-slides` sind das Package [`teach`](/agentic-coding-template-docs/de/packages/teach/); seine Einstellung `teach-lessons` (`local` oder `docs`) setzt du mit `python .act/scripts/packages.py settings teach teach-lessons=docs`.
@@ -106,7 +109,8 @@ Diese Seite ergänzt die Mechanik hinter [So funktioniert die Konfiguration](/ag
 
 ### Weitere Gruppen
 
-- **Board:** `board` wählt, wohin das erzeugte Board geht (`docs`, `shared`, `local`); `board-others` schaltet den Abschnitt für Aufgaben um, die anderen Personen zugewiesen sind.
+- **Board:** `board` wählt, wohin das erzeugte Board geht (`docs`, `shared`, `local`); `board-others` schaltet den Abschnitt für Aufgaben um, die anderen Personen zugewiesen sind. Das Board zeigt unter `## Status` die Template-Version, den Channel und neuere Tags und hat die Abschnitte `## Feedback` und `## Configuration`; Pfade, Adressen und Befehle erscheinen dort nur als „set“. Das geteilte Board lässt nicht installierte Packages und den About-Text weg.
+- **Statuszeile:** `status-activity` (`on` oder `off`, Standard `on`) beginnt die Zeile mit `RUN`, `WAIT n (agent 1, shell 1)` oder `IDLE`. Die Hooks der Sitzung halten den Zustand je Sitzung fest; ist er unbekannt, zeigt die Zeile keinen Status statt eines falschen `IDLE`. Dafür braucht es ein aktuelles Claude Code.
 - **Git hosting:** `target-branch`, `forge` und `forge-host` sagen dem Pull-Request-Skill, wohin er geht. github.com und gitlab.com bekommen das Token, ohne genannt zu werden; ein selbst gehosteter Host erst, nachdem du ihn genannt hast.
 - **Logging:** `logging` und `log-level` schreiben jede Agenten-Aktion in `ai.log` im Projekt-Root, nicht versioniert.
 - **Feedback:** Neue Projekte starten mit `feedback: confirm`, also wird ohne dein Ja nichts gesendet. `feedback: local` sorgt dafür, dass das Projekt nie etwas sendet: `feedback.py --send`, `--direct` und `--add` verweigern, Erinnerungen werden nie fällig, und ein Template-Fehler, ein von Hand geschriebenes `feedback: <Text>` oder ein wiederkehrender Befund wird ein Backlog-Eintrag im Projekt. Siehe [Feedback](/agentic-coding-template-docs/de/guides/feedback/).

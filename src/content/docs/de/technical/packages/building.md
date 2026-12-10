@@ -3,7 +3,7 @@ title: Pakete bauen
 description: Ein Package erstellen, lokal prüfen, aus einer eigenen Quelle nutzen und beim allgemeinen Package-Repository einreichen; die Konsolenaufrufe hinter den Chat-Befehlen.
 sidebar:
   order: 1
-sourceHash: e174b44ccd45a1391838a51d6ec064b94ac2a5ec3f2baa8697f2c78fb8433b2d
+sourceHash: 2246338389f2f113e2039c71df80a0b25d753472398a87d11da3dd8ee94ddebf
 ---
 
 Diese Seite ergänzt, wie du ein eigenes Package baust, wie du es teilst und welche Konsolenaufrufe hinter `/act-packages` stehen. Zum Finden, Installieren und Entfernen von Packages beginne mit [Pakete nutzen](/agentic-coding-template-docs/de/guides/packages/).
@@ -105,7 +105,9 @@ Was sie tun:
 - **Der Code:** Er deckt jedes Byte des Packages ab. Ändert sich nach dem Zeigen des Plans irgendetwas, wird der alte Code abgelehnt.
 - **add mit `--yes <code>`:** entpackt, schreibt den Lock-Eintrag und lädt das Package. Geht etwas schief, wird alles zurückgesetzt.
 - **install:** Eine lokale Quelle gewinnt (ein Ordner oder ein Zip in `.act-local/packages/`, das `fetch` nicht geschrieben hat, oder eines, das mit `--source` genannt wird; Herkunft `local`); sonst wird das Zip aus `packages-sources` geholt (Herkunft `release` bei einer `https://`-Quelle). Danach plant und installiert es wie `add`.
-- **update:** plant jedes installierte Package mit einer neueren Version in einem Lauf, mit einem Code für den Satz. Ist nichts neuer, gibt es `all packages up to date` aus. Die Packages werden nacheinander in ID-Reihenfolge installiert; schlägt eines fehl, wird es zurückgesetzt, und der Lauf hört auf und nennt, was installiert wurde und was nicht.
+- **update:** plant jedes installierte Package mit einer neueren Version in einem Lauf, mit einem Code für den Satz. Ist nichts neuer, gibt es `all packages up to date` aus. Die Packages werden nacheinander in ID-Reihenfolge installiert; schlägt eines fehl, wird es zurückgesetzt, und der Lauf hört auf und nennt, was installiert wurde und was nicht. Ein Package, das beim Bereitstellen abgelehnt wird (schlechte Signatur, nicht lesbares Zip, ungeprüft unter `block`, `requires-template`), wird ausgelassen, und der Rest wird aktualisiert.
+- **Warten auf Worker:** `add`, `remove`, `install` und `update` halten vor dem Schreiben an, solange ein Worker läuft, weil `protected-watch` die Einstellungen und Bridges zurücksetzen würde, die sie schreiben. Starte sie erneut, wenn der Worker fertig ist.
+- **Package-Rollen:** Die Kopie einer Package-Rolle, deren Frontmatter du geändert hast (außer `model` und `effort`), zählt als bearbeitet. Ein Package-Update behält sie und nennt sie im Plan, statt sie zu überschreiben. `exclude` in § [Scope](/agentic-coding-template-docs/de/reference/configuration/#scope) nimmt auch eine Package-Rolle und ihre `-high`-Variante.
 
 Entfernen und Einstellungen:
 

@@ -12,7 +12,7 @@ applied. There is no merge and nothing to resolve by hand.
 
 ## Run the update
 
-Commit or finish open work first, so `git status` is clean. Then ask the assistant:
+Commit or finish open work first, so `git status` is clean, and let running workers finish: the update refuses to start while one runs. Then ask the assistant:
 
 <Chat>/act-update</Chat>
 
@@ -43,6 +43,9 @@ Choose `release` unless you want to follow the template's development.
   changing it.
 - **New settings.** If the new template has settings that your `docs/ai/config.md` lacks, the plan names them. The
   assistant adds them with their default values, in your docs language, shows you the diff and commits it on its own.
+  Where a check or setting already applies with another value than the scaffold's, it asks once whether to keep yours.
+- **Scaffold documents.** A starter text the template changed is replaced when your copy is still unedited. A translated or
+  edited copy is never overwritten; the assistant files a todo with the diff instead.
 - **If the update stops,** the message names the cause and the way out. Fix it and ask again. The
   [technical page on the update](/agentic-coding-template-docs/technical/install-and-update/update/#before-you-start) lists the causes of a stop and the
   special cases.

@@ -3,7 +3,7 @@ title: Von der Idee zum Commit im Detail
 description: Die Dateien, Script-Aufrufe, der Auftrag und die Commit-Schritte hinter jedem Schritt des Durchlaufs.
 sidebar:
   order: 1
-sourceHash: 2097b4d7957433c2dfc95892e24cb3173eacf3ba1b07fbabccc0ac087c793443
+sourceHash: 010907a1faff2c369725622ca8dbde5677005a5ff0ce7e5e6ba6dbd55b6402d7
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Von der Idee zum Commit](/agentic-coding-template-docs/de/concepts/walkthrough/): was jeder Schritt mit den Dateien macht, welche Scripts laufen und was der Auftrag und der Commit enthalten. Namen, Kennungen und Daten sind dieselben erfundenen wie dort. Welcher Hook und welche Prüfung bei jeder Stufe auslöst, steht auf [Von der Chat-Eingabe zum Code](/agentic-coding-template-docs/de/technical/how-it-works/lifecycle/).
@@ -60,6 +60,7 @@ Die wichtigsten Schritte von `act-commit`, in der Reihenfolge des Skills:
 - prüft den Beleg und lässt Lint, Typecheck und den Testbefehl des Projekts einmal auf dem abgenommenen Stand laufen (Builder und Reviewer haben nur die Tests ihrer `Tests:`-Zeile ausgeführt; eine volle oder End-to-End-Suite, ein optionaler vierter `commands`-Eintrag, wartet auf den Push),
 - archiviert die fertige Aufgabe und die Frage: Sie wandern ins Archiv unter `docs/ai/work/archive/`, nichts verlässt `docs/`, bevor es in seiner Monatsdatei steht, und ihre IDs bleiben reserviert,
 - ergänzt oder schärft den Journal-Eintrag,
-- committet per Pfadangabe (nie `git add -A`); mit der Standardeinstellung für das Changelog kommt im selben Commit eine Zeile unter `[Unreleased]` in `CHANGELOG.md` dazu, und die Kopfzeile des Abschnitts samt Highlights bleibt aktuell.
+- vergleicht den Index mit den Pfaden dieses Commits und hält bei allem an, was außerhalb davon gestagt ist,
+- committet per Pfadangabe (nie `git add -A`, und mit `-- <pfade>`, beide Seiten eines Umbenennens); mit der Standardeinstellung für das Changelog kommt im selben Commit eine Zeile unter `[Unreleased]` in `CHANGELOG.md` dazu, und die Kopfzeile des Abschnitts samt Highlights bleibt aktuell.
 
 Die Commit-Nachricht folgt `commit-format`; der Standard `auto` übernimmt den Stil des Repos.

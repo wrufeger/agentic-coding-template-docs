@@ -3,7 +3,7 @@ title: Schichten und Overrides
 description: Wie Template-Schicht und Projekt-Schicht zusammenpassen und wie du eine Regel änderst, ohne sie beim Update zu verlieren.
 sidebar:
   order: 1
-sourceHash: 5dfa993932c09200452ef052bf8f6bb27e9b5861c925ea9333005922a1331637
+sourceHash: f8e7e535ae51d2d71dcf7c9caa6d2235e0a11e39ef06e4691e2c7614b51b9fac
 ---
 
 Das Template hält seine eigenen Dateien getrennt von deinen. Diese Seite zeigt die zwei Schichten, wie du eine Regel änderst, ohne sie beim Update zu verlieren, und wie du Regeln an- und ausschaltest.
@@ -40,7 +40,7 @@ Ein Package bringt Regeln, Coding-Sätze, Skills, Rollen, Topics, Scripts und Pr
 3. die Dateien aus `post-template/` des Packages,
 4. `docs/ai/local/`.
 
-Ein Package wirkt ab der nächsten Sitzung. Wo seine Import-Zeilen stehen und wie du die sich ergebende Reihenfolge siehst: [Technik](/agentic-coding-template-docs/de/technical/how-it-works/layers/#package-imports).
+Ein Package wirkt ab der nächsten Sitzung. Hast du das Frontmatter der Rollenkopie eines Packages geändert (außer `model` und `effort`), behält ein Package-Update deine Kopie und nennt sie im Plan. `exclude` in `docs/ai/config.md` nimmt auch eine Rolle, die ein Package mitbringt. Wo seine Import-Zeilen stehen und wie du die sich ergebende Reihenfolge siehst: [Technik](/agentic-coding-template-docs/de/technical/how-it-works/layers/#package-imports).
 
 ## Regeln an- und ausschalten
 

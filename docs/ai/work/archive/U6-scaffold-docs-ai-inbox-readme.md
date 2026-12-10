@@ -3,8 +3,9 @@ id: U6
 kind: todo
 for: all
 by: assistant
-status: open
+status: done
 created: 2026-12-10T01:16:07
+archived: 2026-12-10
 ---
 
 # Bring the translation of docs/ai/inbox/README.md up to date

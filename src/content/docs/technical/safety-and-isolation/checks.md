@@ -23,6 +23,7 @@ This page adds the mechanics behind the checks of [How configuration works](/age
 - A line that carries an `act:allow-secret` comment is exempt.
 - For a file that cannot hold comments (JSON), list the line in `docs/ai/local/secret-accepted.md` as `- <path> <hash>: <reason>`. The hold message prints the finished entry: path and a line hash, never the value.
 - A changed line, the same line in another file, or a missing or unreadable list is held again.
+- The target of a redirection after `git add` or `git commit` (`git add a 2> b`, `2>/dev/null`) is not read as a pathspec.
 - The override hashes that `doctor --accept` writes into `.act-lock.json` at the project root are not held. Each has a rule ID as key, exactly 64 lowercase hex digits as value, and nothing else on the line.
 
 ### secret-read-allow
@@ -39,6 +40,11 @@ This page adds the mechanics behind the checks of [How configuration works](/age
 - At `warn`, every change is only reported. Claude Code's own "always allow" entries in `settings.local.json` are left alone and only reported.
 - It reports after the call and prevents nothing.
 
+### git-metadata-guard
+
+- `git-metadata-guard` refuses a write to git hooks and repository config before it runs ([`R-safe-git-metadata`](/agentic-coding-template-docs/reference/rules/#r-safe-git-metadata)).
+- A read of a protected file passes (`Select-String`, `Get-Content`, `cat`, `grep` and the like), also behind `$var =` or in a script block. The refusal of a write names `git config --get` for reading a key.
+
 ### model-switch
 
 - `model-switch` (`warn` by default, `off` skips it; it never refuses) tells you when a worker or the session itself continues on another model. That typically happens after the safety filter refused a request, which Claude Code does not announce in a sub-agent.
@@ -52,6 +58,13 @@ This page adds the mechanics behind the checks of [How configuration works](/age
 - The sibling check `worker-git-write` also refuses a worker's `git update-ref` and a writing `git symbolic-ref`, `git tag` or `git config`.
 - An uncertain finding is only counted in the incident log (one row with a number per day). It reaches the day's inbox report only when a certain finding opens that report or the report is already open; uncertain rows alone open none. A certain finding is reported as above.
 
+### worker-scope-overlap
+
+- `worker-scope-overlap` refuses a worker start whose `Write scope:` or `Tests:` overlaps that of a worker still running. Every start is recorded in a register under `.act-local/worker-scopes/`, and the entry is freed when the worker ends.
+- `SessionEnd` with a reason other than `clear` ends the entries of that session, so its workers stop blocking a start in a new session before the 15-minute rule applies. `/clear` ends nothing.
+- A start with neither a `Write scope:` nor a `Tests:` line counts as `Write scope: none` for `web-fetch`, `claude-code-guide` and a plain project agent that lists only reading tools. Any doubt keeps the verdict "everything".
+- When the orchestrator's own write or test run touches a running worker's `Tests:` tree, it only gets a note, never a refusal. `python .act/scripts/worker_scopes.py` lists the entries; `--free <id>` frees one whose worker has demonstrably ended.
+
 ## Places
 
 ### outside-root
@@ -61,6 +74,8 @@ This page adds the mechanics behind the checks of [How configuration works](/age
 - An absolute entry outside the project and your home folder, such as a browser's program folder (`D:/Program Files/Browser`), is read-only like ` (read)`.
   - The assistant may read and start programs below it, and the writes the check recognises are refused. An absolute entry with a glob character, outside the project and your home folder, stays writable unless ` (read)` follows it.
 - A `file:` entry is ignored, and a `file:` URL in a command is read as the path it names.
+- The check does not read the script of `sed -ne` or `--expression=`, a pattern literal in `python -c` or `node -e`, or a pattern word in an unquoted heredoc as a path; `//host/share` literals and file APIs stay checked.
+- A word that starts with an environment variable is judged by its value in the shell's own form: Bash `$NAME`, PowerShell `$env:NAME`, `%NAME%` in `cmd /c`. A PowerShell `$path` passes.
 - The rule is [`R-safe-outside-root`](/agentic-coding-template-docs/reference/rules/#r-safe-outside-root).
 
 ### throwaway-place
@@ -81,6 +96,8 @@ This page adds the mechanics behind the checks of [How configuration works](/age
 ## Commits and git
 
 - **`cd-git`** (`block` by default; `warn` or `off`; runs only when `tools` holds `claude-code`) refuses a Bash call that chains `cd` or `pushd` with `git`, because Claude Code asks you for approval each time for that combination. It names `git -C <folder> <command>` in a call of its own instead. `warn` names the way and lets the call pass.
+- **`inline-substitution`** (`block` by default; `warn` names the way and lets the call pass, `off` skips it) refuses a Bash call whose `python -c` or `node -e` code holds a backtick or `$(` outside single quotes, since the shell runs it before the program starts. It applies to the main session and to workers, and names the way out: write the code to a file and pass its path.
+  - `\$(`, `$((1+2))`, `$name` and anything in single quotes pass; PowerShell is not looked at.
 - **`commit-hashes`** (`warn` by default, `off` skips it; it never refuses) notes a commit hash in backticks that no repository knows, in a commit message or in a line added to a staged journal file. A template commit recorded in `.act-lock.json` counts as known, so the base-commit change an update journals gives no note.
 - **`commit-hashes-repos`** lists further repositories to look in (`none`, or comma-separated paths such as `../agentic-coding-template`), for a journal that names commits of another repository ([`R-work-evidence`](/agentic-coding-template-docs/reference/rules/#r-work-evidence)).
 

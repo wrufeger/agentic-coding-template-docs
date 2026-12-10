@@ -73,6 +73,12 @@ Safeguard-Blocks
 Detailseite zu `R-safe-block` (`.act/rules/shared/10-safety.md`). Lies sie immer, wenn ein Tool eine Anfrage
 oder Aktion als riskant markiert — eine Schutzvorkehrung, ein Inhaltsfilter, eine Rechteausweitung.
 
+## test-env
+<!-- source: 37499195e13957c4 -->
+Test-Server: `test_env.py`
+
+summary: Test-Server starten, stoppen, auflisten und aufräumen, auf Slots aus dem eigenen Portbereich des Projekts; Registry unter .act-local/test-env/; nur für Projekte mit dem Abschnitt test-env in testing.md
+
 ## whiteboard
 <!-- source: 77a5b822a4a8dc32 -->
 Whiteboard

@@ -59,6 +59,7 @@ The main steps of `act-commit`, in the skill's own order:
 - checks the evidence, and runs the project's lint, typecheck and test command once on the accepted state (builder and reviewer ran only the tests their `Tests:` line named; a full or end-to-end suite, an optional fourth `commands` entry, waits for the push),
 - archives the finished task and question: they move into the archive under `docs/ai/work/archive/`, nothing leaves `docs/` before it stands in its monthly file, and their ids stay reserved,
 - adds or tightens the journal entry,
-- commits by pathspec (never `git add -A`); with the default changelog setting the same commit adds a line under `[Unreleased]` in `CHANGELOG.md` and keeps the section's head line and its highlights current.
+- compares the index with this commit's paths and stops on anything staged outside them,
+- commits by pathspec (never `git add -A`, and with `-- <paths>`, both sides of a rename); with the default changelog setting the same commit adds a line under `[Unreleased]` in `CHANGELOG.md` and keeps the section's head line and its highlights current.
 
 The commit message follows `commit-format`; the default `auto` keeps the repo's own style.

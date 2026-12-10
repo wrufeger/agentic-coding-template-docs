@@ -82,15 +82,36 @@ copies and import lines back.
 
 ## Status line
 
-Claude Code's status line (`statusLine` in `.claude/settings.json`) shows what is waiting for you
-in `docs/ai/inbox/` and how many open tasks there are — set by the template the first time there is
-none yet. To turn it off for good: set your own `statusLine` command, even a trivial one — the
-template only ever replaces its own previously generated entry, never a different one, so yours
-then stays untouched by every later update. Removing the `statusLine` key outright turns it off
+Claude Code's status line (`statusLine` in `.claude/settings.json`) shows only what is new, for
+example `act · new: 1 question, 2 todos, /act-update · ctx 260k/250k`: every open question for you
+until it is answered, an open todo during its first 24 hours, `/act-update` while a template update
+waits, and the context size with its limit (`context-hint`; with the model's context window in brackets
+when that is larger, `ctx 125k/250k(1M)`). The template sets it the first time
+there is none yet; the board keeps the full list. To turn it off for good: set your own
+`statusLine` command, even a trivial one — the template only ever replaces its own previously
+generated entry, never a different one, so yours then stays untouched by every later update.
+Removing the `statusLine` key outright turns it off
 only until the next `init`/`update` run, which finds none set and adds the template's entry again
 (unless a user-wide one exists by then, see below) — not a lasting way to turn it off. If a
 user-wide `statusLine` already exists (`~/.claude/settings.json`), the project is left with none of
 its own from the start, so the two never overlap — a one-line note says so at setup/update time.
+
+| Key | Value |
+| :--- | :--- |
+| `status-activity` | on |
+
+`status-activity`: `on` \| `off`. `on` (default; a missing key counts as `on`) starts the line with
+what this session is doing: `RUN` (the assistant is working), `WAIT 2 (agent 1, shell 1)` (it waits
+for background work or a running worker) or `IDLE` (nothing this session started is known to still
+run). The template's hooks record it per session under `.act-local/session-state/`. Where the state
+is not known, the line shows no status rather than a wrong `IDLE`: before the first prompt of a
+session, when Claude Code does not pass the list of background work, and after a turn that ended by
+Esc or an API error once background work had been started in it. `IDLE` does not say the session is
+ready to hand over — `act-handover` checks that. It needs a recent Claude Code (built against
+2.1.340): `refreshInterval` in the status line (2.1.101 or later) keeps it current while the session
+is idle, `background_tasks` in the `Stop` hook gives `WAIT` or `IDLE`, and the `Interrupt` hook
+(2.1.335 or later) ends `RUN` after Esc; with an older one `RUN` may stay after Esc. `off` shows the
+line as before and records nothing.
 
 ## Board
 
@@ -313,6 +334,7 @@ refuses") treats `block` as `warn`.
 | `commit-hashes` | warn | `git commit` only, never refuses: a commit hash in backticks (7 to 40 hex characters, with a digit and a letter) in the commit message or in a line added to a staged journal file (`docs/ai/work/ledger/`) that no repository knows (`git cat-file -e <hash>^{commit}`) and that starts no template commit recorded in `.act-lock.json` (working tree, staged or in its history) is named in a note; `block` counts as `warn`, `off` skips it (`R-work-evidence`, details in `topics/checks.md`) |
 | `commit-hashes-repos` | none | further repositories `commit-hashes` looks in: `none`, or a comma-separated list of paths, each relative to the project root or absolute, e.g. `../agentic-coding-template`; a journal can name commits of another repository; a pipe character inside the value gets a backslash in front of it |
 | `cd-git` | block | a Bash call with `cd`/`pushd` and `git` in one chain is refused and `git -C <folder> <command>` in a call of its own named, because Claude Code asks the owner for approval each time for that combination; runs only when `tools` holds `claude-code`; a `cd` into the folder the call runs in does not count; `warn` names the way and lets the call pass, `off` skips it (details in `topics/checks.md`) |
+| `inline-substitution` | block | a Bash call whose `python -c` / `node -e` code holds a backtick or `$(` outside single quotes and not escaped is refused and the way named (write the code to a file and pass its path), because the shell runs that part as a command before Python or Node sees the code; `warn` names the way and lets the call pass, `off` skips it (details in `topics/checks.md`) |
 | `update-branch-hint` | warn | update or settings import on a branch other than the default one: one note that the others get it only with the merge — never refuses, `block` counts as `warn`, `off` drops the note |
 | `update-check` | block | at session start: a note if `.act/` was pulled in without `update.py`, and — at most once a day — a note if the template has moved on; never refuses, `off` skips both |
 | `docs-order` | warn | `act-doctor` only, never refuses: a folder under `docs/project/` with five or more entries and no `README.md`, a file its `README.md` does not name, an index line without a file, a dead relative link, a concept whose questions are all answered; `block` counts as `warn`, `off` skips it (`R-docs-order`) |

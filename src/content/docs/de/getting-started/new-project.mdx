@@ -3,7 +3,7 @@ title: Neues Projekt
 description: Ein neues Projekt aus dem Template im Gespräch mit dem Assistenten starten, und wie die erste Sitzung aussieht.
 sidebar:
   order: 1
-sourceHash: 17750c1afe48558cb893da37ee8b406084e89cc22bc00f3266ad165fb69f5a6b
+sourceHash: 8b9fce04244aeb4a7471c3f3bb3fee1efbf66a313432b4cbf8dd292189d55f42
 ---
 
 import Chat from '../../../../components/Chat.astro';
@@ -79,6 +79,8 @@ Damit alles im Projekt bleibt und nichts gesendet wird, sag:
 <Chat>/act-config feedback local</Chat>
 
 `/act-config` allein listet alle Einstellungen.
+
+Unter Claude Code passt die Einrichtung außerdem [`context-hint`](/agentic-coding-template-docs/de/reference/configuration/#session-length) (die Kontextgröße, ab der der Assistent `/clear` vorschlägt) an das Kontextfenster deines Modells an, wenn dieses Fenster schon bekannt ist; sonst bleibt es bei 250000, und der Sitzungsstart nennt später einen passenden Wert.
 
 ## Das nächste Projekt aus einem Projekt starten
 

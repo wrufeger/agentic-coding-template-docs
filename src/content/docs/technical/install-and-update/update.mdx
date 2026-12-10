@@ -42,6 +42,9 @@ Other options:
 ## Before you start
 
 - **Clean tree.** Commit or finish open work first. Updating needs Git 2.25 or newer.
+- **No running worker.** A real run (also `--catch-up`) stops before its first write while a worker is registered as running, because `protected-watch` would put back the settings and bridges the update writes.
+  - `--plan` and `--versions` write nothing into the project and run anyway. Wait for the worker or stop it, then run again.
+  - The first update to a version that has this check runs under the old script and is not protected.
 - **Source.** The template's address lives in `.act-lock.json` (`template.source`).
   - The source recorded there comes first. A git remote named `template` is used only if the lock names no source,
     and the script says which one it took.
@@ -206,7 +209,8 @@ files, about 4 seconds.
    - Other settings of the scaffold `.act/skeleton/config.md` that `docs/ai/config.md` lacks get no migration. The plan
      names them in a line of its own under `[8/10]` (`config.md lacks scaffold settings: …`), found by key and mark
      (`<!-- act:... -->`), not by heading words. `act-update` then has the assistant add them in `language-docs`,
-     with their default values, as a commit of its own.
+     with the value that applies while the key is missing, as a commit of its own. A row where the scaffold differs
+     from that value (`outside-root`) is entered with it and asked about once, never changed silently.
    - The sections Packages and Archive of the scaffold carry the marks `<!-- act:section-packages -->` and
      `<!-- act:section-archive -->`; a translated heading is found by its mark.
    - A scaffold document whose project copy still carries the `act:default` mark and equals the installed template
@@ -224,9 +228,11 @@ files, about 4 seconds.
      - a local skill that overrides a template skill of the same name, until you keep it with
        `python .act/scripts/doctor.py --accept skill:<name>` or delete it (`own-rules-review`).
      - settings of the scaffold `config.md` that `docs/ai/config.md` lacks (`config-scaffold`): one todo per scaffold
-       state lists them with their default values.
+       state lists them with the value that applies while the key is missing and marks where the scaffold differs.
      - a changed scaffold document whose project copy is translated (no `act:default` mark) or carries the mark but
        was edited: `act-update` files a todo with the scaffold diff; the copy itself is never overwritten.
+     - Such todos are the assistant's own work (`by: assistant`); the board and the session start list them apart from
+       what waits for you.
    - A tier proposal is filed as an inbox question of its own, only once a role has 30 recorded outcomes at a tier and
      at least 60 % of the last 30 were reworked or escalated.
      - It recommends looking at the cases first; its numbers are in a separate report `report-<date>-<time>-tier-numbers-<role>-<tier>.md`.
@@ -258,6 +264,8 @@ files, about 4 seconds.
   - A source that cannot deliver is named and skipped. `packages-update: off`, or no active package, skips the step.
   - `update.py` itself only names a package whose `requires-template` the new template no longer meets or whose
     newer zip is already there.
+- If the `act-update` skill itself changed, `update.py` ends with a note: read the installed skill again and carry out
+  the steps after the run from it, not from the version loaded before.
 - The assistant then adds a journal line with the base-commit change and the number of findings.
 
 If the template has no newer state, `--plan` and the real run both say "nothing to update". A bridge file whose content
@@ -318,6 +326,7 @@ See [Layers and overrides](/agentic-coding-template-docs/concepts/layers/).
 - **A question gets no input:** if `update.py` asks and no input arrives although stdin looks like a terminal (on
   Windows `< /dev/null` counts as one), it takes the safe default instead of stopping with a traceback: no consent to
   the update, and `abort` on local changes in `.act/`.
+- **A worker is running:** `update.py` and the writing commands of `packages.py` (`add`, `remove`, `install`, `update`) refuse and name the running worker. There is no switch to skip this; a worker that crashed without a stop frees its entry after three hours, or `python .act/scripts/worker_scopes.py --free <id>` frees it.
 - **`.act-local` is a link out of the project:** a worker start with a `Write scope:` or `Tests:` line is refused; make
   it a plain folder, or set `worker-write-scope` and `worker-scope-overlap` to `warn`.
 - **Upgrade notes the changelog lacks:** the

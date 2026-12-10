@@ -83,6 +83,10 @@ Ten fixed steps, each printed as `[n/10]`:
 
 `init.py` never overwrites a file the project already has: an existing `CHANGELOG.md` or `README.md` stays.
 
+After `init.py`, `act-setup` fits `context-hint` to the model under Claude Code: `python .act/scripts/context_size.py --suggest-hint` prints `min(250000, 80 % of the context window)` once the status line has recorded this session's window, and the skill sets it with `python .act/scripts/config.py context-hint <value>`.
+
+Without a recorded window the default `250000` stays, and the session start names a better value once a window is known.
+
 ## Special cases
 
 - **Target inside the project:** with `--target` the folder must lie outside the project you run it from (not the project itself, not a folder inside it, also not through a symlink or junction). `init.py` refuses and creates nothing.

@@ -79,6 +79,7 @@ Without a `Cap:` the default of the tier applies:
 - Brackets in a pattern are read literally, so `server/api/[id]/**` names the folder called `[id]`.
 - A shell command whose wildcard reaches outside the scope is refused.
 - With a `Write scope:` line, a target in the system temp directory or the worker's scratchpad is refused like any other target outside the scope.
+- `Write scope: none` followed by a bracket remark, or by `·`, `|`, `;` or `,` and more text, still means `none`.
 - A worker whose assignment has no `Write scope:` line is not restricted by `worker-write-scope`.
 
 ## Checks
@@ -130,7 +131,9 @@ The sentences every role shares live in `R-role-worker`, `R-code-encoding`, `R-w
 
 - Never commit, and never write to `docs/ai/`.
 - Never ask you directly: open questions go back to the orchestrator with the result.
-- Never make a write that a check refused another way (interpreter, script, other tool); report the refusal with the result.
+- Never make a write that a check refused another way (interpreter, script, other tool); report the refusal with the result. A refused call is repeated only in the form its message names.
+- A script or worker that writes files checks its target files against the `Write scope:` before writing, and `git status --short` against its own scope before its result.
+- When a database, service, account or token refuses a login or permission the work needs, stop and report it at once with the error code and message. Never retry with other values, hosts, users or encodings, and never put a property of the secret value into a result (`R-safe-access-refused`).
 - Never start another worker. If a task should be split, it says so and the orchestrator decides.
 - Return a result plus evidence in at most 40 lines, no raw dumps.
 - Mark every assumption as an assumption; the orchestrator confirms it, asks you, or records it, and never leaves it only in the report.
@@ -162,6 +165,7 @@ See the [configuration reference](/agentic-coding-template-docs/reference/config
 
 - Fix a failing check in the code, never by deleting, skipping or loosening the check; the `reviewer` blocks that unless the reason is named.
 - A test that has run red is changed only with your approval for the case (or where the assignment named the change before the first red run); otherwise hand the change back.
+- A test that ran red after a behavior change you have decided is adapted without asking, as strict as before; the reason and the change go into the journal and the `reviewer` checks both. Loosening stays forbidden.
 - A first time-out or abort is re-run once alone; a second one counts as a failure.
 - While a check is red, the orchestrator commits and pushes nothing.
 
@@ -177,7 +181,8 @@ After accepting, reworking, or escalating a result, the orchestrator records the
 - Only outcomes without a reason or with `worker` count toward the window below, since `assignment`, `edge-case` and `decision` are the orchestrator's own.
 - `doctor.py --inbox` looks at the last 30 outcomes of a role at a tier. Once 30 are recorded and at least 60 % were reworked or escalated, it files a proposal for a higher tier as a short inbox question (recommended first: look at the cases first), with the numbers in an inbox report of its own.
 - A filed proposal does not return, even the same day, until 30 more outcomes, and you decide (details: [Tiers and reasoning](/agentic-coding-template-docs/concepts/reasoning/#caps)).
-- Separately, `doctor.py --inbox` asks when a role gets the same rework reason 3 times within 7 days: turn it into a check, make it a rule, or do nothing. Only the reasons `edge-case`, `assignment` and `decision` count here, not `worker` (that one feeds the tier window above). It counts silently and asks at most once in 7 days.
+- Separately, `doctor.py --inbox` asks when a role gets the same rework reason 3 times within 7 days: turn it into a check, make it a rule, or do nothing. Only the reasons `edge-case`, `assignment` and `decision` count here, not `worker` (that one feeds the tier window above). It counts silently and asks at most once in 7 days. When every reason is `edge-case`, it recommends a boundary-case catalogue in the assignment instead of a check.
+- `doctor.py --inbox` also asks when auto mode blocks calls 3 times within 7 days (options: allow, change the procedure, nothing). It no longer asks about checks that refuse workers; their counts go out with feedback of scope `c`.
 
 ## Usage measurements
 
@@ -208,5 +213,8 @@ Model, tier, reasoning, and tools for each role: [Roles reference](/agentic-codi
 - **Older Claude Code:** before 2.1.271 the `omitClaudeMd` field is ignored, so workers get the rules twice, which only costs tokens.
 - **Copilot on Windows:** GitHub Copilot runs the Claude Code hooks in PowerShell and shows the reason of a denial.
 - **Copilot edits:** edits made through Copilot's `apply_patch` tool are not checked.
-- **Workers of an ended session:** such a worker counts as ended once its transcript has been quiet for 15 minutes. `python .act/scripts/worker_scopes.py` lists the not-ended entries; `--free <id>` marks one ended, only when the session's transcript proves that its worker ended.
+- **Copilot on Windows, write scope:** only when `.github/hooks/act.json` runs (its `powershell` form; `tools` holds `copilot` and not `claude-code`), a writing worker binds to its `Write scope:` by claim (role, session, `agent_id`); with `claude-code` in `tools` too (Copilot then runs the hooks from `.claude/settings.json`), or on Linux/macOS, an unbound worker is refused as a precaution, as under Claude Code. Where it binds, an unbound one gets a note instead of the precaution refusal, and `SubagentStop` ends its entry. Start writers of the same role one at a time to have their scopes enforced. `worker_scopes.py --free <id>` frees an entry registered there without a Claude Code session id.
+- **Update while a worker runs:** `update.py` and `packages.py add|remove|install|update` stop before writing while a worker runs, instead of leaving `.act/` new and settings and bridges old. The first update to this version runs unchecked.
+- **Package role copies:** a package's role copy whose frontmatter you changed (other than `model` and `effort`) counts as edited: a package update keeps it and names it in the plan. `exclude` can name a package role or a `-high` variant.
+- **Workers of an ended session:** such a worker counts as ended once its transcript has been quiet for 15 minutes, or at once when `SessionEnd` ends the session with a reason other than `clear`. `python .act/scripts/worker_scopes.py` lists the not-ended entries; `--free <id>` marks one ended, only when the session's transcript proves that its worker ended.
 - **Shared tree:** a project that sets `worker-scope-overlap` to `warn` may let parallel builders share one tree, each with its own test place listed in `docs/project/testing.md` (`R-cost-delegate`). The template default stays `block`.
