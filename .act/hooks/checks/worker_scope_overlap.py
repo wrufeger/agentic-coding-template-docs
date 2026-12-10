@@ -44,7 +44,10 @@
 # checks/event_log.py). These events reach observe():
 #   - SubagentStop, and PostToolUse of the orchestrator's TaskStop (its tool_input.task_id is the agent id;
 #     a worker stopped that way is not seen ending through SubagentStop): the entry is marked ended, not
-#     deleted. The worker no longer counts as running.
+#     deleted. The worker no longer counts as running. Under Copilot, which writes no meta.json, a SubagentStop
+#     whose agent id the meta.json lookup does not find marks the entry that carries that `agent_id`
+#     (write_scope._claim_worker_entry wrote it at the worker's first call); an entry never claimed ends with
+#     its time limit.
 #   - PostToolUse of an Agent/Task call: a worker that ran in the foreground returns with that event and gets
 #     no SubagentStop the check could read, but its meta.json in the session's subagents/ folder says
 #     "requestShape": "foreground" and "finished": true. Only that exact pattern (and an entry of this
@@ -57,6 +60,11 @@
 #     the same agent id, and no new Agent/Task call records anything. If its entry is marked ended, the mark
 #     is cleared and the entry's time renewed: the worker runs again. write_scope finds its scope either
 #     way (an ended entry still binds a call of that agent id to its scope).
+# When an entry is marked ended, the orchestrator gets a note (protected_watch.queue_orchestrator_note, so it
+# reaches it with its next call) for every live test server that test_env.py registered under
+# .act-local/test-env/ for that worker: its `worker` equals the worker's agent id or role, or it names no worker and
+# was started after the worker's start (the entry's "ts"). Only a PID check (test_env.entry_alive), nothing is stopped.
+# The note never changes the verdict of the check, and any failure in it is swallowed (_note_worker_servers).
 # Why marked, not deleted: a deleted entry is gone for the resume, and the restricted scopes of workers
 # started in the meantime then make write_scope's fail-closed fallback refuse the resumed worker's own writes.
 # A worker that crashed without a stop, finished without one the observer can read, or never started (a dialog
@@ -67,8 +75,11 @@
 # `Write scope:` line says that it counts as everything until its worker demonstrably ends or the time limit passes,
 # and that a reading worker with `Write scope: none` and no `Tests:` line never blocks.
 #
-# A session that ends takes its workers with it, but their entries stay, and TaskStop of a later session does not
-# know them. An entry stores the session id of its start ("session"). In another session an entry counts as ended
+# A session that ends takes its workers with it: SessionEnd with any reason but "clear" marks every entry whose stored
+# session equals the event's session_id as ended (observe), the same mark SubagentStop sets. A /clear (SessionEnd
+# reason "clear", SessionStart source "clear") ends nothing: background workers may go on after it. A session
+# that dies without that event (a closed console, a restart of the machine) leaves its entries, and TaskStop of a later
+# session does not know them. An entry stores the session id of its start ("session"). In another session an entry counts as ended
 # when its worker's transcript (<project folder>/<session>/subagents/agent-<id>.jsonl, the worker found through
 # its meta.json "toolUseId") does not exist or has not grown for _OTHER_SESSION_QUIET; a folder or file that
 # cannot be read counts as still running (fail closed) and the refusal says so. An entry of the current session,
@@ -116,6 +127,7 @@ from .shell_targets import (
 )
 from .write_scope import (
     _INLINE_DYNAMIC_RE,
+    _OVERLAP_ENTRY_TTL,
     _SAFE_ID_RE,
     _UNRECORDED_TOLD,
     _assignment_scope,
@@ -126,6 +138,7 @@ from .write_scope import (
     _read_json_object,
     _record_worker_scope_problem,
     _refuse_unrecorded_start,
+    _registration_scope,
     _split_glob_prefix,
     _store_worker_scope_entry,
     _target_forms,
@@ -140,9 +153,9 @@ __all__ = [
     "observe",
 ]
 
-# Shorter than write_scope's 24 h: a crashed worker or a start refused by a later check leaves an
-# entry that would otherwise lock its area for a day. Longer than a normal assignment.
-_OVERLAP_ENTRY_TTL = timedelta(hours=3)
+# _OVERLAP_ENTRY_TTL (3 h, shorter than write_scope's 24 h: a crashed worker or a start refused by a later check
+# leaves an entry that would otherwise lock its area for a day; longer than a normal assignment) is defined in
+# write_scope, which the claim of a Copilot worker needs as well, and re-exported here.
 _FUTURE_SLACK = timedelta(minutes=5)  # a timestamp further ahead is invalid, not "running"
 _OTHER_SESSION_QUIET = timedelta(minutes=15)  # an other-session worker whose transcript has not grown this long ended
 _TABLE_LIMIT = 250_000  # pattern length product up to which two globs are compared exactly
@@ -364,7 +377,7 @@ def check_worker_scope_overlap(payload: dict) -> int:
     except RuntimeError:
         return 0
 
-    new = _assignment_scope(prompt, root, tool_input.get("subagent_type"))
+    new = _registration_scope(_assignment_scope(prompt, root, tool_input.get("subagent_type")), tool_input)
     session = payload.get("session_id")
     if isinstance(session, str) and _SAFE_ID_RE.match(session):
         new = dict(new, session=session)  # kept in the entry: a later session tells a dead worker from a live one
@@ -861,10 +874,49 @@ def _remove_worker_scope(root: Path, tool_use_id: str) -> None:
             time.sleep(0.05)  # Windows: briefly held open by a concurrent reader; the TTL is the last resort
 
 
-def _mark_worker_scope(root: Path, tool_use_id: str, ended: bool) -> None:
+def _moment_of(text: object) -> Optional[datetime]:
+    try:
+        moment = datetime.fromisoformat(text) if isinstance(text, str) else None
+    except ValueError:
+        return None
+    if moment is not None and moment.tzinfo is None:
+        moment = moment.astimezone()  # a naive time is local time (test_env writes its own with an offset)
+    return moment
+
+
+def _note_worker_servers(root: Path, entry: dict, agent_id: object) -> None:
+    """A worker ended: for each live test server registered for it (test_env.py, `.act-local/test-env/`) one note
+    to the orchestrator that names the port and the stop command. Registered for it: `worker` equals the agent id or
+    the role of the start, or, with no `worker`, the server was started after the worker's start (the entry's "ts").
+    Never raises, never changes a verdict; only when the folder exists, and only a PID check."""
+    try:
+        if not (root / ".act-local" / "test-env").is_dir():
+            return
+        import test_env
+        names = {name for name in (agent_id, entry.get("agent_id"), entry.get("role")) if isinstance(name, str) and name}
+        begun = _moment_of(entry.get("ts"))
+        label = agent_id if isinstance(agent_id, str) and agent_id else entry.get("role") or "?"
+        for server in test_env.live_entries(root):
+            started = _moment_of(server.started)
+            if server.worker:
+                if server.worker not in names:
+                    continue
+            elif begun is None or started is None or started <= begun:
+                continue
+            from . import protected_watch
+            protected_watch.queue_orchestrator_note(
+                str(root).replace("\\", "/"),
+                f"[act] note: worker {label} ended while its registered test server on port {server.port} "
+                f"(slot {server.slot}) still runs -- python .act/scripts/test_env.py stop {server.port}")
+    except Exception:  # noqa: BLE001 - a note must never break the check or the event
+        return
+
+
+def _mark_worker_scope(root: Path, tool_use_id: str, ended: bool, agent_id: object = None) -> None:
     """Mark the entry of one Agent/Task start as ended (the worker stopped), or clear that mark and renew
     the entry's time (the worker runs again). Nothing else of the entry changes; an entry that is missing,
-    unreadable or already in that state is left alone, and none is created."""
+    unreadable or already in that state is left alone, and none is created. Marking an entry ended also
+    queues the note on the worker's live test servers (_note_worker_servers)."""
     path = _worker_scope_file(root, tool_use_id)
     entry = _read_json_object(path) if path is not None else None
     if path is None or entry is None or _entry_has_ended(entry) == ended:
@@ -875,16 +927,19 @@ def _mark_worker_scope(root: Path, tool_use_id: str, ended: bool) -> None:
     else:
         entry.pop("ended", None)
         entry["ts"] = now
-    _store_worker_scope_entry(path, entry)
+    stored = _store_worker_scope_entry(path, entry)
+    if ended and stored:
+        _note_worker_servers(root, entry, agent_id)
 
 
-def _mark_agent_scope(payload: dict, agent_id: object, ended: bool) -> None:
+def _mark_agent_scope(payload: dict, agent_id: object, ended: bool) -> bool:
     """Find the entry of the worker `agent_id` through its meta.json ("toolUseId") in the session's
     subagents folder (payload transcript_path) or next to the worker's own transcript
     (agent_transcript_path) and mark it (_mark_worker_scope). An id that is not a safe filename, a meta.json
-    that is missing or has no toolUseId: nothing happens."""
+    that is missing or has no toolUseId: nothing happens. True when a meta.json named a toolUseId (the entry is
+    marked if there is one), False when nothing was found that way."""
     if not isinstance(agent_id, str) or not _SAFE_ID_RE.match(agent_id):
-        return
+        return False
     metas: list[Path] = []
     transcript = payload.get("transcript_path")
     if isinstance(transcript, str) and transcript:
@@ -897,8 +952,50 @@ def _mark_agent_scope(payload: dict, agent_id: object, ended: bool) -> None:
         meta = _read_json_object(meta_path)
         tool_use_id = meta.get("toolUseId") if meta else None
         if isinstance(tool_use_id, str) and tool_use_id:
-            _mark_worker_scope(root, tool_use_id, ended)
-            return
+            _mark_worker_scope(root, tool_use_id, ended, agent_id)
+            return True
+    return False
+
+
+def _end_session_scopes(session: object) -> None:
+    """SessionEnd with a reason other than "clear": the session's workers end with it, so mark every entry that
+    stores exactly this session id as ended (_mark_worker_scope, as SubagentStop does). An entry that stores another
+    session, none, or whose "session" is not a string equal to `session`, is left alone, and so is an empty or
+    missing `session`: it matches nothing."""
+    if not isinstance(session, str) or not session:
+        return
+    root = actlib.repo_root()
+    try:
+        files = sorted(_worker_scopes_dir(root).glob("*.json"))
+    except OSError:
+        return
+    for path in files:
+        entry = _read_json_object(path)
+        if entry is None or entry.get("session") != session:
+            continue
+        _mark_worker_scope(root, path.stem, True, entry.get("agent_id"))
+
+
+def _mark_claimed_scope(agent_id: object, session: object = None) -> None:
+    """SubagentStop of a worker whose end the meta.json mapping could not find (Copilot writes none): mark the entry
+    that carries this `agent_id` (written by write_scope._claim_worker_entry) as ended. Entries of other workers,
+    and an entry nobody claimed, are left alone (the latter ends with its time limit). An entry that stores another
+    session than the stop's (both set) is another worker's: the same id in another session ends nothing here."""
+    if not isinstance(agent_id, str) or not agent_id:
+        return
+    root = actlib.repo_root()
+    try:
+        files = sorted(_worker_scopes_dir(root).glob("*.json"))
+    except OSError:
+        return
+    for path in files:
+        entry = _read_json_object(path)
+        if entry is None or entry.get("agent_id") != agent_id:
+            continue
+        stored = entry.get("session")
+        if isinstance(stored, str) and stored and isinstance(session, str) and session and stored != session:
+            continue
+        _mark_worker_scope(root, path.stem, True, agent_id)
 
 
 _FOREGROUND_META_LIMIT = 100  # meta.json files of one session looked at for a finished foreground worker
@@ -955,6 +1052,8 @@ def _end_foreground_worker(payload: dict) -> None:
 
 def observe(event: str, payload: dict) -> None:
     """SubagentStop and the orchestrator's TaskStop (PostToolUse): mark the stopped worker's entry ended.
+    SessionEnd with a reason other than "clear" (a missing reason too): mark every entry stored with that event's
+    session id ended (_end_session_scopes); SessionEnd "clear" and every SessionStart change nothing.
     SubagentStart: clear that mark when a stopped worker is continued. PostToolUse of an Agent/Task call: mark
     the entry ended when that worker ran in the foreground and has finished (_end_foreground_worker; a
     background agent gets the same PostToolUse right at its start and keeps its entry). PostToolUseFailure of an
@@ -980,6 +1079,11 @@ def observe(event: str, payload: dict) -> None:
                 _end_foreground_worker(payload)
             return
         if event in ("SubagentStop", "SubagentStart"):
-            _mark_agent_scope(payload, payload.get("agent_id"), event == "SubagentStop")
+            found = _mark_agent_scope(payload, payload.get("agent_id"), event == "SubagentStop")
+            if event == "SubagentStop" and not found:
+                _mark_claimed_scope(payload.get("agent_id"), payload.get("session_id"))
+            return
+        if event == "SessionEnd" and payload.get("reason") != "clear":
+            _end_session_scopes(payload.get("session_id"))
     except Exception:  # noqa: BLE001 — an observer must never break the event
         return

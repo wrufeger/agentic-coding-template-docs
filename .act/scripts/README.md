@@ -17,9 +17,10 @@ One row per script under `.act/scripts/`; the per-script sections below are each
 | `adopt_scan.py` | Read-only sighting of an existing project's documentation and AI-tooling material, before adoption (skill `act-adopt`). Walks the target… | direct (used by skill `act-adopt` (stage 6); names the packages a target already has) |
 | `advisory.py` | Warnings from the template author to projects running an affected template version ("advisories"). The template source carries an orphan… | direct (session start fetches daily in the background; `--ack` also by the chat sentences) |
 | `board.py` | Generate the board — a fully derived snapshot (current branch, last commit, dirty state, recent journal entries, one "Waiting for you" list… | direct |
+| `board_sections.py` | The parts of the board that describe the project's setup rather than its work, read by board.py: the template line under "Status", the… | library |
 | `compact_check.py` | Check the sections of the archive collection files (`entries.py compact`) against their full text, and the monthly overview against the ids… | skill `act-compact` |
 | `config.py` | Show and set the settings in docs/ai/config.md without a model: the overview of every setting, one setting with its allowed values… | direct (also answers `/act-config` through dispatch.py) |
-| `context_size.py` | Context size of the running Claude Code session, for the status line ("ctx 127k/180k": size and `context-hint` limit) and for the one-time… | direct (also imported by the status line and the context hint) |
+| `context_size.py` | Context size of the running Claude Code session, for the status line ("ctx 127k/250k": size and `context-hint` limit; "ctx 127k/250k(1M)"… | direct (also imported by the status line and the context hint) |
 | `doctor.py` | Mechanical half of the reconcile skill `act-doctor` — the cheap checks that run after every update and on demand, without a model in the… | direct (judging the findings: skill `act-doctor`) |
 | `entries.py` | Create and account for the project's short-lived entry files — tasks, backlog items, journal entries, and docs/ai/inbox/ entries (question… | direct |
 | `feedback.py` | Voluntary feedback from a derived project to the template author — so real work in real projects turns into better default rules, scripts… | skill `act-feedback` (`--status`/`--due` alone are direct) |
@@ -52,44 +53,53 @@ One row per script under `.act/scripts/`; the per-script sections below are each
 | `settings_format.py` | Data model, parser and serializer for the settings file ("settings.md") — the portable snapshot of a project's own rule deviations (and, in… | library |
 | `settings_load.py` | `act-load-settings` — import a portable settings file (or several) into this project: the counterpart to settings_export.py. Runs the same… | skill `act-load-settings` |
 | `skills.py` | List the project's skills like a man page (name + one-line description from each `SKILL.md`'s frontmatter), or print one skill's `SKILL.md`… | direct (used by skill `act` and by dispatch.py's `/act` fast path) |
+| `test_env.py` | Start, list and stop the test servers of a project on the ports it reserved for them, and clean up what is left. A server started here gets… | direct (starts, lists and stops the test servers on the port range of the `act:test-env` section of `docs/project/testing.md`; `start` runs the command given after `--`, `stop` ends only a server of this project (port, command line, process tree); `list`, `tidy` and `stop` start nothing) |
 | `tiers.py` | Resolve a role's tier/reasoning -- never a real model name anywhere else under .act/ -- into a concrete model alias/effort pair for one… | library |
 | `unit_copies.py` | tool copies for a project's own skills and roles — a skill written by hand under docs/ai/local/skills/<name>/ gets its copies under… | direct (session start and update.py call it; run by hand to create the copies at once) |
 | `update.py` | Pull a newer state of the template into an already-initialized project. Ten steps, always in the same order: fetch the template into a temp… | skill `act-update` (`--plan` and `--versions` alone are direct (skill `act-version`); names each active package's `requires-template` and a newer zip, fetches no package and runs no package code) |
 | `usage.py` | Local usage counter — how often each role starts, at which tier/model; how often each skill, slash command, script and checklist is used… | direct |
 | `watch_run.py` | Watches a test or probe run while it is still going and reports the first red line at once, instead of leaving the failure unnoticed until… | direct (for a test or probe run expected to take longer than about five minutes; `R-cost-wait`) |
 | `whiteboard.py` | The per-person whiteboard `docs/ai/whiteboard-<identity>.md` — one versioned file for every person on a project, written by that person as… | direct (session start and init call it; run by hand to record entries as processed) |
+| `worker_block.py` | one test, shared by update.py and packages.py, for "a worker is running in this project". | library |
 | `worker_scopes.py` | Free the recorded write scope of a worker of THIS session that demonstrably ended. The orchestrator's Agent/Task start records an entry… | direct (the overlap refusal names it; `--free` only with a transcript proof that the worker ended) |
 
 ## Libraries (no CLI, imported only)
 
 - `act_profile.py` — The scope of the template inside one project — docs/ai/config.md § Scope: `profile` (minimal | standard | full) and `exclude` (a comma list…
 - `actlib.py` — Shared library for every script under .act/scripts/ and .act/hooks/ — the single place that knows how to resolve template vs. project…
+- `board_sections.py` — The parts of the board that describe the project's setup rather than its work, read by board.py: the template line under "Status", the…
 - `feedback_privacy.py` — The privacy checks that decide whether a string may leave the project as part of a feedback payload (.act/scripts/feedback.py) — patterns…
 - `frontmatter.py` — One shared frontmatter parser for every "---\n...\n---\n" block under .act/ and docs/ai/local/ -- used to be two: tiers.py's…
 - `incidents.py` — The incident log. Hooks and scripts note what went wrong without stopping anyone and that the human should see later: a protected file a…
 - `package_load.py` — Loading of the active packages (the lock's `packages` record, folders under .act-local/packages/): what a package brings takes effect in…
 - `settings_format.py` — Data model, parser and serializer for the settings file ("settings.md") — the portable snapshot of a project's own rule deviations (and, in…
 - `tiers.py` — Resolve a role's tier/reasoning -- never a real model name anywhere else under .act/ -- into a concrete model alias/effort pair for one…
+- `worker_block.py` — one test, shared by update.py and packages.py, for "a worker is running in this project".
 
 ## `act_local_tidy.py`
 
 Call: direct (session start runs it daily in the background; `--task` is a step of skill `act-commit`)
 
 ```text
-usage: act_local_tidy.py [-h] [--list | --apply | --task ID]
+usage: act_local_tidy.py [-h] [--list | --apply | --task ID | --folder <YYYYMMDD>-<slug>]
 
 Keep .act-local/ small: removes tmp/ entries older than 7 days that belong to no open task, all
 but the newest 5 backups, and unknown old entries. Without an option the plan is listed and
 nothing is written.
 
 options:
-  -h, --help  show this help message and exit
-  --list      list what would be removed (default); writes nothing
-  --apply     remove per the plan, honouring `act-local-tidy` (block|warn|off) in
-              docs/ai/config.md and the report-first rule (removal only on a calendar day after a
-              report-only result was shown; a hand run that only reports counts as shown)
-  --task ID   remove .act-local/tmp/<ID> and .act-local/tmp/<ID>-* of any age (the act-commit
-              step)
+  -h, --help            show this help message and exit
+  --list                list what would be removed (default); writes nothing
+  --apply               remove per the plan, honouring `act-local-tidy` (block|warn|off) in
+                        docs/ai/config.md and the report-first rule (removal only on a calendar
+                        day after a report-only result was shown; a hand run that only reports
+                        counts as shown)
+  --task ID             stop the registered test servers of task <ID> and every expired one, then
+                        remove .act-local/tmp/<ID> and .act-local/tmp/<ID>-* of any age (the act-
+                        commit step)
+  --folder <YYYYMMDD>-<slug>
+                        remove exactly .act-local/tmp/<name> of any age (a skill's dated folder
+                        once it is done)
 ```
 
 ## `adopt.py`
@@ -451,7 +461,7 @@ options:
 Call: direct (also imported by the status line and the context hint)
 
 ```text
-usage: context_size.py [-h] [--transcript TRANSCRIPT] [--report] [--json]
+usage: context_size.py [-h] [--transcript TRANSCRIPT] [--report] [--json] [--suggest-hint]
 
 Context size of the running session, from its transcript.
 
@@ -462,6 +472,8 @@ options:
                         (CLAUDE_CODE_SESSION_ID), else the newest of this project
   --report              whole-session report: base load, cache hit rate, cache breaks
   --json                print the whole-session report as JSON (implies --report)
+  --suggest-hint        print min(250000, 80 % of this session's window) rounded down to 1000;
+                        exit 1 and print nothing when the window is unknown
 ```
 
 ## `doctor.py`
@@ -479,8 +491,8 @@ options:
   --json        machine-readable output
   --inbox       also write docs/ai/inbox/report-<YYYYMMDD-HHMM>-doctor.md if there are findings (a
                 later run rewrites the newest open one in place), and one inbox question per new
-                tier proposal, per check that refused workers often and per group of findings with
-                a choice
+                tier proposal and per group of findings with a choice; closes an unanswered
+                question about refusing checks of an earlier version
   --accept ID   accept the current template text for ID, a rule id or skill:<name> (repeatable)
   --accept-all  accept the current template text for every stale override/off
 ```
@@ -1496,6 +1508,29 @@ positional arguments:
 options:
   -h, --help  show this help message and exit
   --check     lint every skill's description and body; exit 1 if there is an error
+```
+
+## `test_env.py`
+
+Call: direct (starts, lists and stops the test servers on the port range of the `act:test-env` section of `docs/project/testing.md`; `start` runs the command given after `--`, `stop` ends only a server of this project (port, command line, process tree); `list`, `tidy` and `stop` start nothing)
+
+```text
+usage: test_env.py [-h] command ...
+
+Start, list and stop the test servers of this project on the port range of the `<!-- act:test-env
+-->` section of docs/project/testing.md. Only servers this script started are ended: port in the
+range, not an owner port, and the registered process or its descendant. Exit 0 done, 1 failed, 2
+usage or section error, 3 refused, 4 nothing listens, 5 no free slot.
+
+positional arguments:
+  command
+    start     start a command on a free slot; prints the port
+    stop      stop a test server of this project by port, slot or task
+    list      list the registered test servers
+    tidy      remove dead entries, stop expired servers
+
+options:
+  -h, --help  show this help message and exit
 ```
 
 ## `unit_copies.py`

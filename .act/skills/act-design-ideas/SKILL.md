@@ -1,6 +1,6 @@
 ---
 name: act-design-ideas
-description: Use when asked for design ideas, variants for a component or page, or what something could look like, before any code exists. Produces three to four preview images from a description, screenshots or links. Not for building the chosen one - use act-design-build.
+description: Use when asked for design ideas, variants for a component or page, or what something could look like, before any code exists. Not for building the chosen one - use act-design-build.
 ---
 
 # Design variants to choose from
@@ -45,5 +45,5 @@ offer to set one up, don't fake it with descriptions called "drafts".
 
 - No project code — only the throwaway folder; `act-design-build` implements.
 - At most four variants; more becomes undecidable.
-- The throwaway folder is gitignored and cleared by `act-local-tidy`; a variant that matters moves in as one file, not the folder.
+- The throwaway folder is gitignored and cleared by `act-local-tidy`; a variant that matters moves in as one file, not the folder; once the pick is made, `python .act/scripts/act_local_tidy.py --folder <YYYYMMDD>-<slug>` removes the folder.
 - Steps 1 and 7 need the live conversation; only building the variants in step 4 is delegated.

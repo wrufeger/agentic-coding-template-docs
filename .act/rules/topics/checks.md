@@ -49,21 +49,17 @@ after a delivery, the same events come again.
 per day and role, `main` for the main session; the check's module name and the role name only, never a command or a
 path; days older than 30 are dropped). Next to it a class per refusal is counted (`checks.<check>.classes`, per day): a
 word of a fixed set the check names itself (`protected-path`, `outside-scope`, `inline-code`, `read-only-scope`,
-`scope-unbound`, `system-temp`; a check that names none is counted without one), never text of the call. Counting never changes a check's verdict, also when it fails. `doctor.py --inbox`
-files one question when the same check refused workers at least 3 times within 7 days, not again while one is open and
-not within 7 days of the last one. Its proposal never loosens the check: it proposes one sentence for the body of the
-role's bridge (`.claude/agents/<role>.md`, which an update never replaces; a `<role>-high.md` the role's row no longer
-calls for is removed with a backup; a file `docs/ai/local/agents/<role>.md` with a template role's name is not read,
-it is the place of an own role) or the assignment header that tells the worker beforehand what the check does not allow, with the options adopt,
-reword, do nothing. The sentence follows the most frequent class of the window where one is listed below as
-`<check> (<class>)`, else it is the check's own; a check without one gets a generic sentence. When a file the worker
-reads already carries that sentence (the role's bridge, `docs/ai/local/rules.md`, `docs/project/coding_rules.md` or a rule file
-the workers load; compared without backticks, emphasis and line breaks), the options become report to the template,
-adopt anyway, reword, do nothing, the question names those files, and only the blocks after the last commit of the
-carrying file (without a commit, its modification date) count, from the day after it. When the proposal is not the `read-only-scope` sentence, a class of that kind was counted and a blocked role has no write
-tool (its bridge `tools:` names neither `Write` nor `Edit`) and does not carry it, option a) adds the `read-only-scope` sentence for those roles.
-The sentences are these:
+`scope-unbound`, `system-temp`; a check that names none is counted without one), never text of the call. Counting never changes a check's verdict, also when it fails.
+`doctor.py --inbox` files no question about a refusing check: a question of an earlier version about one (file name
+`Q<n>-worker-refusals-<check>.md`) that is still open and has no text under its answer label gets a note that the
+template no longer asks, is set to `status: done` and archived, in the docs language; one with an answer is left as it is.
+Where the counts do not go out with the feedback (`feedback: off` or `local`, or a `feedback-scope` without `c`, the
+scope that sends `usage`), the `doctor.py` report names them in one line, never as an inbox entry: `Check refusals (30
+days): write_scope 4 (builder 3, main 1), cd_git 1 (explorer 1)`, every counted role including `main`, by count
+descending, then name. With a setting that sends `usage`, the counts go out with the feedback and the line is absent.
+What each sentence asks for now stands in the refusal message of its check and in `R-role-worker`; the list stays word for word as reference for the update's comparison, the sentences are these:
 
+<!-- act:refusal-sentences-start -->
 - `cd_git`: Git in another folder runs only as `git -C <folder written out> <command>`, alone in its call: no `cd` or `pushd` in the same call, not even for another command such as a test run, and never from a script or interpreter with `cwd=` set to that folder.
 - `write_guard`: Never write under `.act/` of this project (the template's own files); a project-specific version goes into `docs/ai/local/<same path>`. In a throwaway copy under `.act-local/tmp/`, show the place in the command: the path written out, or a variable set once to a literal before its first use; `cd` only to a folder written out.
 - `write_scope` (`inline-code`): Write a file with the Write or Edit tool inside your `Write scope:`, not through inline interpreter code; name any other file and the change it needs in your result.
@@ -83,6 +79,7 @@ The sentences are these:
 - `outside_root`: Read and write only inside the project and the places your assignment names; a path outside, also in a `cd`, is refused, so name it in your result instead.
 - `encoding_hint`: Before writing to an existing file that is not UTF-8, keep its encoding; the first write to such a file is refused once.
 - `worker_cap`: Keep to the `Cap:` of your assignment: past it you are refused, so report what is done and what is left.
+<!-- act:refusal-sentences-end -->
 
 **When a check itself fails.** `secret-read` and `outside-root` fail closed: if the module cannot be imported or
 raises on a call, every tool they otherwise look at is refused (`secret-read`: Read, Grep, Bash and PowerShell;
@@ -92,7 +89,8 @@ cannot be imported; `warn` does not soften it). A tool they never look at stays 
 into; the owner starts `.act/scripts/doctor.py` with the `!` prefix. If the
 dispatcher cannot import its own helpers, every tool is refused (PreToolUse). Every other check that can refuse
 (`secret-scan`, the danger and dependency scans of `security-check`, `git-discard`, `commit-hashes`, `cd-git`,
-`commit-pathspec`, `recursive-delete`, the `worker-*` checks, `status-poll`) refuses the call it was to look at as well:
+`inline-substitution`, `commit-pathspec`, `recursive-delete`, the `worker-*` checks, `status-poll`)
+refuses the call it was to look at as well:
 the tools and callers it judges are listed in `_REFUSING_SCOPE` of `dispatch.py` (the shell checks only Bash and
 PowerShell; `commit-hashes` only a `git commit` of the main session; `worker-cap` every call of a worker but its
 `SubagentHandback`, which always goes through). The text names the check, the exception class, the row that switches
@@ -171,6 +169,10 @@ file that cannot carry a comment (JSON) a line listed in `docs/ai/local/secret-a
 <reason>` (the hold message prints the finished entry); also a line of `.act-lock.json` at the project root that holds
 only a rule ID and a 64-digit hex digest (an override hash). Switch: `secret-scan` (`block`, `warn`, `off`).
 
+The pathspecs of `git add` and `git commit` that `secret-scan` follows leave out the target of a redirection: a word
+that follows an operator (`>`, `>>`, `2>`, `2>>`, `&>`, `&>>`, `>|`, `<`) or is joined to one (`2>/dev/null`) is no
+pathspec, so `git add a 2> b` scans `a` only.
+
 Limit: each added line is checked on its own, so a SQL string continued on the next line is not seen by danger-scan.
 `danger-scan` (switch `security-check`; `act:allow-danger` exempts a line) holds the first commit per reader, file and
 pattern and lets the second attempt through; its patterns, PHP file types and SQL heuristics are in `danger_scan.py`.
@@ -226,12 +228,32 @@ the exception trades some safety for comfort and holds only while nothing lies a
 More generally a read names nothing, and is left out, where the command text does not show a place: a path that does not exist on the disk (`cat /contacts.json`,
 `grep x /de/link-collection`, `C:/nothing/x`, a mistyped file `D:/dev/proj/tests/x.ts` under an existing folder; on
 Windows a POSIX-rooted word counts as existing when one reading of its first segment does), and a shell word with a
-variable or substitution (`cat /etc/$f`). A write is never left out this way: it can create the place. Limit: a file
+variable or substitution (`cat /etc/$f`), except a word that begins with an environment variable in the form its shell
+expands (next paragraph). A write is never left out this way: it can create the place. Limit: a file
 created between the check and the read is read unseen. A brace expansion in a read word (`cat /x/{a,b}.txt`,
 `{1..3}`) is judged as every word it stands for, up to 63 words; a range is counted before it is built, and a larger
 one stays an unexpanded word. A word with a quoted or escaped brace, a value cut out of such a word
 (`--in='/x/{a,b}'`) and a string literal of inline code (`python -c "open('/x/{a,b}')"`) are not expanded. The
 refusal names the word as typed and the expanded word.
+
+A shell word that begins with an environment variable is judged as the path it expands to, with the value from the
+environment of the hook, when the variable has a non-empty value and the word has the form its shell expands: in Bash
+`$NAME` or `${NAME}` with exactly that name (on Windows only a name in capitals, because the environment ignores case
+there; never `$_`), in PowerShell `$env:NAME` or `${env:NAME}` (a `$name` there is a session variable), and `%NAME%` only
+in the text of `cmd /c`. Every other form (a variable in the middle of a word, `$HOME` and the other home tokens, which
+are resolved as always, a single-quoted or escaped `$`, a variable without a value, a variable the command sets itself)
+keeps the verdict above: the value is the hook's, which can differ from the shell's.
+
+Words that are text, not places: the script of `sed` is the word behind `-e`, `--expression`, `--expression=`, or a
+bundle of no-value short options that ends in `e` (`-ne`, `-Ee`; not `-ie`), else the first word that is no option when
+none of `-e`, `--expression`, `-f`, `--file` is there; the file words behind it are judged as ever. In the inline code of
+`python -c` and `node -e`/`-p`, a string literal that starts with `/` and holds a character of a pattern (a backslash, one
+of `^ * + ? ( ) [ ] { } |`, a blank, or a `$` that no letter, `_` or `{` follows) is the text of a pattern, no place
+(`re.sub(r'/usr/(bin|lib)/', ...)`); a literal that starts with `//` is one only with such a character of its own
+(`//nas/share/x.csv` is a place). The same words in the body of an unquoted heredoc that `cat`, `tee`, `git` or `gh`
+reads, alone on its line apart from output redirections, are no places either; a body line with `$(` or a backtick, a
+heredoc a shell may run and a heredoc followed by a pipe stay judged. All of it is off when the command line names a
+file API (see above).
 
 Two scripts write outside the project, only when the human explicitly asks: `id_links_install.py` to `~/.act/id-links/`
 and `act-export-settings --profile` to the user's config folder (`settings.md`; an existing file is first copied to
@@ -333,6 +355,12 @@ writes `.claude/settings*.json`, `.claude/agents`, `.claude/skills`, `.claude/co
 `.devcontainer/**`, `.devcontainer.json`, `.envrc` or `.mcp.json`; nobody adds a `folderOpen` task to
 `.vscode/tasks.json` or a `*.code-workspace` with a file tool, or writes `.vscode/tasks.json` with a shell command; the
 human writes such a file themselves.
+
+A read of a protected file (`.git/config` included, also of an embedded repository) is no write when the program is
+`Select-String`, `sls`, `Get-Content`, `gc`, `type`, `cat`, `head`, `tail`, `grep`, `rg` or `findstr`, the file is an
+input operand of it and no target of a redirection (`>`, `>>`, `Out-File`, `Set-Content`, `Add-Content`,
+`Tee-Object`), and no other link of the chain writes there. A PowerShell read behind `$var =` or inside a script block
+is no write either. The text of the refusal names `git config --get <key>` as the way to read a value.
 
 The body of a quoted heredoc is read as commands (a line `cp x .git/hooks/p` is a copy) unless the whole command only
 stores it as text; `cat > <note>` into a plain relative `.md`, `.txt`, `.json`, `.log` or `.csv` file outside every
@@ -556,8 +584,8 @@ the wsl line counts as `--cd` for the git calls of that line. The commands of th
 (`Parse.wsl_lines`, options dropped, `/mnt/<x>/…` the drive) by four more checks, Bash and PowerShell: `recursive-delete`
 (`wsl rm -rf build`), `secret-read` (`wsl cat .env`), `worker-run-watch` (`wsl python x.py` is a script run) and
 `worker-git-write` for a program `git-<name>` (`wsl git-lfs pull`, the wsl words in its prefix). Limits: `outside-root` and
-`write-guard` read the line themselves, `secret-scan`, `danger-scan`, `deps-scan` and `cd-git` do not follow it (`cd-git`
-sees a command `wsl`).
+`write-guard` read the line themselves, `secret-scan`, `danger-scan`, `deps-scan`, `cd-git` and `inline-substitution`
+do not follow it (`cd-git` sees a command `wsl`).
 
 `worker-run-watch` (`warn` default, `off` skips it, `block` counts as `warn`; it never refuses and never resets)
 reports what a worker's script or program changed, because the other checks read the text of a call and cannot see what
@@ -603,7 +631,9 @@ Throwaway material (probes, scratch projects, clones, output files) goes into `.
 into the system temp directory and never directly under `.act-local/`. Work with no task (a skill run, a doctor
 report, feedback intake) takes `.act-local/tmp/<YYYYMMDD>-<slug>/` (date in digits, no hyphens); `act-local-tidy`
 clears it after 7 days like any entry whose name does not start with an open task's id. The orchestrator removes a task's folders when
-it commits the task (`python .act/scripts/act_local_tidy.py --task <id>`); whoever made a folder removes it earlier.
+it commits the task (`python .act/scripts/act_local_tidy.py --task <id>`); whoever made a folder removes it earlier, a
+dated one with `python .act/scripts/act_local_tidy.py --folder <YYYYMMDD>-<slug>` (exactly that folder, any age; another
+name is a usage error, exit 2).
 Git run in a subfolder that is not a repository of its own acts on the project's repository: set
 `GIT_CEILING_DIRECTORIES` to the throwaway folder (`.act-local/tmp/<name>`), or call git only on a repository of its
 own; a worker's git probe follows `R-role-worker` (`git init` first, stop unless `git rev-parse --show-toplevel`
@@ -661,7 +691,11 @@ entry directly under `.act-local/` that no template script creates. `act-local-k
 after a report-only result was shown, so the first result in a project is a report with the date the next start may
 remove. `python .act/scripts/act_local_tidy.py` lists the plan without removing anything. Limits: an entry that a
 parallel session uses for more than 7 days without an open task id in its name is removed — name it with the task id
-or list it in `act-local-keep`; a task file without an `id:` line protects no folder.
+or list it in `act-local-keep`; a task file without an `id:` line protects no folder. A `tmp/` folder that is, or
+contains, the folder of a live test server registered under `.act-local/test-env/` (`test_env.py`, `topics/test-env.md`)
+stays whatever the age or the way it was asked for, with a line naming the folder, the port and the stop command;
+`--task` stops that task's registered servers first, and the daily run (`block`) drops registered servers whose process
+is gone and ends nothing. If the registry cannot be read, a line says so and the folders stay.
 
 `throwaway-place` (switch in `docs/ai/config.md` § Checks; `warn`, the default and the value of a missing row, notes;
 `off` says nothing; `block` counts as `warn`) notes, never refuses, when the main session writes into the wrong
@@ -784,6 +818,30 @@ the call runs in (the project root, `cd .`, `cd sub/..`) does not count; a `cd` 
 made inside a program is not seen. A crash of the check refuses the Bash call it was to look at, by the dispatcher,
 naming the check, the exception class, `cd-git: off` and `.act/scripts/doctor.py`.
 
+## `inline-substitution` — a backtick or `$(` in the code of `python -c` / `node -e` (no rule of its own)
+
+The shell runs a backtick or `$(...)` that stands in a double-quoted or unquoted word before the program it belongs to
+starts. In the code argument of `python -c "…"` or `node -e "…"` that means the text between the backticks runs as a
+command and Python or Node gets the code without it: Markdown backticks in a journal text once ran a file list that
+way. `inline-substitution` (switch in `docs/ai/config.md` § Checks; `block`, the default, refuses; `warn` names the way
+and lets the call pass; `off`) refuses such a call, for the main session and for workers, and names the way out: write
+the code to a file and pass its path. It looks at the code word of `python`,
+`python3`, `py` (path forms, `python3.12`, `python.exe`, `py -3`) behind `-c` (also after other options and in a
+combined flag such as `-Ic`) and of `node` behind `-e`, `-p`, `--eval`, `--print` and `-pe`, in a chain, a subshell and
+behind a prefix such as `env` or an assignment. The code counts when it holds a backtick or `$(` outside single quotes
+and not escaped with a backslash; `\$(` and a backslash-escaped backtick, `$((1+2))`, `$name`, `${name}` and anything
+inside single quotes do not. The code word is read as it was written (quotes and escapes), from the offsets of the word
+in the command text; a code word without quotes that carries a substitution counts too. A call that stands inside an
+active `$(…)` or backtick span of any word (`v="$(python -c "…")"`, a call in backticks) is read the same way, the
+inner text as a command of its own, down to four levels. Limits: Bash calls only (in PowerShell the backtick is an
+escape); a substitution in a later argument (`python -c "…" "$(pwd)"`), the text of `bash -c` or `sh -c`, `eval`, code
+read from standard input (`python - <<'EOF'`) and any other program are not looked at; a substitution nested deeper
+than four levels is not read; a command that does not tokenize passes. Text a heredoc carries (`cat <<EOF` with
+`python -c "$(date)"` in its body) is no call; where the reader's quote scan cannot place the heredocs of a command that
+also holds a string over several lines (arithmetic, a `$'` in an unquoted body), a body that shows the form may be read
+as a command and refuse the call. A crash of the check refuses the Bash call it was to look at, by the
+dispatcher, naming the check, the exception class, `inline-substitution: off` and `.act/scripts/doctor.py`.
+
 ## `R-cost-delegate` — Delegate where it pays off; the assignment header
 
 Checks: worker-cap, worker-write-scope, worker-scope-overlap. Parsing details stand in the header comment of each check's
@@ -816,7 +874,9 @@ script (under `.act/hooks/checks/`, named in each bullet); this section keeps wh
 
 **`Write scope:`** (`worker-write-scope`, `docs/ai/config.md` § Checks)
 - No line: no restriction beyond the template's own `.act/` write-guard. `none`: no writes at all, except into the
-  throwaway place. Any other scope: only what it allows. Neither allows the system temp directory or the worker's
+  throwaway place; `none` followed by a remark in brackets or by `·`, `|`, `;` or `,` and more text still means `none`.
+  A pattern list ends before such a separator followed by a header key (`Cap:`, `Tests:`, `Tier:`, `Depends on:`).
+  Any other scope: only what it allows. Neither allows the system temp directory or the worker's
   scratchpad (`/dev/null`, `NUL` and the standard streams stay free).
 - Every target under `.act-local/tmp/` of the project root is free for every worker, whatever its scope says
   (`R-work-throwaway`: `.act-local/tmp/<task-id>-<slug>/`); a `..` that leaves it is judged as the path it reaches.
@@ -826,7 +886,12 @@ script (under `.act/hooks/checks/`, named in each bullet); this section keeps wh
   the command, so the check does not see it; a later write through the variable that holds the name is refused.
 - Patterns: relative to the project root, `/` as the separator, `*` crossing `/` (`src/*` reaches any depth); a whole
   directory as `dir/**` or `dir/`. Brackets in a path are literal (`server/api/[id]/**` names the folder `[id]`; quote such
-  a path in a shell command); a shell target whose wildcard expansion reaches outside the scope is refused. An absolute path
+  a path in a shell command); a shell target whose wildcard expansion reaches outside the scope is refused (the text says to
+  quote the path in Bash, and in PowerShell to use `-LiteralPath` where the cmdlet has it). The argument of `-LiteralPath` of the nine
+  cmdlets that read one target from `-Path`/`-LiteralPath` (`Set-Content`, `Add-Content`, `Clear-Content`, `Set-Item`,
+  `Rename-Item`, `Export-Csv`, `Export-Clixml`, `Out-File`, `Tee-Object`) and a path string literal of the code given to
+  `python`/`py`/`node` (`-c`/`-e`, or by pipe or here-string) are compared as written, with no wildcard; `Remove-Item`,
+  `Copy-Item` and `Move-Item` keep the wildcard reading. An absolute path
   inside the project root is read as if relative; one outside is refused, unless it lies in a directory listed in
   `permissions.additionalDirectories` (a sibling checkout: `../other/.act/**` or its absolute path).
 - A bare folder: an entry of `Write scope:` or `Tests:` with no `*`/`?`/`[`, no trailing `/` and naming an existing folder
@@ -993,12 +1058,28 @@ character, `[` is literal, `dir/**` also names `dir`): `src/lib/alpha/**` and `s
 - A call that cannot be bound to an entry (no `meta.json` of the agent, no entry under its `toolUseId`) is refused as before
   while a restricted scope is registered for a running worker. Limit: the restart of a continued worker (`SendMessage`) is
   not checked against the scopes of the workers started meanwhile, so the orchestrator keeps those apart itself.
+- GitHub Copilot writes no `meta.json` and no worker transcript. Every entry stores the worker's role; one registered by
+  a hook with `ACT_HOOK_HOST=copilot` (the `powershell` form, so Copilot on Windows) also stores the host. There a worker
+  call carrying `agent_id` binds by claim: first the entry of the same session that already holds this `agent_id`; else,
+  among the not-ended entries of the same session, younger than three hours, without an `agent_id`, whose role equals the
+  call's `agent_type`, exactly one, which then gets the `agent_id`. None or several: unbound. An unbound Copilot worker call
+  that `block` mode would refuse as a precaution only gets the note instead (the call goes ahead without a write scope);
+  every other refusal and every bound worker keep their verdict. So start writers of the same role one at a time under
+  Copilot to have their scopes enforced; two of one role started together stay unbound, and so do later ones of that role
+  until their entries are three hours old. `SubagentStop` with an `agent_id` ends the entry of the same session holding it.
+  Without `CLAUDE_CODE_SESSION_ID`, `worker_scopes.py --free <id>` frees an entry registered under Copilot without the
+  Claude Code session proof, only when its id is named. Limits: the `bash` form of `.github/hooks/act.json` (Copilot on
+  Linux and macOS, the cloud agent) does not set `ACT_HOOK_HOST`, and a project with both Claude Code and Copilot in
+  `tools` has no `.github/hooks/act.json` (Copilot runs the hooks of `.claude/settings.json` there); in both, neither the
+  claim, the note nor the unproven `--free` applies, and an unbound worker is refused as under Claude Code.
 - An entry stores the session of its start. A worker of an earlier session no longer counts once its entry is older than 15
   minutes and its transcript below the project's Claude Code folder is missing or has not grown for 15 minutes (a
   transcript counts as grown no earlier than the entry's time); in its first 15 minutes it always counts as running (its
   transcript appears seconds after the entry). A missing session folder counts as ended only when that session's own transcript exists in the project folder; one whose
   transcript, folder or `meta.json` cannot be read or parsed counts as running, and the refusal says so. An entry without a
-  stored session counts for three hours.
+  stored session counts for three hours. `SessionEnd` with a reason other than `clear` marks every entry whose stored session
+  equals the event's `session_id` as ended; `/clear` (`SessionEnd` reason `clear`, `SessionStart` source `clear`) ends
+  nothing; a session that ends without the event (a closed console) keeps the 15-minute rule.
 - An entry that cannot be written (any start, `unrestricted` and `none` included, because the overlap check needs every
   entry; the reasons: `.act-local` is a link or junction, `… cannot be examined`, `… resolves outside the project`, a folder
   or locked file where the entry belongs, a full disk) is no silent loss: `worker-write-scope` and `worker-scope-overlap`

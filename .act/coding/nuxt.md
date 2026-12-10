@@ -14,7 +14,7 @@ On Nuxt 5 the set `nuxt5` (`.act/coding/nuxt5.md`) adds to this one. `init` chec
 
 ## `CR-nuxt-basics` — Established Nuxt defaults
 
-summary: directory layout, data fetching, typed handlers, runtime config, pitfalls
+summary: directory layout, data fetching, typed handlers, runtime config, `vue-tsc` with TypeScript below 7, pitfalls
 
 - Follow the directory convention (`pages/`, `components/`, `composables/`, `server/`) instead of
   inventing a structure; use auto-imports, no manual re-exports for files in those directories.
@@ -64,6 +64,9 @@ summary: directory layout, data fetching, typed handlers, runtime config, pitfal
   failures with `createError` and a matching HTTP status — never swallow an error or answer 200.
 - Lint and typecheck are the stack's standard and belong in the project; `nuxt typecheck` needs `vue-tsc`
   as a dependency, without it there is no typecheck. Run what is installed, install nothing unasked.
+  `vue-tsc` 3.4.1 fails with TypeScript 7 (`ERR_PACKAGE_PATH_NOT_EXPORTED ./lib/tsc`), so `nuxt typecheck` breaks
+  outright; a fresh install resolved TypeScript 7.0.2 (checked). Keep `typescript` below 7 in `package.json` until the
+  installed `vue-tsc` supports it.
 - Keep the npm scripts named the same everywhere: `lint` (`eslint .`), `typecheck` (`nuxt typecheck`),
   plus `test` (`vitest run`) and `test:e2e` (`playwright test`) where tests exist.
 - Pitfalls:
@@ -81,6 +84,8 @@ summary: directory layout, data fetching, typed handlers, runtime config, pitfal
     dev (on the Nuxt 5 nightly: `NUXT_E4004`) and the page breaks on a client-side route change, while opening it
     directly and tests of the single page stay green. After adding or rebuilding a page, check the browser console
     and the dev output for that warning; it is a finding.
+  - Where `docs/project/testing.md` has the test-env section, start and stop such a test server with
+    `.act/scripts/test_env.py` (`topics/test-env.md`); the recipe below is the fallback without it.
   - **Windows:** an aborted dev server can keep its port bound; the next start moves to the next free
     port and HMR/WebSocket errors follow. If it is a server the assistant started itself, end exactly
     that process instead of configuring a custom HMR port. Find the listening PID with
@@ -153,7 +158,7 @@ summary: ESLint with `@nuxt/eslint` plus Prettier, whichever the project has set
 
 ## `CR-nuxt-tests` — Unit and end-to-end tests
 
-summary: vitest/Playwright by default, but whichever suite the project runs must pass; anchored locators, isolated parallel test servers, typecheck with its own `buildDir`
+summary: vitest/Playwright by default, but whichever suite the project runs must pass; anchored locators, isolated parallel test servers, seeding under `fullyParallel`, closed browser contexts, the local typecheck that leaves `.nuxt/` alone
 
 - `vitest` (`vitest.config.ts`) for unit and component tests, `@playwright/test`
   (`playwright.config.ts`) for end-to-end tests — the template's usual choice; if the project has a
@@ -164,6 +169,10 @@ summary: vitest/Playwright by default, but whichever suite the project runs must
   everything. Tests that depend on another group (a setup or login project) must not drop silently after a failure:
   run the dependent group once more without the dependency and merge the reports. Stop after N failures (Playwright
   `--max-failures`/`-x`, Vitest `--bail`) only where the project wants it; it hides every further failure.
+- With Playwright `fullyParallel`, `beforeAll` runs once per worker, not per file, so a seed there runs several times
+  at once against the same test database. Seed in `beforeAll` only when all tests of the file share one worker
+  (`fullyParallel` off, or `test.describe.configure({ mode: 'serial' })`); otherwise seed per test or idempotently, and
+  give new specs their own test accounts. A green run proves nothing here (timing; CI often runs one worker).
 - Watch a long run (past about five minutes) with `.act/scripts/watch_run.py --runner playwright|vitest`, so the
   first red test is seen while the run goes on.
 - Anchor a role-and-name locator fully: a required field may carry `*` in its accessible name, so `/^Name/` matches
@@ -175,12 +184,34 @@ summary: vitest/Playwright by default, but whichever suite the project runs must
   file watchers must exclude it as a whole: add `.act-local/` to their ignores (`ignores` in `eslint.config`,
   `.prettierignore`, `ignore` in `nuxt.config`) where they do not skip it already. Each test server gets its own
   `buildDir`, Nitro output dir and Vite `cacheDir` (absolute: Vite resolves a relative one against `app/`), all
-  three from an environment variable that `nuxt.config` reads, plus its own port. Reported for the Nuxt 5 CLI:
-  `nuxt dev` locks its `buildDir` and refuses a second dev server on it, and on the same port a non-interactive
-  `nuxt dev` ends a non-interactive holder, so a test runner on the owner's port can stop the owner's server
+  three from an environment variable that `nuxt.config` reads, plus its own port from `docs/project/testing.md` (with the test-env section there: a slot from `.act/scripts/test_env.py`, `topics/test-env.md`);
+  before reusing a server that already answers there, check that it is the own app (`R-safe-dev-server`):
+  Playwright's `reuseExistingServer` only checks that the URL answers. Reported for the Nuxt 5 CLI: `nuxt dev`
+  locks its `buildDir` and refuses a second dev server on it, and on the same port a non-interactive `nuxt dev`
+  ends a non-interactive holder, so a test runner on the owner's port can stop the owner's server
   (`R-safe-dev-server`). A stale lock file in a test server's own `buildDir` may be removed before start only when
-  its process is gone or its PID now belongs to another process, never by its age.
-- `nuxt typecheck` writes generated files (tsconfig, the types of the server imports, the ESLint config, build info)
-  into the default `buildDir`, even while the owner's dev server runs; a build may be redirected elsewhere, but
-  this command has no such detour. Run it with the same environment variable for the own `buildDir` as the build and the test servers, and name
-  that variable in every builder assignment that includes a typecheck (`R-safe-dev-server`).
+  its process is gone or its PID now belongs to another process, never by its age. Folders per run (`buildDir`,
+  Nitro output, Vite `cacheDir`) live only under the task's throwaway folder, nowhere else (not under
+  `node_modules`, not in the system temp directory): only there are they removed with the task or by
+  `act-local-tidy`, and only there may every worker remove its own. A fixed folder per test place (a build cache
+  reused across runs) lives under `.act-local/tmp/` with a name that `act-local-keep` lists (`docs/ai/config.md`).
+  Whoever made a run folder removes it when the run is done, never while its server still runs (the same check as
+  for the stale lock file).
+- A browser context a test opens itself (`browser.newContext()`) and its pages stay alive until the Playwright
+  worker process ends unless closed; several workers that keep opening contexts can exhaust the machine's memory.
+  Close each self-opened context per test in one place: an auto-fixture in a shared test module that all specs
+  import `test` and `expect` from. The built-in `context` and `page` fixtures are closed by Playwright already.
+  Sign out and clean up per test in `afterEach`, not in `afterAll`. On long runs give each visited page a new tab:
+  one tab across many dev pages was reported on Windows to raise the memory the system has committed, which the
+  browser process itself does not show, so check that figure, not just how much RAM is free.
+- `nuxt typecheck` runs `vue-tsc -b --noEmit` over the root `tsconfig.json`, whose references point fixed at
+  `.nuxt/tsconfig.{app,server,shared,node}.json` (checked on Nuxt 4.7.1; reported the same on the Nuxt 5 nightly).
+  With the own `buildDir` variable the generated types land elsewhere, but the check still reads `.nuxt/`: a stale
+  `.nuxt/` (a new component or page, a dependency update) hides type errors, and the run touches `.nuxt/` (the four
+  `tsconfig.*.json`, a new `cache/typecheck/`) even while the owner's dev server runs. The local way leaves `.nuxt/`
+  untouched: `nuxt prepare` with the own `buildDir` variable, a solution `tsconfig` inside the own `buildDir` that
+  references that folder's four `tsconfig.*.json`, then `vue-tsc -b <solution> --noEmit --force` (`--force` against
+  stale build info). CI on a fresh checkout keeps `nuxt typecheck`. Name that command, with the variable, in
+  `docs/project/testing.md` next to the test port and the build folder, and in every builder assignment that
+  includes a typecheck (`R-safe-dev-server`). Drops once `nuxt typecheck` reads the generated types from the
+  configured `buildDir` and leaves `.nuxt/` untouched.

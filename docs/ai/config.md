@@ -152,6 +152,8 @@ tool's own interface displays — see `docs/README.md` for the per-tool display 
 
 | Key | Value |
 | :--- | :--- |
+| `chat:fbw` | Fragen beantwortet, weiter |
+| `chat:qap` | questions answered, proceed |
 
 Abbreviations for what you often write in chat, one row each: the key `chat:<abbreviation>`, the value the text it
 stands for, for example `chat:c` with the value `continue`. The session start names them once; a message that is only
@@ -161,7 +163,7 @@ an abbreviation, in any letter case, means its text. The prefix keeps them apart
 
 | Key | Value |
 | :--- | :--- |
-| `context-hint` | 180000 |
+| `context-hint` | 250000 |
 | `task-wait-hours` | 12 |
 | `board-at-start` | on |
 | `session-name` | project |

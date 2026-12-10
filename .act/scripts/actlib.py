@@ -1236,21 +1236,28 @@ def config_scaffold_gaps(scaffold_text: str, project_text: str) -> list[ConfigGa
     heading words (the project's headings may be translated): the scaffold's keys minus the
     project's, grouped by the scaffold section with their default values; every key of a section
     missing makes it a whole missing section. A key only the project has never counts. A section
-    without keys counts as present when its mark is in the project text (the chat shortcuts also
-    when a `chat:<x>` key exists); one without keys and without a mark is not compared."""
+    without keys counts as present when its mark is in the project text; one without keys and
+    without a mark is not compared. The chat shortcuts section is compared by its mark alone, never
+    by `chat:` keys (a project may keep none, or only its own); with the mark missing, any `chat:`
+    key counts as present."""
     project_keys = config_from_text(project_text)
     project_marks = set(_CONFIG_MARK_RE.findall(project_text))
     gaps: list[ConfigGap] = []
     for heading, keys, marks in _scaffold_sections(scaffold_text):
-        if keys:
+        if "chat-shortcuts" in marks:
+            # The chat shortcuts are the project's own: only the mark is compared, never a `chat:` key.
+            if "chat-shortcuts" in project_marks:
+                continue
+            if any(key.startswith("chat:") for key in project_keys):
+                continue
+            gaps.append(ConfigGap(heading, [], whole=True, mark_only=True, mark="chat-shortcuts"))
+        elif keys:
             missing = [(key, value) for key, value in keys if key not in project_keys]
             if missing:
                 gaps.append(ConfigGap(heading, missing, whole=len(missing) == len(keys)))
         elif marks:
             mark = marks[0]
             if mark in project_marks:
-                continue
-            if mark == "chat-shortcuts" and any(key.startswith("chat:") for key in project_keys):
                 continue
             gaps.append(ConfigGap(heading, [], whole=True, mark_only=True, mark=mark))
     return gaps
@@ -1362,9 +1369,10 @@ def _build_config_schema() -> dict[str, ConfigKey]:
     add("inbox-decisions", "Inbox", values=("immediate", "at-start"), default="immediate", effect=nxt)
     add("quick-capture", "Inbox", values=_ON_OFF, default="on")
     add("output-depth", "Output depth", values=("verbose", "normal", "sparse"), default="normal", effect=nxt)
-    add("context-hint", "Session length", values=("off",), pattern=r"\d+", default="180000")
+    add("context-hint", "Session length", values=("off",), pattern=r"\d+", default="250000")
     add("task-wait-hours", "Session length", pattern=r"`?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?`?", default="12")
     add("board-at-start", "Session length", values=_ON_OFF, default="on", effect=nxt)
+    add("status-activity", "Status line", values=_ON_OFF, default="on")
     add("session-name", "Session length", default="project", effect=nxt)
     add("artifacts", "Session length", values=_ON_OFF, default="off", effect=nxt)
     add("dependency-check", "Dependencies", values=("never", "once", "regularly"), default="regularly",
@@ -1402,6 +1410,7 @@ def _build_config_schema() -> dict[str, ConfigKey]:
     add("commit-hashes", "Checks", values=_MODE3, default="warn")  # never refuses: block counts as warn
     add("commit-hashes-repos", "Checks", default="none")
     add("cd-git", "Checks", values=_MODE3, default="block")
+    add("inline-substitution", "Checks", values=_MODE3, default="block")
     add("update-branch-hint", "Checks", values=_MODE3, default="warn")
     add("update-check", "Checks", values=_MODE3, default="block", effect=nxt)
     add("docs-order", "Checks", values=_MODE3, default="warn")
@@ -1466,6 +1475,14 @@ def normalize_language(value: str, allow_auto: bool = False) -> Optional[str]:
 
 # Built here, below LANGUAGE_NAMES and _LANGUAGE_CODE_RE, which the language patterns are made from.
 CONFIG_SCHEMA: dict[str, ConfigKey] = _build_config_schema()
+
+
+def config_default(key: str) -> Optional[str]:
+    """The value that applies while the row of `key` is missing from docs/ai/config.md: the schema's
+    default, which the readers agree with (a probe holds the check modes to it). None for a key the
+    schema does not know."""
+    entry = CONFIG_SCHEMA.get(key)
+    return entry.default if entry is not None else None
 
 
 def language_settings(config: dict[str, str]) -> tuple[str, str]:
@@ -1787,7 +1804,7 @@ def note_scaffold_for_translation(root: Path, rel_paths: list[str]) -> Optional[
         with entries._EntriesLock(root):  # the same lock entries.py takes for a write
             return entry if _extend_translate_entry(entry, files) else None
     title, body = translate_note_parts(language, files, root)
-    return entries.create_todo(root, title, body, slug="translate-scaffold")[0]
+    return entries.create_todo(root, title, body, slug="translate-scaffold", by=entries.ASSISTANT_BY)[0]
 
 
 # `dependency-check: once` (docs/ai/config.md § Dependencies; the default is `regularly`) means "runs during
@@ -2091,7 +2108,7 @@ def copilot_hooks_wanted(tools: Sequence[str]) -> bool:
 
 
 # Events of the hook source that Copilot does not have: they stay in .claude/settings.json only.
-COPILOT_UNSUPPORTED_EVENTS = frozenset({"PermissionDenied"})
+COPILOT_UNSUPPORTED_EVENTS = frozenset({"PermissionDenied", "StopFailure", "Interrupt"})
 
 
 def render_copilot_hooks(bridge_data: Any) -> str:
@@ -2260,10 +2277,13 @@ def merge_settings_status_line(current: dict, bridge_data: dict) -> tuple[dict, 
     if not isinstance(bridge_status, dict):
         return current, False
     existing = current.get("statusLine")
-    if existing == bridge_status:
-        return current, False
     if existing is not None and not _is_ours_status_line(existing):
         return current, False  # the project's own statusLine always wins, never overwritten
+    if isinstance(existing, dict) and "refreshInterval" in existing:
+        # the template's own entry, with a refresh interval the project chose: that value stays
+        bridge_status = {**bridge_status, "refreshInterval": existing["refreshInterval"]}
+    if existing == bridge_status:
+        return current, False
     if _user_wide_status_line() is not None:
         print(
             f"actlib: a user-wide statusLine is already set ({_user_wide_status_line_path()}) — "
@@ -2301,6 +2321,43 @@ def merge_settings_env(current: dict, bridge_data: dict) -> tuple[dict, bool]:
     new_current = dict(current)
     new_current["env"] = new_env
     return new_current, True
+
+
+def merge_settings_permissions(current: dict, bridge_data: dict) -> tuple[dict, list[str]]:
+    """Merges bridge_data["permissions"]["allow"] (the narrow permissions the template's own scripts
+    need, e.g. the test-server script's stop/list/tidy) onto `current["permissions"]["allow"]`.
+    Add-only: an entry `current` already holds is not added again, the project's own entries and their
+    order stay, new ones are appended in bridge order, nothing is removed, and `deny`, `ask` and every
+    other key under "permissions" are untouched. Returns (new_current, added_entries); added_entries
+    is empty and new_current is `current` itself when there is nothing to add — the caller's signal
+    that the file needs no write for this part. Never raises: a malformed `current`/`bridge_data`
+    (not a dict, "permissions" or "allow" not the expected type) is treated as empty, except that a
+    project's malformed "permissions"/"allow" is left as it is and nothing is added to it."""
+    current = current if isinstance(current, dict) else {}
+    bridge_perms = bridge_data.get("permissions") if isinstance(bridge_data, dict) else None
+    bridge_allow = bridge_perms.get("allow") if isinstance(bridge_perms, dict) else None
+    bridge_allow = [e for e in bridge_allow if isinstance(e, str)] if isinstance(bridge_allow, list) else []
+    if not bridge_allow:
+        return current, []
+    raw_perms = current.get("permissions")
+    if raw_perms is not None and not isinstance(raw_perms, dict):
+        return current, []
+    perms = raw_perms if isinstance(raw_perms, dict) else {}
+    raw_allow = perms.get("allow")
+    if raw_allow is not None and not isinstance(raw_allow, list):
+        return current, []
+    allow = list(raw_allow) if isinstance(raw_allow, list) else []
+    added: list[str] = []
+    for entry in bridge_allow:
+        if entry not in allow and entry not in added:
+            added.append(entry)
+    if not added:
+        return current, []
+    new_perms = dict(perms)
+    new_perms["allow"] = allow + added
+    new_current = dict(current)
+    new_current["permissions"] = new_perms
+    return new_current, added
 
 
 # The Claude Code setting that drops the Artifact tool from the session's tool list, and the

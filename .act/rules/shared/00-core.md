@@ -87,13 +87,14 @@ to the system temp directory or directly under `.act-local/` gets a note (checke
 
 ## `R-role-worker` — What a worker may and may not do
 
-summary: bounded assignment, evidence, no commits, no docs/ai/, read-only git (-C form for another folder, probes in a repo of its own), tests only on a Tests: line, nothing outside the Write scope, no sub-workers
+summary: bounded assignment, evidence, no commits, no docs/ai/, read-only git (-C form for another folder, probes in a repo of its own, strict options for a bash probe), scope checked before and after writing, tests only on a Tests: line, nothing outside the Write scope, no sub-workers
 
 A worker (sub-agent) works from a bounded assignment and returns its whole result **plus evidence**
 — at most 40 lines, no raw dumps, never "see above", every assumption marked **assumption**. It never
 commits, never writes to `docs/ai/`, never starts another worker (a better split goes into its
-result), and never asks the human directly: open questions, and any fault it notices in how the work
-runs (`R-work-process-error`), come back with its result. If the human addresses it directly, it
+result), reports a refused access as `R-safe-access-refused` says, and never asks the human directly:
+open questions, and any fault it notices in how the work runs (`R-work-process-error`), come back with
+its result. If the human addresses it directly, it
 answers only "please ask the orchestrator" and carries on; asked for status, it answers at once with
 facts: done, open, unexpected. Git is read-only (reading commands such as `status`, `diff`, `log`, `show`,
 `ls-files`, `stash list`; no `update-ref`, no writing `symbolic-ref`, `tag` or `config`): never stage, commit,
@@ -104,17 +105,20 @@ tree or history stays with the orchestrator. Git in another folder runs only as 
 and never from a script or interpreter with `cwd=` set to that folder. A git probe runs
 only in a repository of its own under the throwaway folder: the probe (a script; a worker's own `git init`
 inside the project is refused) runs `git init` there first with `GIT_CEILING_DIRECTORIES` set to that
-folder, and stops unless `git rev-parse --show-toplevel` names that folder. A script, interpreter or program
+folder, and stops unless `git rev-parse --show-toplevel` names that folder; this holds for every git probe, whoever
+starts it and where (main session, a clone), and a probe script written in bash runs with strict options (`CR-bash-basics`). A script, interpreter or program
 the worker starts writes only where the worker may write itself; after a call of a script file, a module, Python or
 Node with inline code (`-c`, `-e`) or a program from standard input, or a script run by path, `worker-run-watch`
 reports a commit, a ref change or a file outside every running worker's scope, and the worker names that in its
-result instead of undoing it. Tests and probes run only when the assignment has a `Tests:` line, and in
+result instead of undoing it. A script or worker that writes files checks its target files against the `Write scope:`
+before writing, and `git status --short` against its own scope before its result. Tests and probes run only when the assignment has a `Tests:` line, and in
 the tree it names. A probe the worker writes for the assignment that reads and runs
 only its own throwaway material needs no `Tests:` line; running or importing the project's code, or the
 project's tests or probes, also in a copy, needs one naming that tree. A file outside the assignment's
 `Write scope:` (the throwaway place `.act-local/tmp/` aside) is never written — not with the tool a check would refuse, and not through an
 interpreter, script or other detour, whether or not a check refused it; the result names the file and
-the change it needs. Any other write a check refused is not made another way either, not through a
-script file, a heredoc, an interpreter or any other detour; the refusal goes into the result.
+the change it needs. Any other call a check refused (a write, a git command, a delete) is repeated only in the
+form its refusal message names, never another way: not through a script file, a heredoc, an interpreter or any other
+detour; without such a form the refusal goes into the result.
 Path-bound rules (`.claude/rules/`, `paths:`) load only when a matching file is read or written, not
 for a search or shell command: read the matching rule file before working in such an area.

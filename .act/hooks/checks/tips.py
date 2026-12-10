@@ -8,11 +8,11 @@
 #               none (falls back to whatever docs/ai/config.md's `tips` key says). A "session" or
 #               calendar cadence (daily/weekly/every <n>d/w/once) is decided here, at
 #               SessionStart, by session_line(); a minute/hour cadence (every <n>m/h) fires
-#               *inside* a running session instead, from observe() on UserPromptSubmit —
-#               .act/bridges/settings.hooks.json runs that hook `async: true`, so plain stdout is
-#               lost there (unlike SessionStart's synchronous hook, whose plain stdout does reach
-#               the model): observe() prints a hookSpecificOutput.additionalContext JSON object
-#               instead (see its own docstring and dispatch.py's _OBSERVERS entry). Reminders
+#               *inside* a running session instead, from observe() on UserPromptSubmit, which
+#               dispatch.py runs in its synchronous `UserPromptSubmit --act-check` invocation (never in
+#               the async plain entry, whose output would reach the model only with the next prompt).
+#               There plain stdout is not what carries it: observe() prints a
+#               hookSpecificOutput.additionalContext JSON object (see its own docstring). Reminders
 #               always go first — `tips: never` only silences the vendor tips below, never the
 #               user's own list (an un-cadenced reminder falls back to daily cadence even then,
 #               see _due_reminder).
@@ -32,7 +32,8 @@
 #
 # Usage: not run directly — session.py calls session_line() from refresh_session() (SessionStart)
 #        and is_feedback_due() to decide the feedback_due status-line flag; dispatch.py's
-#        _OBSERVERS calls observe() on every hook event (registered as ("tips", "observe")).
+#        _OBSERVERS calls observe() on every hook event but UserPromptSubmit (registered as
+#        ("tips", "observe")); UserPromptSubmit reaches it from the `--act-check` invocation.
 #        Both entry points are best-effort: an exception anywhere in here is the caller's to
 #        swallow, never something that blocks a session or a tool call.
 #
@@ -90,11 +91,11 @@
 #   session.py prints it verbatim, one line, nothing else (SessionStart's hook is synchronous,
 #   plain stdout reaches the model). observe() instead prints one JSON object on stdout for
 #   UserPromptSubmit only (never for any other event, never for a worker's own payload — see
-#   observe()'s docstring), because that hook runs async: {"hookSpecificOutput": {"hookEventName":
-#   "UserPromptSubmit", "additionalContext": "[act] reminder: <text>"}} — the one field an async
-#   hook's JSON reply is documented to still deliver. Otherwise observe() prints nothing, matching
+#   observe()'s docstring): {"hookSpecificOutput": {"hookEventName":
+#   "UserPromptSubmit", "additionalContext": "[act] reminder: <text>"}} — the field that carries
+#   text to the model. Otherwise observe() prints nothing, matching
 #   every other observer's observe(event, payload) -> None contract. context_hint also prints for
-#   UserPromptSubmit; dispatch.py merges the objects of both into one (_run_observers_merged).
+#   UserPromptSubmit; dispatch.py merges the objects of both into one (_merge_hook_output).
 
 from __future__ import annotations
 
@@ -486,6 +487,26 @@ def _with_limit_notes(line: Optional[str]) -> Optional[str]:
     return "\n".join(parts) if parts else None
 
 
+def context_hint_line(root: Path) -> Optional[str]:
+    """The extra `[act] tip:` line at session start when `context-hint` (a number) is above 80 % of the context
+    window the status line last recorded for any session of this project, with the command that sets the capped
+    value (rounded down to 1000). Never suggests raising the value. None without a recorded window, with `off`,
+    or when the value is not above the cap. Never raises."""
+    try:
+        import context_size
+        limit = context_size.hint_threshold(root)
+        window = context_size.newest_session_window(root)
+        if limit is None or not window:
+            return None
+        capped = context_size.effective_limit(limit, window)
+        if capped is None or capped >= limit:
+            return None
+        return (f"[act] tip: context-hint {limit} is above 80 % of the model's context window "
+                f"({context_size.format_window(window)}): python .act/scripts/config.py context-hint {capped // 1000 * 1000}")
+    except Exception:
+        return None
+
+
 def session_line(payload: dict, root: Path, config: dict, waiting: int) -> Optional[str]:
     """The one line session.py's refresh_session() prints under the status line, or None. Never
     raises — every failure mode falls back to None; session.py also wraps this in its own
@@ -603,12 +624,13 @@ def observe(event: str, payload: dict) -> None:
     unlike every other observer here — but only for UserPromptSubmit, and only for the main
     session's own prompt (never a worker's — see checks.common._is_worker), so nothing prints
     during PreToolUse/PostToolUse/SubagentStart/etc. despite observe() running for every one of
-    them. UserPromptSubmit runs `async: true` (.act/bridges/settings.hooks.json), and an async
-    hook's plain stdout never reaches the model — only hookSpecificOutput.additionalContext from
-    a JSON object on stdout is documented to (review 2026-09-23; SessionStart, by contrast, is
-    synchronous, so session_line()'s plain-text return is fine as-is). context_hint prints a JSON
-    object for the same event too; dispatch.py captures both and merges them into one object
-    (_run_observers_merged), so the two never collide on stdout."""
+    them. dispatch.py calls it from the synchronous `UserPromptSubmit --act-check` invocation, only for a
+    prompt that goes on to the model (never one that invocation answers itself, never in the async plain
+    entry: its output would arrive with the NEXT prompt, after /clear in another session). It prints a
+    hookSpecificOutput.additionalContext JSON object, never bare text (SessionStart's session_line()
+    returns plain text instead). context_hint prints a JSON object for the same event too; dispatch.py
+    captures both and merges them into one object (_merge_hook_output), so the two never collide on
+    stdout."""
     if event != "UserPromptSubmit" or payload.get("agent_id"):
         return
     if _is_harness_message(payload.get("prompt")):

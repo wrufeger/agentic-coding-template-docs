@@ -40,6 +40,17 @@
 #          merely mentions. `depth` caps pwsh/powershell -c/-Command recursion (see
 #          _PS_INTERP_NAMES) the same way shell_targets._MAX_SCAN_DEPTH caps Bash's own recursion.
 #
+#          `reads_free` (only with `broad`, off by default) takes a call of a program that only reads files
+#          (_PS_READ_PROGRAMS) with plain arguments out of the `broad` candidates of the two over-inclusive
+#          readings: behind `$var =` and inside `{ ... }` / after `&` (see _read_call_words). Asked by
+#          checks/git_metadata_guard.py alone; check 1 (checks/write_guard.py) keeps the full reading. It is
+#          off for a command that defines or replaces a command or an alias (_ps_reads_free_off), where a
+#          program name may mean something else. A redirection target and every other statement of the
+#          command, a write cmdlet among them, are read as before. The scan itself runs once whatever `reads_free`
+#          says: it returns the full reading (`reads_free` False) as a _PsTargets, which also names the candidates
+#          that come only from such a read call (`read_only`); `reads_free` takes those out afterwards, and a caller
+#          that asks both readings of one command (checks/command_parse.py) computes it once.
+#
 # Recognized as a write (see _ALIASES/_CD_ALIASES/_FLAG_ONLY_KEYS and _flush_ps_statement for the
 # exact mapping):
 #   - redirections `>`, `>>`, `*>`, `2>` (also `*>>`/`2>>`/`3>`.../a glued fd digit, harmless
@@ -184,7 +195,7 @@ import sys
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Iterable, Optional
+from typing import Any, Callable, Iterable, Optional
 
 from . import inline_code as _inline_code
 from .common import MAX_NESTING, _is_unplaced_target, _unplaced_reason, _unplaced_target  # noqa: F401 - re-exported
@@ -1140,6 +1151,23 @@ def _cmdlet_targets(name: str, args: list[str]) -> list[str]:
     return []  # pragma: no cover — every _ALIASES value has a branch above
 
 
+def _literal_path_argument(name: str, args: list[str]) -> Optional[str]:
+    """The argument of `-LiteralPath` (written in full, as `-LiteralPath X` or `-LiteralPath:X`) of a cmdlet that
+    takes its one target from `-Path`/`-LiteralPath` (the `path_target` and `outfile` kinds of _ALIASES: Set-Content,
+    Add-Content, Clear-Content, Set-Item, Rename-Item, Export-Csv, Export-Clixml, Out-File, Tee-Object), which
+    PowerShell reads as that one path with no wildcard; None for any other cmdlet or form, and where `-Path` or
+    `-FilePath` is given too (_target_from_flags then names that one). An abbreviation of the parameter is no
+    `-LiteralPath` here."""
+    kind = _ALIASES.get(name)
+    if kind not in ("path_target", "outfile"):
+        return None
+    positionals, values = _ps_split_args(args)
+    if any(values.get(key) for key in (("filepath", "path") if kind == "outfile" else ("path",))):
+        return None
+    given = values.get("literalpath")
+    return given[0] if given else None
+
+
 def _extract_dash_c(args: list[str]) -> Optional[str]:
     for index, arg in enumerate(args):
         if arg == "-c" and index + 1 < len(args):
@@ -1844,23 +1872,64 @@ def _ps_git_invocations(calls: list[tuple[list[str], list[str]]]) -> list[tuple[
     return found
 
 
-def _broad_guard_candidates(words: list[str]) -> list[str]:
+# Programs that only read the files their arguments name (`reads_free`): Select-String and its alias, Get-Content
+# with its aliases, `type`, `cat`, `head`, `tail`, `grep`, `rg`, `findstr`. Matched against the whole word as written,
+# lower-case: a path (`./cat`), an extension (`grep.exe`), a quoted word or an escape never counts.
+_PS_READ_PROGRAMS = frozenset({
+    "select-string", "sls", "get-content", "gc", "type", "cat", "head", "tail", "grep", "rg", "findstr",
+})
+_PS_READ_PROGRAM_RE = re.compile(r"^[A-Za-z][A-Za-z-]*$")
+
+
+def _read_call_words(words: list[str]) -> frozenset[int]:
+    """Indexes in `words` of every call of a read-only program (_PS_READ_PROGRAMS), its name and its arguments, for
+    `reads_free`. A call starts the statement, follows a `{` (the body of a loop or script block, which the scanner
+    reads as one statement with the `{`/`}` words in it) or stands behind `$name =`; it ends at the next word that
+    holds a brace. The call counts only when the name stands as written (no quote or escape) and every argument is a
+    plain word (_PS_PLAIN_ARG_RE: no sub-expression, script block, array comma, escape or statement separator), with
+    no `&` or `|` and no here-string: an option, an operand and the value of an option are all read, none is
+    written. Any other call keeps every word a candidate."""
+    found: set[int] = set()
+    for index, word in enumerate(words):
+        starts = index == 0 or words[index - 1] == "{" or (
+            words[index - 1] == "=" and index >= 2 and _PS_READ_ASSIGN_VAR_RE.match(words[index - 2]) is not None
+        )
+        if not starts or getattr(word, "raw", word) != word or not _PS_READ_PROGRAM_RE.match(word):
+            continue
+        if word.lower() not in _PS_READ_PROGRAMS:
+            continue
+        end = next((i for i in range(index + 1, len(words)) if "{" in words[i] or "}" in words[i]), len(words))
+        if all(
+            "&" not in arg and "|" not in arg and not _is_here_string_word(arg) and _PS_PLAIN_ARG_RE.match(arg)
+            for arg in words[index + 1:end]
+        ):
+            found.update(range(index, end))
+    return frozenset(found)
+
+
+def _broad_guard_candidates(words: list[str], reads_free: bool = False) -> list[str]:
     """Extra, deliberately over-inclusive raw-text candidates for check 1 (write_guard) only — see
     the module docstring's `broad` paragraph and the _GUARD_OPAQUE_CMDLETS/_BROAD_EXCLUDE_VALUE_
     FLAGS/_BROAD_SKIP_KINDS comments for the exceptions. Never includes a here-string word (its
     content is not command text, see _is_here_string_word) or an ignorable target (_ps_is_ignorable
-    — filtered by the caller, _flush_ps_statement, the same way a precise target is)."""
+    — filtered by the caller, _flush_ps_statement, the same way a precise target is). With `reads_free`
+    the words of a call of a read-only program (_read_call_words) are no candidate, behind `$var =` and in
+    a statement with `&` or a script block."""
     if not words:
         return []
     candidates: list[str] = []
     words = _strip_literal_call(words)
     effective = words
+    reads: frozenset[int] = frozenset()
     if len(words) >= 2 and words[0].startswith("$") and words[1] == "=":
         effective = _strip_literal_call(words[2:])
         words = words[:2] + effective
-        candidates.extend(effective)
+        reads = _read_call_words(words) if reads_free else frozenset()
+        candidates.extend(word for index, word in enumerate(effective, 2) if index not in reads)
+    elif reads_free:
+        reads = _read_call_words(words)
     if any(w in ("&", "{", "}") for w in words):
-        skipped = _block_script_words(words)
+        skipped = _block_script_words(words) | reads
         candidates.extend(word for index, word in enumerate(words) if index not in skipped)
     if effective:
         name = _ps_command_name(effective[0])
@@ -2270,9 +2339,85 @@ def _braced_drive_assignment_target(words: list[str]) -> Optional[str]:
     return f"{match.group(1)}:{match.group(2)}"
 
 
+class _PsTargets(set):
+    """A set of write targets that also knows which of its members come only from a call of a read-only program
+    (`read_only`, see _read_call_words): the over-inclusive `broad` candidates `reads_free` takes out. A member is
+    read-only while every source that added it is such a call; any other add (add, update, |=) makes it an ordinary
+    member for good, whatever the order. update() keeps the marks of another _PsTargets (a nested scan).
+
+    `literal` names the members that come only from a path the cmdlet takes literally: the argument of `-LiteralPath`
+    (_literal_path_argument) and a string literal of `python -c` / `node -e` code (_inline_sink_targets). A
+    member stays literal while every source that added it is such a path; any other add (a `-Path` word, a
+    redirection, a native program) makes it an ordinary member for good, whatever the order. The worker write
+    scope reads a literal member as the one path it names, no wildcard (checks/write_scope.py).
+
+    `via_path_cmdlet` names the members that come only from the `-Path` or positional target of a cmdlet that also
+    takes `-LiteralPath` (_literal_path_argument): the refusal text may point to `-LiteralPath` for those and for
+    no other member. It follows the same rule as `literal`."""
+
+    def __init__(self, *args: Any) -> None:
+        super().__init__(*args)
+        self.read_only: set[str] = set()
+        self.literal: set[str] = set()
+        self.via_path_cmdlet: set[str] = set()
+
+    def add(self, item: str) -> None:
+        self.read_only.discard(item)
+        self.literal.discard(item)
+        self.via_path_cmdlet.discard(item)
+        super().add(item)
+
+    def add_read_only(self, item: str) -> None:
+        """Add `item` as a candidate that only a read call names; it stays as it is when another source has it."""
+        self.literal.discard(item)
+        self.via_path_cmdlet.discard(item)
+        if item not in self:
+            self.read_only.add(item)
+            super().add(item)
+
+    def add_literal(self, item: str) -> None:
+        """Add `item` as a path a call names literally; a member another source already has stays as it is, except
+        that a read-only mark goes: a literal source writes, so the member is no longer one only a read call names."""
+        was_read_only = item in self.read_only
+        self.read_only.discard(item)
+        if item not in self or was_read_only:
+            self.literal.add(item)
+            super().add(item)
+
+    def add_via_path_cmdlet(self, item: str) -> None:
+        """Add `item` as the `-Path` or positional target of a cmdlet that takes `-LiteralPath` too; a member another
+        source already has stays as it is, except that a read-only mark goes (this source writes) and a literal mark
+        goes (a `-Path` word is read as a wildcard)."""
+        reopened = item in self.read_only or item in self.literal
+        self.read_only.discard(item)
+        self.literal.discard(item)
+        if item not in self or reopened:
+            self.via_path_cmdlet.add(item)
+            super().add(item)
+
+    def update(self, *others: Any) -> None:
+        for other in others:
+            marks = getattr(other, "read_only", ())
+            literal = getattr(other, "literal", ())
+            via = getattr(other, "via_path_cmdlet", ())
+            for item in other:
+                if item in marks:
+                    self.add_read_only(item)
+                elif item in literal:
+                    self.add_literal(item)
+                elif item in via:
+                    self.add_via_path_cmdlet(item)
+                else:
+                    self.add(item)
+
+    def __ior__(self, other: Any) -> "_PsTargets":
+        self.update(other)
+        return self
+
+
 def _flush_ps_statement(
     words: list[str], redirect_targets: list[str], tracked: _TrackedDirs, base_cwd: str,
-    git_writes: frozenset, result: set[str], broad: bool, depth: int, creation_certain: bool = False,
+    git_writes: frozenset, result: _PsTargets, broad: bool, depth: int, creation_certain: bool = False,
 ) -> None:
     """Handle one statement (its words and any redirection targets collected for it) and add every write
     target it names to `result`. The statement is read once; each relative target is resolved against every
@@ -2348,12 +2493,27 @@ def _flush_ps_statement(
             creation = _ps_directory_creation(name, args)
             kind = _ALIASES.get(name)
             destination = _target_destination(*_ps_split_args(args)) if kind == "move" else None
+            literal_raw = _literal_path_argument(name, args)
+            path_cmdlet = kind in ("path_target", "outfile")
             for raw in _cmdlet_targets(name, args):
                 if creation is not None and raw in creation[0]:
                     result.update(_resolve_ps_targets(raw, tracked, note=False))  # making a directory takes nothing away
                 else:
                     resolved_targets = _resolve_ps_targets(raw, tracked)
-                    result.update(resolved_targets)
+                    if raw == literal_raw and not _is_dynamic_target(raw):
+                        for item in resolved_targets:  # the argument of -LiteralPath: no wildcard (_PsTargets.literal)
+                            if _is_dynamic_target(item) or _is_unplaced_target(item):
+                                result.add(item)
+                            else:
+                                result.add_literal(item)
+                    elif path_cmdlet:
+                        for item in resolved_targets:  # the -Path target of a cmdlet that has -LiteralPath too
+                            if _is_dynamic_target(item) or _is_unplaced_target(item):
+                                result.add(item)
+                            else:
+                                result.add_via_path_cmdlet(item)
+                    else:
+                        result.update(resolved_targets)
                     # What the statement may have made a file at, and what it took away (a move takes its sources).
                     tracked.note_filed(resolved_targets, removal=kind == "all_operands" or (kind == "move" and raw != destination))
             if creation is not None and creation_certain:
@@ -2361,7 +2521,17 @@ def _flush_ps_statement(
             # The code a `Start-Process pwsh -ArgumentList '-c', '<code>'` hands to the child shell: read like `pwsh -c`.
             _read_nested_ps(_start_process_pwsh_code(words))
         if broad:
-            for raw in _broad_guard_candidates(words) + assigned_candidates:
+            # The candidates of a read call only (_read_call_words) are marked, so `reads_free` can take them out
+            # of the one reading later (_powershell_write_targets); the same text from any other word stays.
+            kept = {raw.strip() for raw in _broad_guard_candidates(words, True)}
+            for raw in _broad_guard_candidates(words):
+                candidate = raw.strip()
+                if candidate and not _ps_is_ignorable(candidate):
+                    if candidate in kept:
+                        result.add(candidate)
+                    else:
+                        result.add_read_only(candidate)
+            for raw in assigned_candidates:
                 candidate = raw.strip()
                 if candidate and not _ps_is_ignorable(candidate):
                     result.add(candidate)
@@ -2477,14 +2647,14 @@ def _merge_moves(stays: _TrackedDirs, moves: list[_TrackedDirs], readings: int) 
 def _scan_ps_tokens(
     tokens: list[_Token], base_cwd: str, git_writes: frozenset, broad: bool, depth: int,
     start: Optional[_TrackedDirs] = None, inline: Optional[_InlineSink] = None,
-) -> set[str]:
+) -> _PsTargets:
     """The write targets of a tokenized command, every statement read once against the directories the shell
     may be in (_follow_cd, from `start` or `base_cwd` alone) — see _flush_ps_statement. With `inline`, the
     same walk also collects the path literals of inline interpreter code (_collect_ps_inline), so both
     readings follow the directory changes the same way. An alias a statement defines (`Set-Alias cat
     Set-Content`) counts for the statements after it in this scan only (_apply_ps_aliases): not for a nested
     scan, and not for one before it. Raises _ScanLimit once the scan's budget is used up."""
-    result: set[str] = set()
+    result = _PsTargets()
     tracked = start if start is not None else _TrackedDirs.start(base_cwd)
     # lower-cased alias name -> every value it has been given in this scan, by lower-cased value
     aliases: dict[str, dict[str, str]] = {}
@@ -2703,7 +2873,7 @@ def _inline_sink_targets(sink: _InlineSink, base_cwd: str, command: str, tracked
 
 def _powershell_write_targets(
     command: str, base_cwd: str, git_writes: frozenset = _GIT_WRITES_WORKER_SCOPE,
-    broad: bool = False, depth: int = 0, start: Optional[_TrackedDirs] = None,
+    broad: bool = False, depth: int = 0, start: Optional[_TrackedDirs] = None, reads_free: bool = False,
 ) -> Optional[set[str]]:
     """The paths a PowerShell command writes to, each already resolved to an absolute forward-slash
     path where possible (see the module docstring for what an unresolved entry looks like instead),
@@ -2711,7 +2881,10 @@ def _powershell_write_targets(
     unterminated quote or here-string) — see the module docstring for what each caller does then.
     `git_writes` is the same choice of git subcommands shell_targets._bash_write_targets takes
     (_GIT_WRITES_TEMPLATE_GUARD for check 1, _GIT_WRITES_WORKER_SCOPE for check 1c); `broad` and
-    `depth` are documented in the module docstring's `broad` paragraph. `start` is given by a nested
+    `depth` are documented in the module docstring's `broad` paragraph, `reads_free` in its paragraph of that name:
+    without it the answer is a _PsTargets (the set, plus `read_only`, the members only a read call names, empty
+    when `reads_free` does not apply to the command), with it a plain set without those members.
+    `start` is given by a nested
     scan only (`pwsh -c`, a script piped into `pwsh`): the command then starts from the directories the
     outer one may be in and shares its budget, and a crash or the end of the budget goes up to the top-level
     scan, which answers for the whole command: None for a crash (the caller's own fallback), the one target
@@ -2732,7 +2905,19 @@ def _powershell_write_targets(
         sink = _InlineSink(swallow=True) if _inline_code.mentions_interpreter(command) else None
         result = _scan_ps_tokens(tokens, base_cwd, git_writes, broad, depth, tracked, sink)
         if sink is not None:
-            result |= _inline_sink_targets(sink, base_cwd, command, tracked)
+            for item in _inline_sink_targets(sink, base_cwd, command, tracked):
+                # A string literal of `python -c` / `node -e` code is the one path it names (_PsTargets.literal);
+                # a failed reader, a dynamic or an unplaced target stays an ordinary member.
+                if sink.failed or _is_dynamic_target(item) or _is_unplaced_target(item):
+                    result.add(item)
+                else:
+                    result.add_literal(item)
+        # The candidates of a read call stay marked only where `reads_free` may apply to this command; a command
+        # it is off for (_ps_reads_free_off) hands its read-call candidates on as ordinary targets.
+        if result.read_only and not (broad and not _ps_reads_free_off(command, tokens)):
+            result.read_only.clear()
+        if reads_free:
+            return set(result - result.read_only)
         return result
     except _ScanLimit as limit:
         if nested:
@@ -2882,6 +3067,23 @@ def _ps_reads_differently(command: str, tokens: list[_Token]) -> bool:
         end = getattr(text, "start", 0) + len(raw)
         if raw == "--%" or command[end:end + 1] == "#":
             return True
+    return False
+
+
+def _ps_reads_free_off(command: str, tokens: list[_Token]) -> bool:
+    """True when `reads_free` does not apply to `command`: a word or text of _PS_WRITTEN_OUT_OFF_RE (an alias, a
+    function or a drive defined, a script block run, a variable set under a name the text does not show: a program
+    name may then stand for another command), or a text PowerShell may cut into words another way than _ps_tokens
+    does (_ps_reads_differently). Each word is read as text and as written, so a quote or an escape hides nothing.
+    A script block alone does not turn it off: the calls in it are read word by word (_read_call_words)."""
+    if _ps_reads_differently(command, tokens):
+        return True
+    for text, is_op in tokens:
+        if is_op:
+            continue
+        for part in (str(text), getattr(text, "raw", text)):
+            if _PS_WRITTEN_OUT_OFF_RE.search(part):
+                return True
     return False
 
 

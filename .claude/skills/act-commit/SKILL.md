@@ -1,6 +1,6 @@
 ---
 name: act-commit
-description: Use right after a task is accepted and its evidence (a test run, an outside call, a commit hash) is in hand, or when asked to close out and commit. Leaves the task archived and journaled, committed by pathspec. Never run by a sub-agent.
+description: Use right after a task is accepted and its evidence is in hand, or when asked to close out and commit. Never run by a sub-agent.
 ---
 
 # Close out a task and commit
@@ -59,7 +59,13 @@ secures the result.
 7. **Commit by pathspec.** With `board: shared` in `docs/ai/config.md`, first run
    `python .act/scripts/board.py --shared` and add `docs/ai/board-<identity>.md` to the pathspec of
    this same commit (only `--shared` writes that versioned file; a plain run never does).
-   `git add <path …>` — never a catch-all. What gets committed is accepted work, not a time slice; several commits per session are normal. Short message in the format of the
+   `git add <path …>` — never a catch-all. This commit's paths are the task's files plus every path steps 2–3
+   and this step stage. `git mv` and `git rm` stage at once, so the index can hold more than that: before
+   committing, compare `git diff --cached --name-status -M` with this commit's paths; anything staged outside
+   them → stop, show it, ask the human, and never unstage it yourself. Then commit with
+   `git commit … -- <paths>`, naming both the old and the new path of a rename; it takes the working-tree
+   content of those paths, so partly staged hunks go in whole. What gets committed is accepted work, not a
+   time slice; several commits per session are normal. Short message in the format of the
    project (see below), attribution as given for the running session; after a `CONDITIONAL`, the message names
    the id of the inbox entry from step 1. Don't silently sweep up another session's
    uncommitted changes — look at them, then decide.
@@ -79,7 +85,9 @@ secures the result.
      internal commit gets no line; with `at-release`, `release-notes-only`, `off` or no file, nothing is written
      here.
 8. **Throwaway folders.** Remove the task's folders under `.act-local/tmp/` with `python .act/scripts/act_local_tidy.py
-   --task <id>` (`R-work-throwaway`); it removes `tmp/<id>` and `tmp/<id>-*` and nothing else.
+   --task <id>` (`R-work-throwaway`); it removes `tmp/<id>` and `tmp/<id>-*` and nothing else. It first stops the task's
+   registered test servers and every expired one (`test_env.py tidy --task`) and leaves a folder in which another live
+   test server still runs, with a line naming it.
 9. **Anyone waiting?** Is anyone waiting for a reply from this session? Then file or close the todo
    (`entries.py new todo`, `for:` naming whom, `R-human-external`).
 10. **Report to the human.** Result first, evidence (hash, test numbers), open points and questions

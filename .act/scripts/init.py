@@ -1856,8 +1856,11 @@ def agent_bridge_variant_targets(root: Path, tools: list[str], apply_cut: bool =
     scales = {tool: (tiers.tool_table(tiers_data, tool) or {}).get("reasoning_scale") or []
               for tool in ("claude-code", "copilot")}
     targets: dict[str, Path] = {}
+    cut_names = act_profile.read_cut(root).roles if apply_cut else frozenset()
     for dest_rel, bridge_src in base_targets.items():
         tool, role = bridge_target_parts(dest_rel)
+        if f"{role}-high" in cut_names:
+            continue  # the variant is excluded on its own (docs/ai/config.md § Scope)
         scale = scales[tool]
         tmpl_fields, _, _ = tiers.split_frontmatter(bridge_src.read_text(encoding="utf-8"))
         if "tier" not in tmpl_fields or not bridge_wants_variant(root, bridge_src, tmpl_fields):
@@ -2113,7 +2116,8 @@ def _merge_settings_hooks(
     duplicate entry), one the bridge no longer defines is removed, and anything the project added
     itself — hooks or env keys alike — is left untouched; an env key (e.g.
     CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR) is only ever added when missing, never
-    overwritten. Idempotent — a second run against its own output reports no change and leaves the
+    overwritten; the bridge's permissions.allow entries are appended when missing, never removed or
+    reordered (actlib.merge_settings_permissions). Idempotent — a second run against its own output reports no change and leaves the
     file byte-for-byte identical. The `artifacts` entry's lock booking is written right after
     settings.json, or -- with a `pending_booking` dict -- left in it under "booking" for the caller."""
     if plan and not src.is_file():
@@ -2137,6 +2141,7 @@ def _merge_settings_hooks(
     env_before = new_current.get("env") if isinstance(new_current.get("env"), dict) else {}
     new_current, env_changed = actlib.merge_settings_env(new_current, bridge_data)
     env_added = sorted(set(new_current["env"]) - set(env_before)) if env_changed else []
+    new_current, perms_added = actlib.merge_settings_permissions(new_current, bridge_data)
     # `artifacts` (config.md): only against a real project root -- update.py's reference rendering
     # passes none, and a plan books nothing.
     artifact_changed, artifact_notes, booking = False, [], None
@@ -2155,7 +2160,7 @@ def _merge_settings_hooks(
         elif root is not None:
             actlib.write_settings_booking(root, booking)
 
-    if not changed_events and not env_changed and not artifact_changed:
+    if not changed_events and not env_changed and not perms_added and not artifact_changed:
         book()
         return f"{_relative_label(dest, root)}: hook entries already up to date, left unchanged{note_text}", False
     parts = []
@@ -2163,6 +2168,8 @@ def _merge_settings_hooks(
         parts.append(f"hook entries for {', '.join(changed_events)}")
     if env_changed:
         parts.append(f"env ({', '.join(env_added)})")
+    if perms_added:
+        parts.append(f"permissions.allow ({', '.join(perms_added)})")
     if artifact_changed:
         parts.append(actlib.ARTIFACT_SETTING)
     if plan:

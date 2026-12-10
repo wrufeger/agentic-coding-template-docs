@@ -4,7 +4,7 @@ summary: recording, process errors, restarts, concept-first, config.md, handover
 
 ## `R-work-record-now` — Write immediately, not at session end
 
-summary: journal, task status, inbox entries updated right after each step, touched open entries in the same step; additions worked into their section, open part last; a hand-over written to the receiver first
+summary: journal, task status, inbox entries updated right after each step, touched open entries in the same step; additions worked into their section, open part last; a hand-over written to the receiver first; a todo holds only the open steps
 
 Journal, task status, and new questions go to their place right after the step that produced them,
 while the evidence is still fresh — not reconstructed from memory later. Where a question or open
@@ -16,7 +16,8 @@ An addition to an open entry (question, todo, task, backlog item) is worked into
 replaces the assistant's own outdated text; it is never appended below as an addendum. Order: the information,
 `## History` with one line per event, and last, after `---`, `## Open` (headings in `language-docs`) with a
 question's options and the answer label as the last line, the missing parts of a task or backlog item, or a
-todo's step for the human. The human's text stays untouched (`R-human-text`); a task's working state stays in
+todo's step for the human. A partly done todo is cut to the rest; a new todo holds only steps, no results,
+corrections or decisions of earlier runs. The human's text stays untouched (`R-human-text`); a task's working state stays in
 `entries.py state` (the line also lands, dated, in the task's history). A point passed on to another entry is
 written into the receiver in the same step, with its origin; only then does the giver note the hand-over.
 
@@ -69,7 +70,8 @@ outside the repo (second checkout, worktree) goes into the task with its full pa
 confirm this holds and run `act-handover`.
 
 At a task boundary (task done and committed, no worker running, nothing left only in chat), once the
-context has reached `context-hint` (`docs/ai/config.md`): run `python .act/scripts/handover.py`, fix
+context has reached `context-hint` (`docs/ai/config.md`; capped at 80 % of the model's context window when that
+is known, never raised by a larger one): run `python .act/scripts/handover.py`, fix
 what it finds, and leave every open task's state line so the board alone names its next step. Only
 then does the closing line say "now `/clear`" with the context size as `ctx <n>k` (`python
 .act/scripts/context_size.py`), no sentence to copy: after `/clear` a bare "continue" picks up from the

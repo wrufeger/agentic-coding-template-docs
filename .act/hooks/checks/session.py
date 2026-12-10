@@ -49,7 +49,7 @@ from .common import _check_mode
 from .session_notes import (
     _DEPENDENCY_CHECK_DUE_DAYS, _DEPENDENCY_CHECK_TITLE_PREFIX, _DOCS_AUDIT_TITLE_PREFIX, _LEDGER_CREATED_RE,
     _LEDGER_DATE_IN_NAME_RE, _LEDGER_HEADING_RE, _STATUS_RE, _commits_since, _compact_due_note,
-    _count_inbox_open, _count_inbox_waiting, _current_branch, _dependency_check_note, _docs_audit_note,
+    _test_env_note, _count_inbox_open, _count_inbox_waiting, _current_branch, _dependency_check_note, _docs_audit_note,
     _last_docs_audit_entry, _last_ledger_entry_with_prefix, _ledger_entry_date, _parse_archive_compact,
     _parse_docs_audit_due,
 )
@@ -104,6 +104,7 @@ __all__ = [
     "_dependency_check_note",
     "_parse_archive_compact",
     "_compact_due_note",
+    "_test_env_note",
     "_recurring_notes",
     "_refresh_board",
     "_BRIDGE_MAP",
@@ -552,6 +553,13 @@ def _collect_session(payload: dict, state: dict, rules_text: dict) -> bool:
         print(compact_due)
 
     try:
+        test_env_note = _test_env_note(root)
+    except Exception:
+        test_env_note = None  # informational only, must never block the session
+    if test_env_note:
+        print(test_env_note)
+
+    try:
         recurring_lines = _recurring_notes(root)
     except Exception:
         recurring_lines = []  # informational only, must never block the session
@@ -945,6 +953,15 @@ def _collect_session(payload: dict, state: dict, rules_text: dict) -> bool:
     if skipped:
         more = f" (+{len(skipped) - 1} more)" if len(skipped) > 1 else ""
         print(f"{_LOCAL_SKIP_NOTE} ({skipped[0]}{more})")
+    # context-hint above 80 % of the window last seen: its own line, ahead of the rotating tip, cut first like it
+    # when the output is tight (_fit_context drops every "[act] tip" line); not silenced by open points.
+    try:
+        from . import tips as _tips
+        hint_line = _tips.context_hint_line(root)
+    except Exception:
+        hint_line = None
+    if hint_line:
+        print(hint_line)
     if tip_line:
         print(tip_line)
     return True

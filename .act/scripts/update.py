@@ -82,9 +82,11 @@ import shutil
 import stat
 import subprocess
 import sys
+import types
 import unicodedata
 import urllib.parse
 import urllib.request
+from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Optional
@@ -95,6 +97,7 @@ import entries
 import manifest
 import rules
 import tiers
+import worker_block
 
 
 # ---------------------------------------------------------------------------
@@ -1964,10 +1967,11 @@ def _bridge_core(text: str, drop: tuple[str, ...] = (), copilot: bool = False) -
 
 def _bridge_edited(
     new_init, root: Path, dest_path: Path, role: str, source_path: Optional[Path], variant: bool,
-    tiers_data: dict, overrides: dict,
+    tiers_data: dict, overrides: dict, ignore_package_blocks: bool = False,
 ) -> bool:
     """Whether an existing role bridge differs from what init.py's write_agent_bridge_file() renders
     for it under `overrides` (the Roles table it was generated from), compared via _bridge_core().
+    With `ignore_package_blocks` the blocks a package appended (marked) do not count as an edit.
     Unreadable, or no source to render from, counts as edited — the safe side: it gets backed up
     before anything happens to it."""
     if source_path is None:
@@ -1979,6 +1983,9 @@ def _bridge_edited(
     copilot = new_init.bridge_target_parts(dest_rel)[0] == "copilot"
     try:
         current = dest_path.read_text(encoding="utf-8")
+        if ignore_package_blocks:
+            current = re.sub(r"\n<!-- act:package ([a-z][a-z0-9-]*) -->\n.*?\n<!-- /act:package \1 -->\n", "", current,
+                             flags=re.S)
         with actlib.scratch_dir("bridge-check", root) as tmp:
             if copilot:
                 # init.py picks the Copilot format from the destination's place under the project
@@ -2178,7 +2185,8 @@ def step_new_role_bridges(
         dest_rel for dest_rel in sorted(targets)
         if not _present(dest_rel) and dest_rel not in owned
         and not (_tool_of(dest_rel) in force_tools or _changed(_tool_of(dest_rel), _role_of(dest_rel))
-                 or _role_of(dest_rel) in returning_roles)
+                 or _role_of(dest_rel) in returning_roles
+                 or (dest_rel in variant_targets and f"{_role_of(dest_rel)}-high" in returning_roles))
         and dest_rel not in removed_by_user and dest_rel not in known
     ]
     _history_hits = _paths_in_git_history(root, _needs_git_check)
@@ -2199,7 +2207,8 @@ def step_new_role_bridges(
         elif follows_value:
             bucket = restored
         elif dest_rel in removed_by_user or (
-                role not in returning_roles and (dest_rel in known or dest_rel in _history_hits)):
+                role not in returning_roles and not (variant and f"{role}-high" in returning_roles)
+                and (dest_rel in known or dest_rel in _history_hits)):
             if dest_rel not in removed_by_user:
                 removed_by_user.append(dest_rel)
             left_deleted.append(dest_rel)
@@ -2357,12 +2366,12 @@ def _remove_cut_role_bridges(
         variant = dest_rel in variant_targets
         role = _role_of_dest(new_init, dest_rel, variant)
         dest_path = root / dest_rel
-        if role not in roles:
+        if role not in roles and not (variant and f"{role}-high" in roles):  # the role, or its variant alone
             continue
         if not dest_path.is_file():
             absent.append(dest_rel)
             continue
-        if _bridge_edited(new_init, root, dest_path, role, source_path, variant, tiers_data, old_roles):
+        if _bridge_edited(new_init, root, dest_path, role, source_path, variant, tiers_data, old_roles, True):
             kept.append(dest_rel)
             continue
         try:
@@ -3000,6 +3009,156 @@ def _report_copilot_files_without_model(root: Path, new_init) -> Optional[Path]:
         return None
 
 
+REFUSAL_SENTENCES_TITLE = "Refusal sentences copied into your own files"
+REFUSAL_SENTENCES_TITLE_DE = "Gesperrte Sätze in eigenen Dateien kopiert"
+# .act-lock.json key: "<file>\t<normalised sentence>" of every hit a question was filed for. A hit is asked about
+# once, also when the answer was "keep"; a new file or a new sentence goes into a new question.
+REFUSAL_SENTENCES_LOCK_KEY = "refusal_sentences_reported"
+_REFUSAL_SENTENCES_START = "<!-- act:refusal-sentences-start -->"
+_REFUSAL_SENTENCES_END = "<!-- act:refusal-sentences-end -->"
+_REFUSAL_SENTENCES_FILES = (".claude/agents/*.md", ".github/agents/*.md", "docs/ai/local/agents/*.md",
+                            "docs/ai/local/rules.md", "docs/ai/rules.md", "docs/project/coding_rules.md")
+_REFUSAL_ITEM = re.compile(r"^- `(?P<check>[a-z_]+)`(?: \(`(?P<cls>[^`]+)`\))?: (?P<text>\S.*)$")
+_LIST_MARKER = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s+)?")
+_PAREN_SUFFIXES = re.compile(r"^(?:\s*\([^()]*\))*$")
+
+
+def _normalise_sentence(text: str) -> str:
+    """`text` without backticks and `*`, whitespace collapsed, lower case: the form two texts are compared in, so a
+    sentence carried with other emphasis or on wrapped lines still counts as the same."""
+    return " ".join(text.replace("`", "").replace("*", "").split()).lower()
+
+
+def _refusal_sentence_list(root: Path) -> list[tuple[str, str]]:
+    """(check label, normalised sentence) of every item of the list between the marks in
+    .act/rules/topics/checks.md; empty without the file, without the marks or without an item between them."""
+    try:
+        text = (root / ".act" / "rules" / "topics" / "checks.md").read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        return []
+    lines = [line.rstrip("\r") for line in text.split("\n")]
+    if lines.count(_REFUSAL_SENTENCES_START) != 1 or lines.count(_REFUSAL_SENTENCES_END) != 1:
+        return []
+    start, end = lines.index(_REFUSAL_SENTENCES_START), lines.index(_REFUSAL_SENTENCES_END)
+    found: list[tuple[str, str]] = []
+    for line in lines[start + 1:end]:
+        item = _REFUSAL_ITEM.match(line)
+        if item:
+            label = item.group("check") + (f" ({item.group('cls')})" if item.group("cls") else "")
+            found.append((label, _normalise_sentence(item.group("text"))))
+    return found
+
+
+@dataclass(frozen=True)
+class RefusalHit:
+    """One line of a project file that is a refusal sentence: file (project-relative), line number, the line as it
+    stands, the check's label and the normalised sentence."""
+    file: str
+    number: int
+    line: str
+    label: str
+    sentence: str
+
+    @property
+    def key(self) -> str:
+        return f"{self.file}\t{self.sentence}"
+
+
+def _role_text(root: Path) -> str:
+    """The normalised text of every template role file .act/agents/*.md of the project, one string: a sentence that
+    stands there is role text the template keeps itself."""
+    parts: list[str] = []
+    for path in sorted((root / ".act" / "agents").glob("*.md")):
+        try:
+            parts.append(_normalise_sentence(path.read_bytes().decode("utf-8-sig")))
+        except (OSError, UnicodeDecodeError):
+            continue
+    return "\n".join(parts)
+
+
+def _refusal_sentence_hits(root: Path, sentences: list[tuple[str, str]],
+                           notes: Optional[list[str]] = None) -> list[RefusalHit]:
+    """Every line of the project's own files that is one of the sentences: after a leading list marker (also a
+    checkbox) its normalised text starts with the normalised sentence and carries nothing after it but parenthesised
+    suffixes. A BOM at the start of a file is ignored; a sentence that also stands in a template role file
+    (.act/agents/*.md) is no hit; a file that is not UTF-8 is skipped with a note."""
+    hits: list[RefusalHit] = []
+    role_text = _role_text(root)
+    sentences = [(label, sentence) for label, sentence in sentences if sentence not in role_text]
+    paths: list[Path] = []
+    for pattern in _REFUSAL_SENTENCES_FILES:
+        paths.extend(sorted(root.glob(pattern)))
+    for path in paths:
+        if not path.is_file():
+            continue
+        try:
+            lines = path.read_bytes().decode("utf-8-sig").split("\n")
+        except UnicodeDecodeError:
+            if notes is not None:
+                notes.append(f"refusal sentences: {path.relative_to(root).as_posix()} is not UTF-8, skipped")
+            continue
+        except OSError:
+            continue
+        rel = path.relative_to(root).as_posix()
+        for number, raw in enumerate(lines, start=1):
+            line = raw.rstrip("\r")
+            if not line.strip():
+                continue
+            norm = _normalise_sentence(_LIST_MARKER.sub("", line, count=1))
+            for label, sentence in sentences:
+                if norm.startswith(sentence) and _PAREN_SUFFIXES.match(norm[len(sentence):]):
+                    hits.append(RefusalHit(rel, number, line, label, sentence))
+                    break
+    return hits
+
+
+def _report_refusal_sentences(root: Path, notes: Optional[list[str]] = None) -> Optional[Path]:
+    """Files ONE inbox question (docs/ai/inbox/, via entries.py) naming every line of the project's own role files,
+    rules and coding rules that is a sentence of the refusal list in .act/rules/topics/checks.md (the template now
+    carries it in the refusal message of its check and in `R-role-worker`): file, line number, the line, the check.
+    A hit already asked about (REFUSAL_SENTENCES_LOCK_KEY in .act-lock.json) is not asked again; not filed while a
+    question with this heading is open. Without the marks or with an empty list: no question, one note. No project
+    file is changed. Returns the entry's path, None when nothing was filed — best effort."""
+    try:
+        sentences = _refusal_sentence_list(root)
+        if not sentences:
+            if notes is not None:
+                notes.append("refusal sentences: no list between the marks in .act/rules/topics/checks.md; "
+                             "own files not compared")
+            return None
+        recorded = actlib.read_lock().get(REFUSAL_SENTENCES_LOCK_KEY)
+        recorded = [r for r in recorded if isinstance(r, str)] if isinstance(recorded, list) else []
+        hits = [h for h in _refusal_sentence_hits(root, sentences, notes) if h.key not in recorded]
+        language = actlib.docs_language(root)
+        title = actlib.localized(language, REFUSAL_SENTENCES_TITLE, REFUSAL_SENTENCES_TITLE_DE)
+        if not hits or _open_question_titled(root, title) or _open_question_titled(root, REFUSAL_SENTENCES_TITLE) \
+                or _open_question_titled(root, REFUSAL_SENTENCES_TITLE_DE):
+            return None
+        blocks = [f"- `{h.file}:{h.number}` (`{h.label}`)\n\n  > {h.line}\n" for h in hits]
+        body = actlib.localized(
+            language,
+            "These lines of your own files repeat a sentence that the template now carries itself: in the refusal "
+            "message of its check and in `R-role-worker`. Where the line stands, the sentence is there twice. The "
+            "lines, as they stand:\n\n" + "\n".join(blocks) + "\n"
+            "- **a)** (Recommended) Strike all the lines listed. One line each, never a file.\n\n"
+            "- **b)** Keep all of them. They are not asked about again.\n\n"
+            "- **c)** Strike only the ones named in the answer.\n",
+            "Diese Zeilen deiner eigenen Dateien wiederholen einen Satz, den die Vorlage jetzt selbst trägt: in der "
+            "Sperrmeldung ihrer Prüfung und in `R-role-worker`. Wo die Zeile steht, steht der Satz doppelt. Die "
+            "Zeilen, wie sie dort stehen:\n\n" + "\n".join(blocks) + "\n"
+            "- **a)** (Empfohlen) Alle genannten Zeilen streichen. Je Zeile eine, nie eine Datei.\n\n"
+            "- **b)** Alle behalten. Sie werden nicht wieder gefragt.\n\n"
+            "- **c)** Nur die in der Antwort genannten streichen.\n",
+        )
+        path, _entry_id = entries.create_entry(root, "question", title, status="open", body=body, answer_block=True)
+        actlib.write_lock({REFUSAL_SENTENCES_LOCK_KEY: recorded + [h.key for h in hits]})
+        return path
+    except Exception as exc:
+        if notes is not None:
+            notes.append(f"refusal sentences not compared ({exc.__class__.__name__}: {exc})")
+        return None
+
+
 def _refresh_copilot_descriptions(root: Path, new_init, tools: list[str], notes: Optional[list[str]] = None) -> list[str]:
     """Gives an existing base Copilot role file its bridge's `copilot-description`: only when the
     file's frontmatter has the line `description: <the bridge's plain description>` exactly (the one
@@ -3043,6 +3202,58 @@ def _refresh_copilot_descriptions(root: Path, new_init, tools: list[str], notes:
     return changed
 
 
+def _refresh_copilot_tools(root: Path, new_init: types.ModuleType, tools: list[str], notes: Optional[list[str]] = None) -> list[str]:
+    """Replaces the `tools:` line of an existing base Copilot role file that an older template wrote
+    with Claude Code tool names (`["Read", "Bash", ...]`, which Copilot maps only in part: under
+    Windows such a role was reported to get no shell) by the bridge's Copilot aliases. Only when every
+    name of the current list is a Claude name the alias table maps (never an alias, an unknown name
+    or an `mcp__*` name) and the mapped list equals the one the bridge renders; any other list leaves
+    the file byte-equal. Never a "-high" variant or a package-owned file; the project's local addition
+    to a template role and hand-written files without a bridge are not touched, while the generated
+    file of an own role (docs/ai/local/agents/<name>.md) is refreshed like a base role's. Keeps the line ending; one unreadable or unwritable file is skipped with a note. Returns the
+    changed destinations, project-relative."""
+    base_targets = _role_bridge_targets(new_init, root, tools)[0]
+    owned = _package_owned(root)
+    aliases = new_init.tiers._COPILOT_TOOL_ALIASES
+    alias_values = set(aliases.values())
+    changed: list[str] = []
+    for dest_rel, source_path in sorted(base_targets.items()):
+        if new_init.bridge_target_parts(dest_rel)[0] != "copilot" or dest_rel in owned:
+            continue
+        dest = root / dest_rel
+        try:
+            fields, _, _ = new_init.tiers.split_frontmatter(source_path.read_text(encoding="utf-8"))
+            if "tools" not in fields or not dest.is_file():
+                continue
+            wanted = new_init.tiers.copilot_tool_names(fields["tools"])
+            lines = dest.read_bytes().decode("utf-8").splitlines(keepends=True)
+            if not lines or lines[0].rstrip("\r\n") != "---":
+                continue
+            for index in range(1, len(lines)):
+                bare = lines[index].rstrip("\r\n")
+                if bare == "---":
+                    break
+                if not bare.startswith("tools: "):
+                    continue
+                try:
+                    current = json.loads(bare[len("tools: "):])
+                except ValueError:
+                    break
+                if (not isinstance(current, list) or not current
+                        or not all(isinstance(n, str) and n not in alias_values and n.lower() in aliases
+                                   for n in current)
+                        or new_init.tiers.copilot_tool_names(", ".join(current)) != wanted):
+                    break
+                lines[index] = f"tools: {json.dumps(wanted)}" + lines[index][len(bare):]
+                dest.write_bytes("".join(lines).encode("utf-8"))
+                changed.append(dest_rel)
+                break
+        except (OSError, UnicodeDecodeError, ValueError) as exc:
+            if notes is not None:
+                notes.append(f"{dest_rel}: tools refresh skipped ({exc.__class__.__name__})")
+    return changed
+
+
 def step_refresh_role_frontmatter(root: Path, plan: bool, notes: Optional[list[str]] = None) -> tuple[str, list[Path]]:
     """Re-derives the `model`/`effort` frontmatter of every already-materialized role bridge (base
     and "-high" variant alike, template role or a project's own named in docs/ai/config.md §
@@ -3063,12 +3274,15 @@ def step_refresh_role_frontmatter(root: Path, plan: bool, notes: Optional[list[s
                 copilot_plan = (
                     ", and the model lists of the Copilot agent files under .github/agents/"
                     " and the description of Copilot role files still carrying their bridge's plain text"
+                    ", and the `tools` line of Copilot role files still carrying Claude Code names"
                 )
         except (OSError, ValueError):
             pass
         return (
             "would refresh model/effort frontmatter on every existing role bridge from the "
-            "updated tiers table" + copilot_plan,
+            "updated tiers table" + copilot_plan
+            + ", and compare the own role files and rules with the refusal sentences of the template"
+              " (one inbox question when a line is one of them)",
             [],
         )
 
@@ -3091,9 +3305,13 @@ def step_refresh_role_frontmatter(root: Path, plan: bool, notes: Optional[list[s
     omit_added = _add_omit_claude_md(root, new_init, notes)
     question = _report_copilot_files_without_model(root, new_init) if copilot else None
     described = _refresh_copilot_descriptions(root, new_init, _project_tools(root), notes) if copilot else []
-    touched = [root / rel for rel in dict.fromkeys([*changed, *copilot_changed, *omit_added, *described])]
+    retooled = _refresh_copilot_tools(root, new_init, _project_tools(root), notes) if copilot else []
+    refusal_question = _report_refusal_sentences(root, notes)
+    touched = [root / rel for rel in dict.fromkeys([*changed, *copilot_changed, *omit_added, *described, *retooled])]
     if question is not None:
         touched.append(question)
+    if refusal_question is not None:
+        touched.append(refusal_question)
     total = len(changed) + len(copilot_changed)
     summary = f"refreshed {total} role bridge(s)" if total else "no role bridge frontmatter changes"
     if copilot_changed:
@@ -3102,8 +3320,13 @@ def step_refresh_role_frontmatter(root: Path, plan: bool, notes: Optional[list[s
         summary += f"; omitClaudeMd added to {len(omit_added)} role bridge(s)"
     if described:
         summary += f"; description refreshed in {len(described)} Copilot role file(s)"
+    if retooled:
+        summary += (f"; tools set to Copilot aliases in {len(retooled)} Copilot role file(s)"
+                    " (Copilot loads changed agent files only in a new session)")
     if question is not None:
         summary += f"; inbox question filed: {COPILOT_NO_MODEL_TITLE}"
+    if refusal_question is not None:
+        summary += f"; inbox question filed: {REFUSAL_SENTENCES_TITLE}"
     return summary, touched
 
 
@@ -3114,7 +3337,33 @@ def step_refresh_role_frontmatter(root: Path, plan: bool, notes: Optional[list[s
 # revision changed one, is otherwise stuck on whatever it got back then, forever)
 # ---------------------------------------------------------------------------
 
-def step_hooks_and_gitfiles(root: Path, plan: bool) -> tuple[str, list[Path]]:
+def _plan_settings_merge_lines(root: Path, new_act_dir: Optional[Path]) -> list[str]:
+    """What the hook-entry merge would change in the project's settings files, worded by the installed init.py (plan
+    mode: nothing is written), so the plan names every hook event, env key and `permissions.allow` entry it would add.
+    The bridges are read as data from the fetched template (`new_act_dir`) when there is one; code is run only from the
+    project's own installed `.act/`. A project whose installed init.py cannot be loaded gets no lines."""
+    installed_init = _import_fresh_init(root / ".act" / "scripts")
+    if installed_init is None or not hasattr(installed_init, "BRIDGES"):
+        return []
+    tools = _project_tools(root)
+    bridges_dir = (new_act_dir or root / ".act") / "bridges"
+    lines: list[str] = []
+    for key, spec in installed_init.BRIDGES.items():
+        if spec["kind"] != "json-merge" or (spec["tool"] is not None and spec["tool"] not in tools):
+            continue
+        src = bridges_dir / key
+        if not src.is_file():
+            continue
+        try:
+            message, _ = installed_init._merge_settings_hooks(src, root / spec["dest"], True, root)
+        except (OSError, ValueError):
+            continue
+        if "already up to date" not in message:
+            lines.append(message)
+    return lines
+
+
+def step_hooks_and_gitfiles(root: Path, plan: bool, new_act_dir: Optional[Path] = None) -> tuple[str, list[Path]]:
     """Re-applies init.py's hook-entry merge (every BRIDGES entry of kind "json-merge", gated by
     the project's configured tools the same way init.py gates it) and its
     .gitattributes/.gitignore template-block append, using the just-installed template's own
@@ -3124,11 +3373,12 @@ def step_hooks_and_gitfiles(root: Path, plan: bool) -> tuple[str, list[Path]]:
     from --catch-up too (its .act/ already matches a clean template state). Returns (summary,
     touched_paths)."""
     if plan:
-        return (
+        summary = (
             "would reconcile .claude/settings.json hook entries, .github/hooks/act.json (Copilot without Claude Code) "
-            "and the .gitattributes/.gitignore template blocks and the IDE exclusions for .act-local/",
-            [],
+            "and the .gitattributes/.gitignore template blocks and the IDE exclusions for .act-local/"
         )
+        named = _plan_settings_merge_lines(root, new_act_dir)
+        return (summary + "; " + "; ".join(named) if named else summary), []
 
     new_init = _import_fresh_init(root / ".act" / "scripts")
     if new_init is None:
@@ -3703,8 +3953,14 @@ def step_doctor(root: Path, plan: bool) -> tuple[str, list[Path], list[Path]]:
 
     lines = result.stdout.splitlines()
     wrote = [line[len("doctor.py: wrote "):].strip() for line in lines if line.startswith("doctor.py: wrote ")]
+    # `doctor.py: closed <inbox path> (<why>), archived as <archive path>`: the removed inbox file goes to the
+    # commit as a deletion, the archive copy as a new file.
+    closed_pairs = [m.groups() for m in (re.match(r"doctor\.py: closed (\S+) \(.*\), archived as (\S+)\s*$", line)
+                                         for line in lines) if m]
     inbox_paths = [root / rel for rel in wrote]
-    if result.returncode == 0 and not wrote:
+    for old, new in closed_pairs:
+        inbox_paths += [root / old, root / new]
+    if result.returncode == 0 and not wrote and not closed_pairs:
         return f"{bridge_summary}; doctor.py --inbox ran, no findings", [], bridge_touched
 
     all_reports = [rel for rel in wrote if Path(rel).name.startswith("report-")]
@@ -3715,12 +3971,12 @@ def step_doctor(root: Path, plan: bool) -> tuple[str, list[Path], list[Path]]:
     todos = [rel for rel in others if _is_todo_file(root / rel)]
     questions = [rel for rel in others if rel not in todos]
     # doctor.py's closing count includes the tier proposals (one numbers report and one question each),
-    # which went into questions, not the report. Its other questions (refusals, choices) are not
+    # which went into questions, not the report. Its other questions (choices) are not
     # findings of that count: a choice question stands for findings the count holds anyway.
     count_match = re.match(r"(\d+) finding", lines[-1].strip()) if lines else None
     count = str(max(int(count_match.group(1)) - len(numbers), 0)) if count_match else "some"
     parts = []
-    if reports or not (questions or todos):
+    if reports or not (questions or todos or closed_pairs):
         parts.append(f"{count} finding(s) -> {', '.join(reports) if reports else 'docs/ai/inbox/'}")
     if questions:
         parts.append(f"{len(questions)} question(s) -> {', '.join(questions)}")
@@ -3728,6 +3984,9 @@ def step_doctor(root: Path, plan: bool) -> tuple[str, list[Path], list[Path]]:
         parts.append(f"{len(todos)} todo(s) -> {', '.join(todos)}")
     if numbers:
         parts.append(f"{len(numbers)} numbers report(s) for the question(s) -> {', '.join(numbers)}")
+    if closed_pairs:
+        parts.append(f"closed {len(closed_pairs)} refusal question{'s' if len(closed_pairs) != 1 else ''} "
+                     f"of an earlier version -> {', '.join(new for _, new in closed_pairs)}")
     return f"{bridge_summary}; " + "; ".join(parts), inbox_paths, bridge_touched
 
 
@@ -4270,7 +4529,7 @@ def _file_scaffold_todos(root: Path, changes: list[dict[str, str]], notes: list[
         title, body = _scaffold_todo_text(language, change)
         slug = "scaffold-" + re.sub(r"[^a-z0-9]+", "-", change["project"].removesuffix(".md").lower()).strip("-")
         try:
-            path, _entry_id = entries.create_todo(root, title, body, slug=slug)
+            path, _entry_id = entries.create_todo(root, title, body, slug=slug, by=entries.ASSISTANT_BY)
         except (OSError, ValueError) as error:
             notes.append(f"docs scaffold: no todo for {change['project']} ({error.__class__.__name__}: {error})")
             continue
@@ -4294,6 +4553,32 @@ def _print_tidy_preview(root: Path, notes: list[str]) -> None:
         notes.append(f".act-local tidy preview skipped ({exc.__class__.__name__}: {exc})")
 
 
+_UPDATE_SKILL_TAIL = "skills/act-update/SKILL.md"
+
+
+def _update_skill_copies(copies: object) -> dict[str, str]:
+    """The lock's `copies` entries of the act-update skill (one per tool folder it is copied to): destination -> hash.
+    An entry of another shape (a damaged lock) counts with an empty hash."""
+    found: dict[str, str] = {}
+    if not isinstance(copies, dict):
+        return found
+    for dest, entry in copies.items():
+        if isinstance(dest, str) and dest.endswith(_UPDATE_SKILL_TAIL):
+            found[dest] = str(entry.get("sha256", "")) if isinstance(entry, dict) else ""
+    return found
+
+
+def _skill_changed_notes(old: dict[str, str], new: dict[str, str]) -> list[str]:
+    """One note when a copy of the act-update skill is new or differs from the one the lock recorded before this
+    update: the session read the old text when it started and would carry on with it."""
+    changed = sorted(dest for dest, digest in new.items() if old.get(dest) != digest)
+    if not changed:
+        return []
+    names = ", ".join(f"`{dest}`" for dest in changed)
+    return [f"the act-update skill changed with this update: read {names} again and carry out its steps after "
+            "the run from there; the session still follows the version it loaded before the update"]
+
+
 def _finish_update(
     root: Path, no_commit: bool, source: str, notes: list[str],
     fetched_commit: Optional[str], rescue_active: bool, keep_commit: bool = False,
@@ -4304,6 +4589,8 @@ def _finish_update(
     coding_unsaved = _has_unsaved_changes(root, rules.AREAS["coding"].project_file)
     held_unsaved = _unsaved_owner_files(root)  # rules.md, .gitignore, .gitattributes: same, see the commit below
     old_rules_unsaved = _has_unsaved_changes(root, actlib.LEGACY_RULES_FILE)  # taken before the move below
+    # the lock's record of the act-update skill copies, read before sync_dependent_files rewrites "copies"
+    old_skill_copies = _update_skill_copies(actlib.read_lock().get("copies", {}))
     # A migration that marks itself `EARLY = True` (one that moves a file the steps below read or write) runs
     # before any of them: no step then sees the old place of the file, and none makes a second one beside it.
     first_summary, _first_applied, first_touched = step_migrate(root, False, first=True, held=held_unsaved)
@@ -4402,6 +4689,7 @@ def _finish_update(
 
     _drop_plan(root)
     _print_tidy_preview(root, notes)
+    notes.extend(_skill_changed_notes(old_skill_copies, _update_skill_copies(new_copies)))
 
     if notes:
         print(f"[act] done - {len(notes)} open point(s)")
@@ -4574,6 +4862,19 @@ def main(argv: list[str]) -> int:
                 lines.append(note)
         print("\n".join(lines))
         return code
+
+    # Every mode from here on writes (--plan only its plan file under .act-local/, refreshed below): stop before
+    # the first write while a worker runs, because protected-watch would restore the settings and bridges this run
+    # writes and leave the project half updated. --versions (above) and --plan write nothing into the project.
+    # Only the --catch-up child that a run relaunches after replacing its own scripts (guard set by the parent) is
+    # not asked again: its parent passed this check at the start, and stopping the child would leave a half state.
+    # The guard counts for --catch-up alone; in any other mode it opens nothing. Note: the first update to a version
+    # that has this check runs under the old update.py, which has none, so that one update is unprotected.
+    if not args.plan and not (args.catch_up and os.environ.get(_SELF_RELAUNCH_GUARD_ENV) == "1"):
+        blocked = worker_block.refusal(actlib.repo_root(), "update.py")
+        if blocked:
+            print(blocked, file=sys.stderr)
+            return 1
 
     if args.plan:  # a --plan that fails must leave no plan behind
         _drop_plan(actlib.repo_root())
@@ -4753,7 +5054,7 @@ def main(argv: list[str]) -> int:
                 + "; coding rules: " + step_list_new_coding_entries(root, True, new_act_dir)[0]
                 + _plan_methods_part(root, new_act_dir)
             )
-            print("[act]   [7/10] " + step_hooks_and_gitfiles(root, True)[0])
+            print("[act]   [7/10] " + step_hooks_and_gitfiles(root, True, new_act_dir)[0])
             _print_plan_held_notes(root, new_act_dir)
             print("[act]   [8/10] " + _plan_migrations_summary(new_act_dir))
             scaffold_line = _plan_config_scaffold_line(root, new_act_dir)

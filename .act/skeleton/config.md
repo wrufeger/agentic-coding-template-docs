@@ -76,7 +76,9 @@ and roles (under `docs/ai/local/`) are never cut.
 
 `exclude`: `none`, or a comma-separated list of what to leave out on top of the profile — the name of a
 template skill (`act-seo`), of a template role (`test-writer`), of a rule file (`orchestrator/30-cost.md`)
-or of a topic (`logging`, or `topics/logging.md`). Rule files fall only by name, never by profile. A rule
+or of a topic (`logging`, or `topics/logging.md`). A name may also be a role a package brings, or a role's
+`-high` variant (also of a template role alone): its copy under `.claude/agents/` (for Copilot also under
+`.github/agents/`) is removed and not made again; a copy you edited is kept and named in the plan. Rule files fall only by name, never by profile. A rule
 file stays under `.act/`, but its line in `docs/ai/local/rules.md` loses the `@` and Claude Code stops loading
 it (so do the sub-agents); an excluded topic is no longer named at the session start. `shared/10-safety.md`
 cannot be excluded (a warning, the entry is ignored), and an unknown name only gives a warning. The checks under
@@ -99,9 +101,10 @@ copies and import lines back.
 ## Status line
 
 Claude Code's status line (`statusLine` in `.claude/settings.json`) shows only what is new, for
-example `act · new: 1 question, 2 todos, /act-update · ctx 220k/180k`: every open question for you
+example `act · new: 1 question, 2 todos, /act-update · ctx 260k/250k`: every open question for you
 until it is answered, an open todo during its first 24 hours, `/act-update` while a template update
-waits, and the context size with the `context-hint` limit. The template sets it the first time
+waits, and the context size with its limit (`context-hint`; with the model's context window in brackets
+when that is larger, `ctx 125k/250k(1M)`). The template sets it the first time
 there is none yet; the board keeps the full list. To turn it off for good: set your own
 `statusLine` command, even a trivial one — the template only ever replaces its own previously
 generated entry, never a different one, so yours then stays untouched by every later update.
@@ -110,6 +113,23 @@ only until the next `init`/`update` run, which finds none set and adds the templ
 (unless a user-wide one exists by then, see below) — not a lasting way to turn it off. If a
 user-wide `statusLine` already exists (`~/.claude/settings.json`), the project is left with none of
 its own from the start, so the two never overlap — a one-line note says so at setup/update time.
+
+| Key | Value |
+| :--- | :--- |
+| `status-activity` | on |
+
+`status-activity`: `on` \| `off`. `on` (default; a missing key counts as `on`) starts the line with
+what this session is doing: `RUN` (the assistant is working), `WAIT 2 (agent 1, shell 1)` (it waits
+for background work or a running worker) or `IDLE` (nothing this session started is known to still
+run). The template's hooks record it per session under `.act-local/session-state/`. Where the state
+is not known, the line shows no status rather than a wrong `IDLE`: before the first prompt of a
+session, when Claude Code does not pass the list of background work, and after a turn that ended by
+Esc or an API error once background work had been started in it. `IDLE` does not say the session is
+ready to hand over — `act-handover` checks that. It needs a recent Claude Code (built against
+2.1.340): `refreshInterval` in the status line (2.1.101 or later) keeps it current while the session
+is idle, `background_tasks` in the `Stop` hook gives `WAIT` or `IDLE`, and the `Interrupt` hook
+(2.1.335 or later) ends `RUN` after Esc; with an older one `RUN` may stay after Esc. `off` shows the
+line as before and records nothing.
 
 ## Board
 
@@ -121,7 +141,8 @@ its own from the start, so the two never overlap — a one-line note says so at 
 `board`: `docs` (default) \| `shared` \| `local` — where the generated board goes. `docs`:
 `docs/ai/board.md`, gitignored, one per checkout; its heading names the branch. `shared`: keeps the
 local view in `docs/ai/board.md` and writes the versioned per-person board
-`docs/ai/board-<identity>.md` (no last commit, no working tree, no timestamp) at commit time, by
+`docs/ai/board-<identity>.md` (no last commit, no working tree, no timestamp, no feedback counters, no check dates,
+no Update column, no About text, no not-installed packages) at commit time, by
 `act-commit`. `local`: `.act-local/board-<branch>.md`. The local view is regenerated at session
 start and after git commands in the session that change the checked-out state (merge, pull,
 rebase, switch, checkout …); a versioned file is never rewritten by that. `board-others`: `on` \| `off` — a
@@ -174,16 +195,19 @@ the question as understood, reasons, notes on code it wrote and what to watch ou
 
 | Key | Value |
 | :--- | :--- |
+| `chat:fbw` | Fragen beantwortet, weiter |
+| `chat:qap` | questions answered, proceed |
 
 Abbreviations for what you often write in chat, one row each: the key `chat:<abbreviation>`, the value the text it
-stands for, for example `chat:c` with the value `continue`. The session start names them once; a message that is only
-an abbreviation, in any letter case, means its text. The prefix keeps them apart from the settings on this page.
+stands for. The two rows above are examples and stand in every project, whatever its language; change, add or
+delete rows freely. The session start names them once; a message that is only an abbreviation, in any letter case,
+means its text. The prefix keeps them apart from the settings on this page.
 
 ## Session length
 
 | Key | Value |
 | :--- | :--- |
-| `context-hint` | 180000 |
+| `context-hint` | 250000 |
 | `task-wait-hours` | 12 |
 | `board-at-start` | on |
 | `session-name` | project |
@@ -216,8 +240,11 @@ overwritten; one that contradicts `off` is reported once. The session start appl
 `context-hint`: a token count, or `off`. Once the session's context (the input of its last model call,
 read from the transcript) reaches this value, and again at each further multiple of it, the assistant
 gets a one-time note to suggest `/clear` or a new session at the next task boundary
-(`R-work-handover`); the status line shows the size as `ctx <n>k/<limit>k`, with `off` as
-`ctx <n>k`. Every step of a long session re-sends the whole context, so a fresh session after a
+(`R-work-handover`). Where the model's context window is known (Claude Code and Copilot alike), the
+limit is `min(context-hint, 80 % of the window)`: a larger window never raises it, and the session start
+names a smaller value to set when `context-hint` lies above 80 % of it. The status line shows the size as
+`ctx <n>k/<limit>k`, the window in brackets when it is larger than the limit (`ctx 125k/250k(1M)`), a
+capped limit without (`ctx 125k/160k`), with `off` as `ctx <n>k`. Every step of a long session re-sends the whole context, so a fresh session after a
 finished task is the largest saving there is. `task-wait-hours`: a started task counts as *waiting*
 rather than *running* on the board when any one of these holds: its last state line was written with
 `entries.py state <id> --wait`; that line is older than this many hours (without a dated state line,
@@ -333,8 +360,9 @@ refuses") treats `block` as `warn`.
 | `commit-hashes` | warn | `git commit` only, never refuses: a commit hash in backticks (7 to 40 hex characters, with a digit and a letter) in the commit message or in a line added to a staged journal file (`docs/ai/work/ledger/`) that no repository knows (`git cat-file -e <hash>^{commit}`) and that starts no template commit recorded in `.act-lock.json` (working tree, staged or in its history) is named in a note; `block` counts as `warn`, `off` skips it (`R-work-evidence`, details in `topics/checks.md`) |
 | `commit-hashes-repos` | none | further repositories `commit-hashes` looks in: `none`, or a comma-separated list of paths, each relative to the project root or absolute, e.g. `../agentic-coding-template`; a journal can name commits of another repository; a pipe character inside the value gets a backslash in front of it |
 | `cd-git` | block | a Bash call with `cd`/`pushd` and `git` in one chain is refused and `git -C <folder> <command>` in a call of its own named, because Claude Code asks the owner for approval each time for that combination; runs only when `tools` holds `claude-code`; a `cd` into the folder the call runs in does not count; `warn` names the way and lets the call pass, `off` skips it (details in `topics/checks.md`) |
+| `inline-substitution` | block | a Bash call whose `python -c` / `node -e` code holds a backtick or `$(` outside single quotes and not escaped is refused and the way named (write the code to a file and pass its path), because the shell runs that part as a command before Python or Node sees the code; `warn` names the way and lets the call pass, `off` skips it (details in `topics/checks.md`) |
 | `update-branch-hint` | warn | update or settings import on a branch other than the default one: one note that the others get it only with the merge — never refuses, `block` counts as `warn`, `off` drops the note |
-| `update-check` | block | at session start: a note if `.act/` was pulled in without `update.py`, and — checked at most once a day — a note that the template has moved on, repeated at every start and shown on the board and in the status line until the update is installed; never refuses, `off` skips both |
+| `update-check` | block | at session start: a note if `.act/` was pulled in without `update.py`, and — checked at most once a day — a note that the template has moved on, repeated at every start and shown on the board and in the status line until the update is installed; the same daily run notes the newer template tags and reads the `index.json` of each `packages-sources` entry for the board; never refuses, `off` skips all of it |
 | `docs-order` | warn | `act-doctor` only, never refuses: a folder under `docs/project/` with five or more entries and no `README.md`, a file its `README.md` does not name, an index line without a file, a dead relative link, a concept whose questions are all answered; `block` counts as `warn`, `off` skips it (`R-docs-order`) |
 | `changelog-length` | warn | `act-doctor` only, never refuses: an entry under `[Unreleased]` in `CHANGELOG.md` longer than 250 characters (its lines joined), named with its first words; `block` counts as `warn`, `off` skips it |
 | `own-rules-budget` | 6000 | `act-doctor` only, never refuses: the characters the "Own rules" sections of `docs/ai/local/rules.md` and `docs/project/coding_rules.md` may have together, files they import with `@` included (each once, not those under `.act/` or outside the project), before one warning names the size and up to five lines that read like history (a date, an entry identifier, "formerly … since …") and the hint to send what of them would help the template as feedback; `off` or `0` skips it |
@@ -363,7 +391,7 @@ Voluntary feedback to the template author about the working method, never about 
 `feedback`: `off` \| `confirm` \| `automatic` \| `manual` \| `local` (this project never sends anything to
 the template author; findings become backlog entries here instead). `feedback-cadence` is an upper limit:
 `manual` \| `immediate` \| `hourly` \| `daily` \| `weekly` \| `adaptive`. `feedback-scope`: `a`
-metrics, `b` rule and structure changes, `c` tool usage (counts of template skills/scripts used since the last send; your own only as one `own` count; reasons recorded for reworked worker results, per template role and tier). Every sent payload's full copy stays
+metrics, `b` rule and structure changes, `c` tool usage (counts of template skills/scripts used since the last send; your own only as one `own` count; reasons recorded for reworked worker results, per template role and tier; how often each check refused a role, with the refusal's class). Every sent payload's full copy stays
 local (`.act-local/feedback/sent/`, gitignored) — the journal gets one entry per day with one line per send
 (time, kind, entry count, each entry's kind and title, never its text). A message you write yourself
 (`feedback: <text>`) always goes out, even with `off` (but never with `local`), together with the template commit and the
@@ -404,7 +432,8 @@ refused in every mode; the plan, the diff and your yes apply in every mode. Deta
 
 `packages-sources`: a comma-separated list of places `packages.py fetch <id>` looks in, in this order: an `https://`
 address or a local folder, each holding an `index.json`; a pipe character inside the value gets a backslash in front
-of it.
+of it. The daily background check (`update-check`) also reads each `index.json` once a day for the package list on
+the board; `update-check: off` stops that too.
 
 `packages-update`: `ask` \| `off`. `ask` (the default): after a template update `act-update` shows the diff of every
 installed package whose source has a newer version and asks; `off` leaves packages alone.

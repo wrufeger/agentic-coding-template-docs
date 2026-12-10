@@ -90,6 +90,12 @@
 #          human: Claude Code records a Stop/SubagentStop systemMessage in the transcript but never
 #          displays it. SessionStart takes the watcher's snapshot after the session handler has run.
 #
+#          The observer checks.status_activity records RUN / WAIT / IDLE per session for the status line. Two
+#          places call it directly because their events never reach _OBSERVERS: the early exit of PostToolUse
+#          (above) and the synchronous `UserPromptSubmit --act-check` entry (the async entry must not write
+#          RUN: a late run could overwrite the status Stop has set). StopFailure and Interrupt (Claude Code
+#          only) are events of their own with no handler beyond the observers.
+#
 #          The PreToolUse hook fires for every tool (settings.hooks.json: the Edit/Write/Bash
 #          entry, the Agent|Task entry and a third entry for all other tool names, e.g.
 #          PowerShell, Read, MCP tools) — each check filters the tool names it cares about.
@@ -121,7 +127,8 @@
 #   (R-safe-block: every block is logged). Anything else exits 0 — an unknown event must never
 #   break the caller's hook chain. "UserPromptSubmit --act-check" is a second, separate invocation
 #   of this same event (its own synchronous entry in .act/bridges/settings.hooks.json, alongside
-#   the plain "UserPromptSubmit" one, which stays async and unchanged) — see the fast-path block
+#   the plain "UserPromptSubmit" one, which stays async and no longer runs the prompt hints tips and
+#   context_hint: the synchronous invocation does, so a hint arrives with its own prompt) — see the fast-path block
 #   near the top of this file, before the heavy imports, and "Output format" below.
 #
 # Output format:
@@ -202,8 +209,14 @@
 #                 that never blocks).
 #
 #   "UserPromptSubmit --act-check": the prompt is not "/act"/"/act <name>", or it is a
-#                 worker's own payload — exit 0, nothing on stdout (the common case, checked
-#                 before any of manifest.py/tiers.py/checks.session is imported). On a match:
+#                 worker's own payload — exit 0 (the common case, checked before any of
+#                 manifest.py/tiers.py/checks.session is imported). For a worker's payload and
+#                 for every prompt this entry answers itself, nothing on stdout. For a prompt
+#                 that goes on to the model, stdout holds at most one JSON object,
+#                 {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext":
+#                 ...}}, carrying what tips and context_hint printed (their texts merged by
+#                 _merge_hook_output; nothing when neither has anything to say, and a failure in
+#                 either drops its output without a traceback). On a match:
 #                 one line on stdout, {"decision": "block", "reason": "<skill list or one skill's
 #                 SKILL.md in full>"} — the format Claude Code is confirmed to read for
 #                 UserPromptSubmit as "show `reason` to the user, never send this prompt to the
@@ -486,6 +499,11 @@ if len(sys.argv) == 2 and sys.argv[1] == "PostToolUse":
         _normalise_early = None
     if _normalise_early is not None:  # Copilot's key names, and its `Bash` for PowerShell when ACT_HOOK_HOST says so
         _normalise_early(_early_payload)
+    try:  # the session's status for the status line: this early exit never reaches the observers
+        from checks import status_activity as _status_activity  # noqa: E402 -- standard library only until it writes
+        _status_activity.observe("PostToolUse", _early_payload)
+    except Exception:  # noqa: BLE001 -- an observer never blocks
+        pass
     _early_watch = _watch_protected_files("PostToolUse", _early_payload)
     _early_failures = _take_failure_notes(_early_payload)
     if (not _early_payload.get("agent_id")
@@ -496,10 +514,52 @@ if len(sys.argv) == 2 and sys.argv[1] == "PostToolUse":
                 "\n".join(([_early_watch["message"]] if _early_watch else []) + _early_failures)))
         sys.exit(0)
 
+# Observers that print a hookSpecificOutput.additionalContext object on UserPromptSubmit. They run in the
+# synchronous `UserPromptSubmit --act-check` invocation (below), where the output reaches the model with the
+# prompt it belongs to, and never in the async plain entry (its output would arrive with the NEXT prompt,
+# possibly in another session after /clear).
+_PROMPT_HINT_OBSERVERS = ("tips", "context_hint")
+
+
+def _merge_hook_output(captured: str, event: str) -> str:
+    """What several observers printed for one event, as valid hook output: every hookSpecificOutput
+    additionalContext text merged into one object, anything that is not such an object appended after it
+    unchanged. Whatever goes wrong while merging, `captured` is returned as it was; this never raises."""
+    try:
+        texts: list[str] = []
+        other: list[str] = []
+        decoder = json.JSONDecoder()
+        position = 0
+        while position < len(captured):
+            if captured[position].isspace():
+                position += 1
+                continue
+            try:
+                obj, end = decoder.raw_decode(captured, position)
+            except ValueError:
+                other.append(captured[position:])
+                break
+            specific = obj.get("hookSpecificOutput") if isinstance(obj, dict) else None
+            context = specific.get("additionalContext") if isinstance(specific, dict) else None
+            if isinstance(context, str) and context:
+                texts.append(context)
+            else:
+                other.append(captured[position:end])
+            position = end
+        merged = ""
+        if texts:
+            merged = json.dumps({"hookSpecificOutput": {"hookEventName": event, "additionalContext": "\n".join(texts)}}) + "\n"
+        merged += "".join(chunk.rstrip("\n") + "\n" for chunk in other)
+        return merged
+    except Exception:  # noqa: BLE001 — a hook never ends in a traceback; pass the output through
+        return captured
+
+
 # UserPromptSubmit "/act" fast intercept — a second, synchronous hook entry dedicated to
 # this one check (.act/bridges/settings.hooks.json's "--act-check" entry), kept apart from the
-# plain "UserPromptSubmit" entry below (still async, feeds only the observers — see
-# checks/tips.py's own header for why that one stays async: it never needs to block anything). A
+# plain "UserPromptSubmit" entry below (still async, feeds the observers except tips and context_hint:
+# an async hook's output reaches the model only with the NEXT prompt, which after /clear is another
+# session, so those two run here, synchronously, for a prompt that goes on to the model). A
 # normal prompt must never pay for manifest.py/tiers.py/checks.session just to rule itself out
 # here — checked before any of that is imported, same early-exit shape as the PostToolUse block
 # above. Only on an actual "/act"/"/act <name>" match is .act/scripts/skills.py imported and run;
@@ -519,6 +579,46 @@ if len(sys.argv) == 3 and sys.argv[1] == "UserPromptSubmit" and sys.argv[2] == "
     _match2 = _re.fullmatch(r"\s*/act(?:\s+(\S+))?\s*", _prompt2) if isinstance(_prompt2, str) else None
     if _payload2.get("agent_id"):
         sys.exit(0)  # a worker's own payload — nothing to do here
+
+    def _observe_prompt() -> None:
+        """Only where the prompt goes on to the model (never where this entry answers it): RUN for the status line,
+        then the prompt hints (tips, context_hint) in this same invocation, merged into one JSON object on stdout.
+        Nothing that goes wrong in here blocks or delays the prompt beyond the call: output dropped, no traceback."""
+        try:
+            from checks import status_activity as _status_activity2  # noqa: E402 -- standard library only until it writes
+            _status_activity2.observe_prompt(_payload2)
+        except Exception:  # noqa: BLE001 -- an observer never blocks
+            pass
+        import io as _io
+        _real_stdout = sys.stdout
+        _held = _io.StringIO()
+        sys.stdout = _held
+        try:
+            import importlib as _importlib
+            _scripts = str(Path(__file__).resolve().parent.parent / "scripts")
+            if _scripts not in sys.path:
+                sys.path.insert(0, _scripts)  # tips and context_hint import actlib
+            for _name in _PROMPT_HINT_OBSERVERS:
+                try:
+                    _importlib.import_module(f"checks.{_name}").observe("UserPromptSubmit", _payload2)
+                except Exception:  # noqa: BLE001 -- an observer never blocks
+                    pass
+        except Exception:  # noqa: BLE001
+            pass
+        finally:
+            sys.stdout = _real_stdout
+        try:
+            _hints = _merge_hook_output(_held.getvalue(), "UserPromptSubmit") if _held.getvalue().strip() else ""
+            if _hints:
+                try:
+                    sys.stdout.reconfigure(encoding="utf-8")
+                except (AttributeError, ValueError):
+                    pass
+                sys.stdout.write(_hints)
+                sys.stdout.flush()
+        except Exception:  # noqa: BLE001 -- a hook never ends in a traceback
+            pass
+
     # `/act-config ...`: answered by .act/scripts/config.py without a model turn. The cheap start
     # test decides before config is imported; `/act-configure` and every other prompt do not match.
     # `/act-info [--limit N]` and `/act-version [--all]` are shortcuts the same way: the script's own output
@@ -548,10 +648,12 @@ if len(sys.argv) == 3 and sys.argv[1] == "UserPromptSubmit" and sys.argv[2] == "
                 if not _config_out:
                     _err5 = _run5.stderr.decode("utf-8", errors="replace").strip()
                     if _run5.returncode == 2 and _err5.startswith("usage:"):
+                        _observe_prompt()
                         sys.exit(0)  # argparse usage error (e.g. an unknown option): the prompt goes on
                     _config_out = _err5 or f"{_script5} printed nothing"
         except Exception as _exc5:  # noqa: BLE001 -- a bug here must never eat the user's prompt
             print(f"[act] act-{_config_match.group(1)}: failed, message passed through ({_exc5!r})", file=sys.stderr)
+            _observe_prompt()
             sys.exit(0)
         try:
             sys.stdout.reconfigure(encoding="utf-8")
@@ -589,6 +691,7 @@ if len(sys.argv) == 3 and sys.argv[1] == "UserPromptSubmit" and sys.argv[2] == "
         # prompt ends here. capture() files the entries and returns the text to show, or None
         # (quick-capture off, no identity, a worker, any error) — then the prompt goes through.
         if not isinstance(_prompt2, str) or _re.match(r"\s*(?:todo|note|idea):", _prompt2, _re.IGNORECASE) is None:
+            _observe_prompt()
             sys.exit(0)
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
         sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -598,8 +701,10 @@ if len(sys.argv) == 3 and sys.argv[1] == "UserPromptSubmit" and sys.argv[2] == "
             _reason3 = _quick_capture.capture(Path(__file__).resolve().parents[2], _payload2)
         except Exception as _exc3:  # noqa: BLE001 — a bug in the capture must never eat the user's prompt
             print(f"[act] quick-capture: failed, message passed through ({_exc3!r})", file=sys.stderr)
+            _observe_prompt()
             sys.exit(0)
         if not _reason3:
+            _observe_prompt()
             sys.exit(0)
         try:
             sys.stdout.reconfigure(encoding="utf-8")
@@ -616,6 +721,7 @@ if len(sys.argv) == 3 and sys.argv[1] == "UserPromptSubmit" and sys.argv[2] == "
         import skills as _skills2  # noqa: E402
         _reason2 = _skills2.render(Path(__file__).resolve().parents[2], _match2.group(1) or "")
     except Exception:  # noqa: BLE001 — a bug in the listing must never eat the user's prompt
+        _observe_prompt()
         sys.exit(0)
     try:
         sys.stdout.reconfigure(encoding="utf-8")
@@ -711,6 +817,7 @@ _PRE_TOOL_USE_CHECKS = (
     ("worker_docs_ai", "check_worker_docs_ai"),           # worker writes under docs/ai/ (R-role-worker)
     ("worker_git_write", "check_worker_git_write"),       # worker runs a mutating git command (R-role-worker)
     ("cd_git", "check_cd_git"),                           # cd/pushd and git in one Bash call, Claude Code only (Claude Code asks the owner each time)
+    ("inline_substitution", "check_inline_substitution"),  # a backtick or $( the shell runs in the code of python -c / node -e
     ("mcp_ide", "check_mcp_ide"),                          # IDE MCP tool calls, classified and reused
     ("commit_pathspec", "check_commit_pathspec"),         # git add -A / . / commit -a (R-code-commit)
     ("git_discard", "check_git_discard"),                 # git that discards work: reset --hard, clean -f, folder checkout/restore, stash drop, force push to the default branch, branch -D (R-safe-git-reset, R-safe-git-discard)
@@ -762,14 +869,14 @@ _OBSERVERS = (
     ("status_poll", "observe"),  # resets the poll streak on UserPromptSubmit (R-cost-wait)
     ("board_refresh", "observe"),  # regenerates the board after PostToolUse of git merge/pull/...
     ("tips", "observe"),         # minute/hour reminders on UserPromptSubmit — prints, like
-                                 # context_hint below, only for that event: UserPromptSubmit runs
-                                 # async (.act/bridges/settings.hooks.json), so plain stdout is
-                                 # lost — only a hookSpecificOutput.additionalContext JSON object
-                                 # on stdout reaches the model (checks/tips.py's observe() prints
-                                 # exactly that, never bare text)
-    ("worker_scope_overlap", "observe"),  # SubagentStop drops the finished worker's write-scope entry
+                                 # context_hint below, only for that event, as a hookSpecificOutput.
+                                 # additionalContext JSON object (never bare text). _run_observers
+                                 # skips it for UserPromptSubmit (_PROMPT_HINT_OBSERVERS): the
+                                 # synchronous `UserPromptSubmit --act-check` invocation runs it
+    ("worker_scope_overlap", "observe"),  # SubagentStop marks the finished worker's write-scope entry ended (under Copilot via its claimed agent_id); SessionEnd (not reason "clear") ends the session's entries
+    ("status_activity", "observe"),  # RUN / WAIT / IDLE per session for the status line (PreToolUse, PostToolUse*, Stop, StopFailure, Interrupt; the prompt start is written by the --act-check entry)
     ("context_hint", "observe"),  # one-time /clear hint per context-size step on UserPromptSubmit;
-                                  # prints the same kind of object as tips — main() merges both
+                                  # same kind of object and same place as tips (run by --act-check)
 )
 
 
@@ -821,6 +928,7 @@ _REFUSING_SCOPE: "dict[str, _Scope]" = {
     "check_worker_docs_ai": _Scope(_WRITE_TOOLS | _SHELL_TOOLS, "worker"),
     "check_worker_git_write": _Scope(frozenset(_SHELL_TOOLS), "worker"),
     "check_cd_git": _Scope(frozenset({"Bash"})),
+    "check_inline_substitution": _Scope(frozenset({"Bash"})),
     "check_commit_pathspec": _Scope(frozenset(_SHELL_TOOLS)),
     "check_git_discard": _Scope(frozenset(_SHELL_TOOLS)),
     "check_recursive_delete": _Scope(frozenset(_SHELL_TOOLS)),
@@ -838,7 +946,8 @@ _CHECK_KEYS = {
     "write_guard": "template-write-guard", "git_metadata_guard": "git-metadata-guard",
     "nesting_guard": "worker-nesting-guard", "write_scope": "worker-write-scope", "mcp_ide": "ide-mcp",
     "secret_read": "secret-read", "outside_root": "outside-root", "worker_docs_ai": "worker-docs-ai",
-    "worker_git_write": "worker-git-write", "cd_git": "cd-git", "commit_pathspec": "commit-pathspec",
+    "worker_git_write": "worker-git-write", "cd_git": "cd-git", "inline_substitution": "inline-substitution",
+    "commit_pathspec": "commit-pathspec",
     "git_discard": "git-discard", "recursive_delete": "recursive-delete", "secret_scan": "secret-scan",
     "danger_scan": "security-check", "deps_scan": "security-check", "encoding_hint": "encoding-hint",
     "throwaway_place": "throwaway-place", "commit_hashes": "commit-hashes",
@@ -1052,8 +1161,8 @@ def _refusal_class_seen() -> str:
 
 def _count_refusal(module_name: str, payload: dict) -> None:
     """Count one refusal of a check, silently, per check, role and day in usage.json (identifiers only: the
-    check's module name and the worker's role name or `main`; no command, no path). A refusal is no incident, but a check that
-    keeps refusing workers is what `doctor.py --inbox` asks about. Never raises and never changes the verdict."""
+    check's module name and the worker's role name or `main`; no command, no path). A refusal is no incident; the counts go
+    out with the feedback or into one line of the act-doctor report. Never raises and never changes the verdict."""
     try:
         import incidents
         if incidents.is_off():
@@ -1545,6 +1654,8 @@ def _run_checks(payload: dict) -> "tuple[int, str | None]":
 
 def _run_observers(event: str, payload: dict) -> None:
     for module_name, func_name in _OBSERVERS:
+        if event == "UserPromptSubmit" and module_name in _PROMPT_HINT_OBSERVERS:
+            continue  # run by the synchronous `UserPromptSubmit --act-check` invocation, once per prompt
         func, _reason = _load(module_name, func_name)
         if func is None:
             continue
@@ -1555,9 +1666,10 @@ def _run_observers(event: str, payload: dict) -> None:
 
 
 def _run_observers_merged(event: str, payload: dict) -> None:
-    """UserPromptSubmit: more than one observer may print a hookSpecificOutput JSON object (tips,
-    context_hint); two objects back to back would not be valid output. Capture what the observers
-    print, merge every additionalContext text into one object, print that. Anything that is not such
+    """UserPromptSubmit of the plain (async) entry: an observer may print a hookSpecificOutput JSON object;
+    two objects back to back would not be valid output. (tips and context_hint, the two that do, run in the
+    `--act-check` invocation and are skipped by _run_observers.) Capture what the observers
+    print, merge every additionalContext text into one object (_merge_hook_output), print that. Anything that is not such
     an object (plain text, JSON of another shape) is printed after it unchanged. Whatever goes wrong
     while merging, the captured output is printed as it was; this never raises."""
     import io
@@ -1571,33 +1683,7 @@ def _run_observers_merged(event: str, payload: dict) -> None:
     captured = buffer.getvalue()
     if not captured.strip():
         return
-    try:
-        texts: list[str] = []
-        other: list[str] = []
-        decoder = json.JSONDecoder()
-        position = 0
-        while position < len(captured):
-            if captured[position].isspace():
-                position += 1
-                continue
-            try:
-                obj, end = decoder.raw_decode(captured, position)
-            except ValueError:
-                other.append(captured[position:])
-                break
-            specific = obj.get("hookSpecificOutput") if isinstance(obj, dict) else None
-            context = specific.get("additionalContext") if isinstance(specific, dict) else None
-            if isinstance(context, str) and context:
-                texts.append(context)
-            else:
-                other.append(captured[position:end])
-            position = end
-        merged = ""
-        if texts:
-            merged = json.dumps({"hookSpecificOutput": {"hookEventName": event, "additionalContext": "\n".join(texts)}}) + "\n"
-        merged += "".join(chunk.rstrip("\n") + "\n" for chunk in other)
-    except Exception:  # noqa: BLE001 — a hook never ends in a traceback; pass the output through
-        merged = captured
+    merged = _merge_hook_output(captured, event)
     try:
         sys.stdout.write(merged)
     except Exception:  # noqa: BLE001

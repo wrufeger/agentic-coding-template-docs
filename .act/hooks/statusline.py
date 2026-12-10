@@ -18,16 +18,28 @@
 #          echo '{"cwd": "."}' | python .act/hooks/statusline.py
 #
 # Output format: exactly one line on stdout, e.g.
-#   "act · new: 1 question, 2 todos, /act-update · ctx 220k/180k"
+#   "act · RUN · new: 1 question · ctx 127k/250k"
+#                       -- the status field right after "act", from what checks/status_activity.py recorded for
+#                          this session: RUN (working), "WAIT 2 (agent 1, shell 1)" (background tasks of the last
+#                          Stop; types agent, shell first, then the others; or "WAIT 1 (worker 1)" for a running
+#                          worker of this session) or IDLE (nothing of this session runs). No field without a
+#                          recorded status or with `status-activity: off`. Examples below leave it out.
+#   "act · new: 1 question, 2 todos, /act-update · ctx 260k/250k"
 #                       -- the field "new:" lists, in this order and joined by ", ", only the parts
 #                          that exist: open questions for this identity or "all" (any age), todos
 #                          for them created less than 24 hours ago, "/act-update" while a template
 #                          update waits to be installed; then the context size and its limit
-#   "act · new: 1 todo · ctx 127k/180k"   -- singular for one; the limit is `context-hint`
+#   "act · new: 1 todo · ctx 127k/250k"   -- singular for one; the limit is `context-hint`
+#   "act · ctx 125k/250k(1M)"             -- the model's window (1M) is larger than the limit
+#   "act · ctx 125k/160k"                 -- `context-hint` 250000 capped at 80 % of a 200k window (no bracket)
 #   "act · ctx 127k"                      -- `context-hint` is `off`: no limit
 #   "act · ⚠ A1 · new: 1 question"        -- a critical template advisory applies and is not
-#                                            acknowledged (advisory.py): first field, right after "act"
+#                                            acknowledged (advisory.py): right after "act" (after the status field)
 #   "act"                                 -- nothing new and no context size known
+# The one thing it writes: the model's context window per session, to .act-local/session-state/<session_id>.json
+# ({"window": 1000000, "at": <time>}, only when it changed; other keys of that file are kept), for the session
+# start, the /clear hint and context_size.py. Nothing is written for a session id that is not plain letters,
+# digits, "-" and "_", nor when .act-local is a link or leaves the project.
 # Never writes to stderr, never a non-zero exit: any failure (malformed stdin JSON, no project
 # found from cwd, an unreadable inbox/tasks directory, ...) prints an empty line and exits 0 — a
 # broken status line must never show an error banner in Claude Code, per Claude Code's own
@@ -43,6 +55,7 @@ import json
 import os
 import stat
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
@@ -202,11 +215,49 @@ def _new_text(root: Path, now: Optional[datetime] = None) -> Optional[str]:
     return "new: " + ", ".join(parts) if parts else None
 
 
+_SESSION_STATE_MAX_AGE = 30 * 24 * 3600  # session files older than this are removed when a new one is written
+
+
+def _record_window(data: dict, root: Path) -> None:
+    """Write the context window of this session to .act-local/session-state/<session_id>.json when it
+    differs from what the file says. Keys other than `window` and `at` stay. Never raises."""
+    try:
+        session_id = data.get("session_id")
+        window = context_size.window_limit(data)
+        if not window or not context_size.valid_session_id(session_id):
+            return
+        path = context_size.session_state_path(root, session_id)
+        existing: dict = {}
+        try:
+            loaded = json.loads(path.read_text(encoding="utf-8"))
+            existing = loaded if isinstance(loaded, dict) else {}
+        except (OSError, ValueError):
+            pass
+        if existing.get("window") == window or not actlib.local_write_ok(root, path):
+            return
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from checks.state_files import write_json_atomic  # noqa: E402
+        fresh = not path.exists()
+        write_json_atomic(path, {**existing, "window": window, "at": time.time()}, prefix=".session-", sort_keys=True)
+        if fresh:
+            for old in path.parent.glob("*.json"):
+                try:
+                    if old.is_symlink() or not old.is_file():
+                        continue  # a link, a folder named *.json: never followed, never removed
+                    if time.time() - old.stat().st_mtime > _SESSION_STATE_MAX_AGE:
+                        old.unlink()
+                except OSError:
+                    continue  # one broken entry must not end the loop
+    except Exception:
+        pass
+
+
 def _context_text(data: Optional[dict], root: Path) -> Optional[str]:
-    """"ctx 127k/180k" -- the session's context size from the stdin JSON (or its transcript) and the
-    `context-hint` limit ("ctx 127k" when that is `off`), else None."""
+    """"ctx 127k/250k" -- the session's context size from the stdin JSON (or its transcript) and the
+    `context-hint` limit ("ctx 127k" when that is `off`), else None. Also records the window (_record_window)."""
     if not data or context_size is None:
         return None
+    _record_window(data, root)
     try:
         return context_size.status_segment(data, context_size.hint_threshold(root))
     except Exception:
@@ -224,12 +275,72 @@ def _advisory_text(root: Path) -> Optional[str]:
         return None
 
 
+_TYPE_ORDER = ("agent", "shell")  # the types listed first, in this order; the others follow alphabetically
+
+
+def _type_name(kind: str) -> str:
+    """"subagent" -> "agent"; any other type lower-case with spaces as "-" ("MCP task" -> "mcp-task")."""
+    name = "-".join(kind.lower().split()) or "task"
+    return "agent" if name == "subagent" else name
+
+
+def _wait_text(counts: dict) -> Optional[str]:
+    """"WAIT 2 (agent 1, shell 1)" for per-type counts, None when there is nothing to wait for."""
+    merged: dict[str, int] = {}
+    for kind, number in counts.items():
+        if isinstance(kind, str) and isinstance(number, int) and not isinstance(number, bool) and number > 0:
+            name = _type_name(kind)
+            merged[name] = merged.get(name, 0) + number
+    if not merged:
+        return None
+    names = [name for name in _TYPE_ORDER if name in merged] + sorted(name for name in merged if name not in _TYPE_ORDER)
+    return f"WAIT {sum(merged.values())} (" + ", ".join(f"{name} {merged[name]}" for name in names) + ")"
+
+
+def _activity_text(data: Optional[dict], root: Path) -> Optional[str]:
+    """"RUN", "WAIT 2 (agent 1, shell 1)" or "IDLE" from the status the hooks recorded for this session
+    (checks/status_activity.py), else None: no session id, no file, no status key, a recorded `unknown` state, or
+    `status-activity: off`. A recorded IDLE shows "WAIT n (worker n)" while the worker register still holds a
+    running worker of this session. A register folder that exists but cannot be listed shows no status; a missing
+    or unreadable single entry file reads as no worker (the limit of the register reader)."""
+    try:
+        if not data or context_size is None:
+            return None
+        session_id = data.get("session_id")
+        if not context_size.valid_session_id(session_id):
+            return None
+        if actlib.read_config(root).get("status-activity", "on").strip().strip("`").lower() == "off":
+            return None
+        state = json.loads(context_size.session_state_path(root, session_id).read_text(encoding="utf-8"))
+        status = state.get("status") if isinstance(state, dict) else None
+        if status == "RUN":
+            return "RUN"
+        if status not in ("WAIT", "IDLE"):
+            return None
+        background = state.get("background")
+        counts = background.get("counts") if isinstance(background, dict) else None
+        text = _wait_text(counts) if status == "WAIT" and isinstance(counts, dict) else None
+        if text:
+            return text  # the background list and the worker register are not added up
+        import worker_block
+        register = root / ".act-local" / "worker-scopes"
+        if register.is_dir():
+            os.listdir(register)  # an OSError here (no status) tells an unreadable folder from an empty one
+        mine = [entry for _entry_id, entry in worker_block.running_workers(root) if entry.get("session") == session_id]
+        return f"WAIT {len(mine)} (worker {len(mine)})" if mine else "IDLE"
+    except Exception:
+        return None
+
+
 def status_line(root: Path, data: Optional[dict] = None) -> str:
     """The one line this hook prints for a project at `root`; `data` is the stdin JSON."""
     segments = ["act"]
+    activity = _activity_text(data, root)
+    if activity:
+        segments.append(activity)  # right after "act": the first thing to look at before ending the session
     warning = _advisory_text(root)
     if warning:
-        segments.append(warning)  # first of the fields: a critical warning must not be missed
+        segments.append(warning)  # after the status field: a critical warning must not be missed
     new = _new_text(root)
     if new:
         segments.append(new)

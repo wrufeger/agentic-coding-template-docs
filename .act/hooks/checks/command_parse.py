@@ -258,19 +258,59 @@ class Parse:
 
     def write_targets(
         self, base_cwd: Optional[str], git_writes: frozenset, inline: bool = True, broad: bool = False,
+        reads_free: bool = False,
     ) -> Optional[Any]:
         """The write targets of the command for this tool: a list for Bash (_bash_write_targets), a set
-        or None for PowerShell (_powershell_write_targets). One reader call per argument key."""
+        or None for PowerShell (_powershell_write_targets). One reader call per argument key. `reads_free` (with
+        `broad`, PowerShell only) leaves the calls of read-only programs out of the over-inclusive candidates, see
+        powershell_targets._read_call_words."""
         git_writes = frozenset(git_writes)
         if self._tool_name == "PowerShell":
-            key = ("write_targets", "PowerShell", base_cwd, git_writes, bool(broad))
-
-            def read_ps() -> Any:
-                return _powershell_targets._powershell_write_targets(
-                    self._command, base_cwd, git_writes, broad=broad)
-
-            return self._once(key, read_ps, lambda found: None if found is None else set(found))
+            # `reads_free` is no part of the key: the scan runs once and names the candidates that only a read
+            # call has (powershell_targets._PsTargets.read_only); `reads_free` takes those out of a copy.
+            stored = self._powershell_scan(base_cwd, git_writes, broad)
+            if stored is None:
+                return None
+            targets, read_only, _literal, _via = stored
+            return set(targets - read_only) if reads_free and broad else set(targets)
         return self.bash_write_targets(base_cwd, git_writes, inline)
+
+    def _powershell_scan(self, base_cwd: Optional[str], git_writes: frozenset, broad: bool) -> Optional[tuple]:
+        """The one PowerShell scan of the command per (directory, git set, broad): (the targets, the candidates only a
+        read call names, the targets only a literal path names, the targets only the `-Path` or positional word of a
+        cmdlet with `-LiteralPath` names) as frozensets, or None where the command could not be
+        evaluated."""
+        key = ("write_targets", "PowerShell", base_cwd, frozenset(git_writes), bool(broad))
+
+        def read_ps() -> Any:
+            found = _powershell_targets._powershell_write_targets(
+                self._command, base_cwd, frozenset(git_writes), broad=broad)
+            if found is None:
+                return None
+            return (frozenset(found), frozenset(getattr(found, "read_only", ())),
+                    frozenset(getattr(found, "literal", ())), frozenset(getattr(found, "via_path_cmdlet", ())))
+
+        return self._once(key, read_ps, lambda found: found)
+
+    def literal_write_targets(self, base_cwd: Optional[str], git_writes: frozenset) -> frozenset:
+        """PowerShell only: the members of write_targets (the same call, no `broad`) that come only from a path the
+        command names literally - the argument of `-LiteralPath` of a cmdlet that reads its one target from
+        `-Path`/`-LiteralPath`, or a string literal of `python -c` / `node -e` code (powershell_targets._PsTargets.
+        literal). Empty for a Bash call and where the command could not be evaluated."""
+        if self._tool_name != "PowerShell":
+            return frozenset()
+        stored = self._powershell_scan(base_cwd, git_writes, False)
+        return frozenset() if stored is None else stored[2]
+
+    def path_cmdlet_write_targets(self, base_cwd: Optional[str], git_writes: frozenset) -> frozenset:
+        """PowerShell only: the members of write_targets (the same call, no `broad`) that come only from the `-Path`
+        or positional target of a cmdlet that takes `-LiteralPath` too (powershell_targets._PsTargets.via_path_cmdlet):
+        the targets a refusal may answer with "use -LiteralPath". Empty for a Bash call and where the command could
+        not be evaluated."""
+        if self._tool_name != "PowerShell":
+            return frozenset()
+        stored = self._powershell_scan(base_cwd, git_writes, False)
+        return frozenset() if stored is None else stored[3]
 
     def bash_write_targets(self, base_cwd: Optional[str], git_writes: frozenset, inline: bool = True) -> list:
         """The Bash reading of the write targets whatever the tool: for a PowerShell call it is the reading

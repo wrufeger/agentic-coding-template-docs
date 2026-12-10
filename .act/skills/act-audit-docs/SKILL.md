@@ -1,6 +1,6 @@
 ---
 name: act-audit-docs
-description: Use after a feature wave, before a handover, or when docs/project might be stale or contradict the code (architecture, coding rules, testing, features, decisions). Brings outdated entries in line with the actual code. Not for template drift - use act-doctor.
+description: Use after a feature wave, before a handover, or when docs/project might be stale or contradict the code. Not for template drift - use act-doctor.
 ---
 
 # Audit docs/project against the code
@@ -78,7 +78,8 @@ by `act-doctor`.
    observation as its own inbox report so it gets checked: write the text (what, where, why it matters) to a file
    under `.act-local/tmp/<YYYYMMDD>-audit-docs/` and run
    `python .act/scripts/entries.py new report "<short title>" --body-file <that file>`. Fixing one is a separate task
-   (`act-bug` once it is confirmed as a defect), never part of this audit.
+   (`act-bug` once it is confirmed as a defect), never part of this audit. When the observations are filed, remove the folder:
+   `python .act/scripts/act_local_tidy.py --folder <YYYYMMDD>-audit-docs`.
 
 In Claude Code, steps 2 (a to g), 3 and 5 can also run as the workflow script `workflow.js.txt` beside this file — only
 when the human asks for that variant explicitly; it has no Structure and no README step, so run steps 4 and 6 by hand, and
