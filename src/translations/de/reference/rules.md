@@ -676,9 +676,9 @@ testen müssen, während andere bauen, testen je eine isolierte Kopie.
 Einzelheiten (Aufteilung, Brief, die `warn`-Variante, Standard-Caps): `topics/delegation.md`, `topics/checks.md`.
 
 ## R-cost-wait
-<!-- source: f0f008d52712fc8d -->
+<!-- source: 26e960597465076c -->
 Einen gestarteten Worker fertig werden lassen
-summary: einen gestarteten Worker fertig werden lassen; erst nach Überschreiten der Schätzung nachsehen; den langen Lauf eines Workers lesen
+summary: einen gestarteten Worker fertig werden lassen; erst nach Überschreiten der Schätzung nachsehen oder wenn er auf beendete Arbeit wartet; den langen Lauf eines Workers lesen
 
 Ein Worker meldet sich von selbst zurück; Abfragen beschleunigt ihn nicht. Nachgesehen wird erst, wenn die Laufzeit
 die Schätzung deutlich überschreitet. Mechanisch geprüft durch `status-poll`. Eine Ergänzung des Menschen wartet nicht

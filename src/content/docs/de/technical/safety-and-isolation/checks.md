@@ -3,7 +3,7 @@ title: Die Prüfungen im Detail
 description: Wie sich die Prüfungen verhalten, was die aufwendigeren einzeln tun, Ignore-Dateien und warum die Prüfungen keine Sandbox sind.
 sidebar:
   order: 1
-sourceHash: 991163cec660b57f38d8631d83831e3bcaedad4f2c672deafdfacae03ed27624
+sourceHash: a604c89afdd5b9e83bc35f38cf15f08d3ca3a2e213426a294d829ea3bbf426f4
 ---
 
 Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/#prüfungen-block-warn-off): Zeitgrenzen, die aufwendigeren Prüfungen einzeln und was die Prüfungen nicht sind. Die ganze Tabelle der Prüfungen mit ihren Standards steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#checks).
@@ -25,6 +25,7 @@ Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die
 - Für eine Datei, die keine Kommentare enthalten kann (JSON), trägst du die Zeile in `docs/ai/local/secret-accepted.md` als `- <path> <hash>: <reason>` ein. Die Haltemeldung gibt den fertigen Eintrag aus: Pfad und einen Zeilen-Hash, nie den Wert.
 - Eine geänderte Zeile, dieselbe Zeile in einer anderen Datei oder eine fehlende oder unlesbare Liste wird wieder angehalten.
 - Das Ziel einer Umleitung nach `git add` oder `git commit` (`git add a 2> b`, `2>/dev/null`) wird nicht als Pfadangabe gelesen.
+- Die Nachrichtendatei eines Commits wird wie eine neue Datei geprüft: `git commit -F <file>`, `--file=<file>` und die Datei, die eine `<`-Umleitung an `git commit -F -` gibt.
 - Die Override-Hashes, die `doctor --accept` in `.act-lock.json` im Projekt-Root schreibt, werden nicht angehalten. Jeder hat eine Regel-ID als Schlüssel, genau 64 Hex-Ziffern in Kleinbuchstaben als Wert und sonst nichts in der Zeile.
 
 ### secret-read-allow
@@ -45,6 +46,8 @@ Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die
 
 - `git-metadata-guard` verweigert vor der Ausführung ein Schreiben in Git-Hooks und Repository-Konfiguration ([`R-safe-git-metadata`](/agentic-coding-template-docs/de/reference/rules/#r-safe-git-metadata)).
 - Ein Worker schreibt außerdem nie Claude-Einstellungen, Agents, Skills, Befehle oder Regeln unter `.claude/` (Projekt oder Home) und nie Dateien unter `.github/agents/` und `.github/instructions/`; die Prüfung verweigert das wie Git-Hooks, auch die pfadgebundenen `act-*.md`-Regeldateien.
+- Ein Pfad aus einer Ersetzung oder einer Variablen wird nach den geschützten Namen beurteilt, die in ihm stehen, auch mit doppelten Trennern oder `./` dazwischen (`$(echo .claude/./rules)/a.md`). Ein 8.3-Kurzname (`CLAUDE~1`) zählt als der Name, für den er steht.
+- Ein Glob aus drei oder mehr Segmenten wird nach den geschützten Namen beurteilt, auf die seine Segmente passen; ein Segment, das auf keinen passt, bleibt wie geschrieben. Ein Glob, der einen geschützten Ort erreichen kann, aber zu viele Möglichkeiten hat oder nicht rechtzeitig geprüft ist, wird verweigert.
 - Ein Lesen einer geschützten Datei geht durch (`Select-String`, `Get-Content`, `cat`, `grep` und Ähnliches), auch hinter `$var =` oder in einem Script-Block. Die Verweigerung eines Schreibens nennt `git config --get` zum Lesen eines Schlüssels.
 
 ### model-switch
@@ -77,6 +80,9 @@ Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die
   - Der Assistent darf darunter lesen und Programme starten, und die Schreibzugriffe, die die Prüfung erkennt, werden verweigert. Ein absoluter Eintrag mit Glob-Zeichen außerhalb des Projekts und deines Home-Ordners bleibt beschreibbar, solange kein ` (read)` folgt.
 - Ein `file:`-Eintrag wird ignoriert, und eine `file:`-URL in einem Befehl wird als der Pfad gelesen, den sie nennt.
 - Die Prüfung liest das Script von `sed -ne` oder `--expression=`, ein Muster-Literal in `python -c` oder `node -e` oder ein Musterwort in einem unquotierten Heredoc nicht als Pfad; `//host/share`-Literale und Datei-APIs bleiben geprüft.
+  - Eine Script-Datei bleibt ein Pfad: `sed -f<file>` oder `--file=<file>`. Nach einem Script direkt am `-e` (`sed -ep`, `-nep`) ist das nächste Wort wieder eine Datei.
+  - Den Inhalt eines Heredocs, den `eval "$(cat <<EOF …)"` oder `source <(…)` ausführt, liest die Prüfung als Befehle; mehr als 500 solche Zeilen werden verweigert.
+  - `rg --pre <program>` zählt als Start dieses Programms.
 - Ein Wort, das mit einer Umgebungsvariablen beginnt, wird nach ihrem Wert in der Form der jeweiligen Shell beurteilt: Bash `$NAME`, PowerShell `$env:NAME`, `%NAME%` in `cmd /c`. Ein PowerShell-`$path` geht durch.
 - Die Regel ist [`R-safe-outside-root`](/agentic-coding-template-docs/de/reference/rules/#r-safe-outside-root).
 

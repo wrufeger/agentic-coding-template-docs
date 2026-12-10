@@ -24,6 +24,7 @@ This page adds the mechanics behind the checks of [How configuration works](/age
 - For a file that cannot hold comments (JSON), list the line in `docs/ai/local/secret-accepted.md` as `- <path> <hash>: <reason>`. The hold message prints the finished entry: path and a line hash, never the value.
 - A changed line, the same line in another file, or a missing or unreadable list is held again.
 - The target of a redirection after `git add` or `git commit` (`git add a 2> b`, `2>/dev/null`) is not read as a pathspec.
+- The message file of a commit is scanned like a new file: `git commit -F <file>`, `--file=<file>`, and the file a `<` redirection feeds to `git commit -F -`.
 - The override hashes that `doctor --accept` writes into `.act-lock.json` at the project root are not held. Each has a rule ID as key, exactly 64 lowercase hex digits as value, and nothing else on the line.
 
 ### secret-read-allow
@@ -44,6 +45,8 @@ This page adds the mechanics behind the checks of [How configuration works](/age
 
 - `git-metadata-guard` refuses a write to git hooks and repository config before it runs ([`R-safe-git-metadata`](/agentic-coding-template-docs/reference/rules/#r-safe-git-metadata)).
 - A worker also never writes Claude settings, agents, skills, commands or rules under `.claude/` (project or home) or the files under `.github/agents/` and `.github/instructions/`; the check refuses these like git hooks, the path-bound `act-*.md` rule files included.
+- A path built with a substitution or a variable is judged by the protected names written in it, also with doubled separators or `./` between them (`$(echo .claude/./rules)/a.md`). An 8.3 short name (`CLAUDE~1`) counts as the name it stands for.
+- A glob of three or more segments is judged by the protected names its segments can match; a segment that matches none stays as written. A glob that could reach a protected place but has too many expansions to check, or is not checked in time, is refused.
 - A read of a protected file passes (`Select-String`, `Get-Content`, `cat`, `grep` and the like), also behind `$var =` or in a script block. The refusal of a write names `git config --get` for reading a key.
 
 ### model-switch
@@ -76,6 +79,9 @@ This page adds the mechanics behind the checks of [How configuration works](/age
   - The assistant may read and start programs below it, and the writes the check recognises are refused. An absolute entry with a glob character, outside the project and your home folder, stays writable unless ` (read)` follows it.
 - A `file:` entry is ignored, and a `file:` URL in a command is read as the path it names.
 - The check does not read the script of `sed -ne` or `--expression=`, a pattern literal in `python -c` or `node -e`, or a pattern word in an unquoted heredoc as a path; `//host/share` literals and file APIs stay checked.
+  - A script file stays a path: `sed -f<file>` or `--file=<file>`. After a script written onto its `-e` (`sed -ep`, `-nep`), the next word is a file again.
+  - The body of a heredoc that `eval "$(cat <<EOF …)"` or `source <(…)` runs is read as commands; more than 500 such lines are refused.
+  - `rg --pre <program>` counts as starting that program.
 - A word that starts with an environment variable is judged by its value in the shell's own form: Bash `$NAME`, PowerShell `$env:NAME`, `%NAME%` in `cmd /c`. A PowerShell `$path` passes.
 - The rule is [`R-safe-outside-root`](/agentic-coding-template-docs/reference/rules/#r-safe-outside-root).
 
