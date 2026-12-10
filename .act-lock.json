@@ -39,10 +39,10 @@
   },
   "template": {
     "version": "2.8.0",
-    "commit": "374d686f4bf010513bfd3695d239fd862b65591d",
+    "commit": "ff79786a181761b001006b3547eb06a0a6d0691b",
     "source": "D:/dev/rufeger/agentic-coding-template",
     "ref": "main",
-    "manifest_sha256": "9de5445a3e2d1081608fdbb2627b968640d0191eacadd89352cca067401fe4f9",
+    "manifest_sha256": "6b593ed2465a7e477e92b6e308ae5d0da158a7096b0f6b76698b7c12fec5613d",
     "source_fingerprint": ""
   },
   "copies": {
@@ -140,7 +140,7 @@
     },
     ".claude/skills/act-update/SKILL.md": {
       "source": "docs/ai/local/skills/act-update/SKILL.md",
-      "sha256": "d1a5c9b2bce967761790c368eab6fc5dd0a3e28f8a53a33de7c20c0bb9cd5a66"
+      "sha256": "7cdb2ea214847cec1613a524fea27f1992d9b00b64d5da99b638b03c8abfd9b8"
     },
     ".claude/skills/act-check-translations/SKILL.md": {
       "source": ".act/skills/act-check-translations/SKILL.md",
