@@ -49,7 +49,10 @@ Choose `release` unless you want to follow the template's development.
 - **If the update stops,** the message names the cause and the way out. Fix it and ask again. The
   [technical page on the update](/agentic-coding-template-docs/technical/install-and-update/update/#before-you-start) lists the causes of a stop and the
   special cases.
-- **Start a new session** after an update, so the assistant reads the new rules and hooks.
+- **Restart only when the `reload:` line says so.** The last lines of the update include a `reload:` line. After
+  changed rule files (`CLAUDE.md` and what it imports) the session reads them only after the follow-up work, via `/clear`
+  at the task boundary or in a new session; the `act-update` skill does that follow-up first. Otherwise no restart is
+  needed, because Claude Code reloads hooks, roles and skills itself.
 
 ## What changed in a release
 

@@ -725,16 +725,18 @@ scheitert, wird einmal wiederholt und gemeldet, ein zweites Scheitern ist rot; d
 letzten Builder.
 
 ## R-cost-wait
-<!-- source: 67767773570b26b2 -->
+<!-- source: 4d482a085ebcbde2 -->
 Einen gestarteten Worker fertig werden lassen
-summary: einen gestarteten Worker fertig werden lassen; erst nach Überschreiten der Schätzung nachsehen; kein Warten auf beendete Hintergrundarbeit
+summary: einen gestarteten Worker fertig werden lassen; erst nach Überschreiten der Schätzung nachsehen; den langen Lauf eines Workers lesen
 
-Ein Worker meldet sich von selbst zurück, wenn er fertig ist; wiederholtes Abfragen seines Status beschleunigt
-ihn nicht. Ihn starten, dann entweder an etwas Unabhängigem arbeiten oder warten; nachgesehen wird erst, wenn die
-Laufzeit die Schätzung deutlich überschreitet. Mechanisch geprüft durch `status-poll`. Eine Ergänzung des
-Menschen, die den laufenden Auftrag betrifft, wartet nicht bis zu dessen Ende (`R-cost-amend`). Ein Worker,
-dessen letzte Nachricht nur ankündigt, dass er auf eigene, schon beendete Hintergrundarbeit wartet, meldet sich nicht
-mehr: Der Orchestrator prüft sein Ergebnis direkt. Ein Test- oder Probenlauf, der voraussichtlich über etwa fünf Minuten dauert (lokal oder CI), wird mit `.act/scripts/watch_run.py` beobachtet: Der erste rote Versuch wird sofort gemeldet (Wiederholungen stehen noch aus), und der Lauf geht weiter. Details: `topics/checks.md`.
+Ein Worker meldet sich von selbst zurück; Abfragen beschleunigt ihn nicht. Nachgesehen wird erst, wenn die Laufzeit
+die Schätzung deutlich überschreitet. Mechanisch geprüft durch `status-poll`. Eine Ergänzung des Menschen wartet nicht
+(`R-cost-amend`). Ein Worker, dessen letzte Nachricht nur ankündigt, dass er auf eigene, schon beendete
+Hintergrundarbeit wartet, meldet sich nicht mehr: Sein Ergebnis wird geprüft. Ein Lauf über etwa fünf Minuten wird mit
+`watch_run.py` beobachtet; sein erster roter Versuch, ein Abbruch, ein Stillstand oder eine Überschreitung wird sofort
+gemeldet. Treibt ein Worker den Lauf, liest die Hauptsitzung das Log, das der Auftrag nennt, mit dem Watch des Werkzeugs
+(`Monitor`); ein Werkzeug ohne Watch führt den Lauf in der Hauptsitzung aus oder teilt ihn auf. Details:
+`topics/checks.md`.
 
 ## R-cost-amend
 <!-- source: 0373cd0d92a4226e -->

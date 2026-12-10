@@ -3,7 +3,7 @@ title: Update
 description: Einen neueren Stand des Templates mit act-update in ein Projekt holen.
 sidebar:
   order: 4
-sourceHash: 816bd4b1e958e00104cc22d1314adad54dc115fe37f9c4a064d729a67f65cf13
+sourceHash: d725f3ff0c092c1737ed500ee834bc77a6a14441b62ff4353bc0bb529103a901
 ---
 
 import Chat from '../../../../components/Chat.astro';
@@ -51,7 +51,10 @@ Nimm `release`, außer du willst der Entwicklung des Templates folgen.
 - **Bricht das Update ab,** nennt die Meldung die Ursache und den Ausweg. Behebe sie und bitte erneut darum. Die
   [Technik-Seite zum Update](/agentic-coding-template-docs/de/technical/install-and-update/update/#bevor-du-anfängst) listet die Ursachen eines Abbruchs
   und die Sonderfälle.
-- **Starte nach einem Update eine neue Sitzung,** damit der Assistent die neuen Regeln und Hooks liest.
+- **Starte nur neu, wenn die `reload:`-Zeile es sagt.** Die letzten Zeilen des Updates enthalten eine `reload:`-Zeile.
+  Nach geänderten Regeldateien (`CLAUDE.md` und was sie importiert) liest die Sitzung sie erst nach der Nacharbeit, per
+  `/clear` an der Aufgabengrenze oder in einer neuen Sitzung; die Nacharbeit erledigt zuerst der Skill `act-update`.
+  Sonst ist kein Neustart nötig, weil Claude Code Hooks, Rollen und Skills selbst neu lädt.
 
 ## Was sich in einem Release geändert hat
 

@@ -267,6 +267,11 @@ files, about 4 seconds.
 - If the `act-update` skill itself changed, `update.py` ends with a note: read the installed skill again and carry out
   the steps after the run from it, not from the version loaded before.
 - The assistant then adds a journal line with the base-commit change and the number of findings.
+- **Reload.** The last lines of the run include a `reload:` line (`_reload_line` in `update.py`). After changed rule files
+  (what the session loads at start: `CLAUDE.md` and its imports) the session reads them only after the follow-up work,
+  via `/clear` at the task boundary or in a new session; `act-update` does the follow-up first (its step 11). Otherwise
+  no restart is needed, because Claude Code reloads hooks, roles and skills itself. The first update to this version
+  prints a conditional line instead: the older running `update.py` cannot pass what changed before it replaced itself.
 
 If the template has no newer state, `--plan` and the real run both say "nothing to update". A bridge file whose content
 would not change is not rewritten.

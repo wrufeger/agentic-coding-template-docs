@@ -3,7 +3,7 @@ title: Update
 description: Die Scripts, Schritte und Sonderfälle hinter act-update.
 sidebar:
   order: 3
-sourceHash: 5daaabb25167454563da8b5386ac27df524214b304b7bf08a5bd768241adc95f
+sourceHash: c26ad420a8b8c378c3b0d8d1dadab893941986598e8a65eedfed6c54f744e40e
 ---
 
 import { Steps } from '@astrojs/starlight/components';
@@ -277,6 +277,12 @@ Commits, die Inbox oder Archiv berührten, höchstens 3 Kandidatendateien, etwa 
     dessen neuere Zip schon da ist.
 - Hat sich der Skill `act-update` selbst geändert, endet `update.py` mit einem Hinweis: den installierten Skill neu lesen und die Schritte nach dem Lauf daraus ausführen, nicht aus der vorher geladenen Fassung.
 - Danach ergänzt der Assistent eine Journalzeile mit der Änderung des Basis-Commits und der Zahl der Befunde.
+- **Reload.** Die letzten Zeilen des Laufs enthalten eine `reload:`-Zeile (`_reload_line` in `update.py`). Nach
+  geänderten Regeldateien (was die Sitzung beim Start lädt: `CLAUDE.md` und ihre Imports) liest die Sitzung sie erst nach
+  der Nacharbeit, per `/clear` an der Aufgabengrenze oder in einer neuen Sitzung; `act-update` erledigt die Nacharbeit
+  zuerst (sein Schritt 11). Sonst ist kein Neustart nötig, weil Claude Code Hooks, Rollen und Skills selbst neu lädt. Das
+  erste Update auf diese Version gibt stattdessen eine bedingte Zeile aus: Das ältere, laufende `update.py` kann nicht
+  weitergeben, was sich änderte, bevor es sich ersetzte.
 
 Hat das Template keinen neueren Stand, melden `--plan` und der echte Lauf „nothing to update“. Eine Brückendatei, deren
 Inhalt gleich bliebe, wird nicht neu geschrieben.
