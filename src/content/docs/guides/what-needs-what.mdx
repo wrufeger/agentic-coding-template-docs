@@ -82,7 +82,7 @@ It does not block for a constructed edge case, which is filed as a backlog case.
 
 Where the project has the checks set up, they run in tiers (`R-code-commit`):
 
-- within a step: the affected tests,
+- within a step: the affected tests with lint and typecheck, also when the assistant checks its fixes after a `BLOCK` itself,
 - before each commit: lint, typecheck and tests, once on the accepted state,
 - once before a push and after a framework or dependency update: the full or E2E suite (an optional fourth `commands` entry).
 

@@ -3,7 +3,7 @@ title: Konfiguration im Detail
 description: Wie docs/ai/config.md gelesen und bearbeitet wird, Umgebungs-Overrides und die Mechanik hinter den Gruppen.
 sidebar:
   order: 4
-sourceHash: 41a9360fc1b6134cf39d148242d17d3c28a06046f2f511e223b1a0449200722f
+sourceHash: e7dd56413af6dd07cb5eae04e9e2bb246cf9523f8801ad1635efdd88811502ad
 ---
 
 Diese Seite ergänzt die Mechanik hinter [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/): wie die Datei gelesen und bearbeitet wird und was hinter den Gruppen liegt. Jeder Schlüssel mit seinen erlaubten Werten steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/). Die Prüfungen haben [eine eigene Seite](/agentic-coding-template-docs/de/technical/safety-and-isolation/checks/).
@@ -60,7 +60,7 @@ Diese Seite ergänzt die Mechanik hinter [So funktioniert die Konfiguration](/ag
 
 - `context-hint` (eine Token-Zahl, Standard 250000, oder `off`) ist die Kontextgröße, ab der der Assistent an der nächsten Aufgabengrenze `/clear` oder eine neue Sitzung vorschlägt. Der Hinweis kommt in dem Prompt, der die Grenze überschreitet, nicht erst einen Prompt später. Bevor er „jetzt `/clear`“ sagt, prüft der Assistent die Übergabe selbst (`handover.py`). Nach `/clear` setzt ein bloßes „weiter“ am Board an.
 - Die Grenze steigt nie über 80 % des Kontextfensters des Modells (Claude Code und Copilot): Die Statuszeile zeigt `ctx 125k/250k(1M)` mit dem größeren Fenster in Klammern, und der Sitzungsstart nennt einen kleineren Wert, den du setzen kannst. Ein Projekt, das noch auf dem alten Standard 180000 steht, setzt eine Migration auf 250000; jeder andere Wert bleibt.
-- Ab `context-hint` startet kein Worker mehr für ein neues Thema: Eine neue Anfrage wird nur verbucht, laufende Arbeit wird committet, dann `/clear`. Ein höheres Limit braucht deine ausdrückliche Zahl ([`R-work-handover`](/agentic-coding-template-docs/de/reference/rules/#r-work-handover)).
+- Ab `context-hint` startet kein Worker mehr für ein neues Thema: Eine neue Anfrage wird nur verbucht, laufende Arbeit wird committet, dann `/clear`. Startet die Hauptsitzung ab dem Limit trotzdem einen Worker, nennt ein Hinweis Größe, Limit und diese Regel; er sperrt nie, und ein Worker für die laufende Aufgabe ist in Ordnung. Ein höheres Limit braucht deine ausdrückliche Zahl ([`R-work-handover`](/agentic-coding-template-docs/de/reference/rules/#r-work-handover)).
 - `session-name` (`project`, `auto` oder ein anderer Text, Standard `project`) setzt den Titel der Claude-Code-Sitzung bei Start, Fortsetzen und Fork. `project` nimmt den `name` des Projekts (sonst den Ordnernamen), sodass eine Remote-Control-Sitzung auf dem Handy zeigt, welches Projekt es ist; `auto` überlässt es dem Werkzeug; anderer Text wird der Titel.
   - Ein mit `/rename` oder `claude -n` gesetzter Titel wird nie überschrieben.
 - `task-wait-hours` (Standard 12) ist, wie lange eine begonnene Aufgabe still bleiben darf, bevor sie als wartend gilt.

@@ -24,7 +24,7 @@ This page adds the mechanics behind the checks of [How configuration works](/age
 - For a file that cannot hold comments (JSON), list the line in `docs/ai/local/secret-accepted.md` as `- <path> <hash>: <reason>`. The hold message prints the finished entry: path and a line hash, never the value.
 - A changed line, the same line in another file, or a missing or unreadable list is held again.
 - The target of a redirection after `git add` or `git commit` (`git add a 2> b`, `2>/dev/null`) is not read as a pathspec.
-- The message file of a commit is scanned like a new file: `git commit -F <file>`, `--file=<file>`, and the file a `<` redirection feeds to `git commit -F -`.
+- The message file of a commit is scanned like a new file: `git commit -F <file>`, `--file=<file>`, and the file a `<` redirection feeds to `git commit -F -`. A `-F` inside a short-option cluster (`-aF <file>`) counts too, and an accept entry matches a message file inside the repository by its path from the repository top.
 - The override hashes that `doctor --accept` writes into `.act-lock.json` at the project root are not held. Each has a rule ID as key, exactly 64 lowercase hex digits as value, and nothing else on the line.
 
 ### secret-read-allow
@@ -48,6 +48,7 @@ This page adds the mechanics behind the checks of [How configuration works](/age
 - A path built with a substitution or a variable is judged by the protected names written in it, also with doubled separators or `./` between them (`$(echo .claude/./rules)/a.md`). An 8.3 short name (`CLAUDE~1`) counts as the name it stands for.
 - A glob of three or more segments is judged by the protected names its segments can match; a segment that matches none stays as written. A glob that could reach a protected place but has too many expansions to check, or is not checked in time, is refused.
 - A read of a protected file passes (`Select-String`, `Get-Content`, `cat`, `grep` and the like), also behind `$var =` or in a script block. The refusal of a write names `git config --get` for reading a key.
+- The body of a quoted heredoc that a Bash call only stores (`cat > note.md <<'EOF'`, `tee`, `git commit -F -`), with nothing after the end word, is not read as git calls, even if a line of it looks like a git config key.
 
 ### model-switch
 
@@ -81,6 +82,8 @@ This page adds the mechanics behind the checks of [How configuration works](/age
 - The check does not read the script of `sed -ne` or `--expression=`, a pattern literal in `python -c` or `node -e`, or a pattern word in an unquoted heredoc as a path; `//host/share` literals and file APIs stay checked.
   - A script file stays a path: `sed -f<file>` or `--file=<file>`. After a script written onto its `-e` (`sed -ep`, `-nep`), the next word is a file again.
   - The body of a heredoc that `eval "$(cat <<EOF …)"` or `source <(…)` runs is read as commands; more than 500 such lines are refused.
+  - `eval` or `source` next to a `/` (`docs/eval/x.md`) is a path segment and does not make a heredoc body count as run.
+  - The words of a literal `for` loop are no paths when its variable is used only directly behind a written-out `<scheme>://<host>` or `<scheme>://<host>/<path>` (http, https, ftp, ftps, ws, wss) and the loop has no heredoc, command substitution, `eval` or nested loop. When a refusal hits a loop whose variable is used only inside URL words (behind a written-out address, or behind a variable the same command assigns a `<scheme>://` value), the message names the way out: write whole URLs as the loop words, or write the address out before the variable.
   - `rg --pre <program>` counts as starting that program.
 - A word that starts with an environment variable is judged by its value in the shell's own form: Bash `$NAME`, PowerShell `$env:NAME`, `%NAME%` in `cmd /c`. A PowerShell `$path` passes.
 - The rule is [`R-safe-outside-root`](/agentic-coding-template-docs/reference/rules/#r-safe-outside-root).

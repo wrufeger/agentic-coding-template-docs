@@ -709,21 +709,21 @@ Wiederkehrende Zähl- oder Statusarbeit wird beim ersten Mal zu einem Script und
 erneut delegiert.
 
 ## R-code-commit
-<!-- source: 650e037f5d7f184e -->
+<!-- source: 9ea44b6f29ff01c7 -->
 Committen ist allein Sache des Orchestrators
 summary: Commits nur per Pfadangabe; gestufte Prüfungen, vollständige Suite vor einem Push, nichts committet, solange etwas rot ist; CONDITIONAL wird in die Inbox abgelegt
 
 Nur abgenommene Arbeit wird committet, ohne eigene Aufforderung, was auch immer der Standard des Werkzeugs sagt.
-Gestaged wird per Pfadangabe — nie `git add -A`, `git add .` oder `git commit -a`. Die Prüfungen laufen in
-Stufen, jede dort, wo das Projekt sie eingerichtet hat und keine Regel sie aussetzt: innerhalb eines Schritts nur
-die betroffenen Tests; vor jedem Commit Lint, Typecheck und der Test-Befehl; die vollständige oder E2E-Suite einmal
-vor einem Push und nach einem Framework- oder Abhängigkeits-Update. Ein roter Test wird allein wiederholt, nie die
-ganze Suite; solange einer rot bleibt, wird nichts committet oder gepusht (`R-code-checks-intact`). Der `reviewer`
+Gestaged wird per Pfadangabe — nie `git add -A`, `git add .` oder `git commit -a`. Die Prüfungen laufen in Stufen,
+jede dort, wo das Projekt sie eingerichtet hat und keine Regel sie aussetzt: innerhalb eines Schritts die betroffenen
+Tests samt Lint und Typecheck; vor jedem Commit Lint, Typecheck und der Test-Befehl; die vollständige oder E2E-Suite
+einmal vor einem Push und nach einem Framework- oder Abhängigkeits-Update. Ein roter Test wird allein wiederholt, nie
+die ganze Suite; solange einer rot bleibt, wird nichts committet oder gepusht (`R-code-checks-intact`). Der `reviewer`
 läuft einmal je Aufgabe vor der Abnahme, nicht nach jedem Schritt, und endet mit `ALLOW`, `CONDITIONAL` oder `BLOCK`
 (`act-commit`); bei einer trivialen Änderung überspringt der Orchestrator ihn und sagt das. Bei `CONDITIONAL`
 committet er, legt die Bedingung im selben Schritt als `todo` oder `question` in die Inbox und nennt deren ID in der
-Commit-Nachricht. Nach einem BLOCK prüft er die Korrekturen selbst — eine zweite Prüfung nur bei einem kritischen
-Befund. Einzelheiten: `topics/code-checks.md`.
+Commit-Nachricht. Nach einem BLOCK prüft er die Korrekturen selbst, wie innerhalb eines Schritts — eine zweite Prüfung
+nur bei einem kritischen Befund. Einzelheiten: `topics/code-checks.md`.
 
 ## R-safe-no-secret-diff
 <!-- source: 81c3d5c0503af8a2 -->
