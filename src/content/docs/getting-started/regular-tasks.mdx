@@ -1,0 +1,56 @@
+---
+title: Regular tasks
+description: The upkeep a project on the template needs, which command does it, and what reminds you.
+sidebar:
+  order: 5
+---
+
+A project on the template has upkeep that comes back: updates, dependencies, documentation, the archive. The template
+reminds you of most of it at session start. This page lists it all in one place.
+
+## The tasks
+
+| Task | Command (skill) | The template reminds you | Setting in `docs/ai/config.md` |
+| :--- | :--- | :--- | :--- |
+| Update the template | `/act-update` | Session start says when a newer version exists. | `update-check`, `update-channel` |
+| Update packages | `/act-packages update` | Session start names a package with a newer version, once it is fetched. | `packages-update` |
+| Check dependencies | `/act-deps` | Session start, when no run is on record or the last one is older than its threshold. | `dependency-check` |
+| Check for drift against the template | `/act-doctor` | Through `docs/ai/recurring.md`. | none; the interval is a row in `recurring.md` |
+| Audit the project docs | `/act-audit-docs` | Session start and `docs/ai/recurring.md`. | `docs-audit-due` |
+| Compact the archive | `/act-compact` | Session start. | `archive-compact` |
+| Security | runs on its own before each commit; the deep check in `/act-release` | No reminder. With `deps` or `full` a dependency lookup also runs at session start, once a day. | `security-check` |
+| Stale inbox entries | `/act-doctor` reports them | Through the `act-doctor` reminder in `docs/ai/recurring.md`. | `inbox-stale` |
+| Questions, tasks and backlog up to date | read the board | Nothing reminds you by itself. | none |
+
+The table holds no defaults or day counts. Defaults and thresholds are in the generated
+[configuration reference](/agentic-coding-template-docs/reference/configuration/) and in the
+[script reference](/agentic-coding-template-docs/reference/scripts/). The default rows of `docs/ai/recurring.md` are on
+[work entries](/agentic-coding-template-docs/technical/files-and-formats/work-entries/).
+
+## Security and the board
+
+- **Security has no timed reminder.** The scan runs on its own before each commit. The deep check runs on request or in
+  `/act-release`, and only when `security-check` is `full`.
+- **Nothing reminds you of questions, tasks and backlog.** Read the board now and then, or add a row of your own, as
+  below.
+
+## Your own reminders
+
+The file `docs/ai/recurring.md` holds a table of tasks that come back after a number of days. At session start the
+assistant names each task that is due, at most once a day.
+
+- A new row: `python .act/scripts/recurring.py add <task> <days>`.
+- Record a run: `python .act/scripts/recurring.py done <task>`. It sets the last run to today and the next due day to
+  today plus the interval.
+- A task that is a skill gets a hint: run `/<task>`.
+- Delete a row to end its reminder.
+- You may edit the table by hand. Keep the four columns and write days as `YYYY-MM-DD`.
+
+## Related
+
+- [Update](/agentic-coding-template-docs/getting-started/update/)
+- `/act-doctor`: checks the project for drift from the template.
+- `/act-audit-docs`: audits the project documents.
+- [Configuration reference](/agentic-coding-template-docs/reference/configuration/)
+- [Script reference](/agentic-coding-template-docs/reference/scripts/)
+- Technical details: [Work entries](/agentic-coding-template-docs/technical/files-and-formats/work-entries/)
