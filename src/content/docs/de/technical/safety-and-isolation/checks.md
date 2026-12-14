@@ -3,7 +3,7 @@ title: Die Prüfungen im Detail
 description: Wie sich die Prüfungen verhalten, was die aufwendigeren einzeln tun, Ignore-Dateien und warum die Prüfungen keine Sandbox sind.
 sidebar:
   order: 1
-sourceHash: e0782757bbfdddff922140016f56ff3e387f613ee47df91489d1c7d9d4a21c6b
+sourceHash: 6ba7376116243acb096b0c3c9f251f066b120cc0d6a992cc7afc8d527ab783ef
 ---
 
 Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/#prüfungen-block-warn-off): Zeitgrenzen, die aufwendigeren Prüfungen einzeln und was die Prüfungen nicht sind. Die ganze Tabelle der Prüfungen mit ihren Standards steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#checks).
@@ -107,6 +107,7 @@ Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die
 ## Commits und Git
 
 - **`cd-git`** (standardmäßig `block`; `warn` oder `off`; läuft nur, wenn `tools` `claude-code` enthält) verweigert einen Bash-Aufruf, der `cd` oder `pushd` mit `git` verkettet, weil Claude Code dich für diese Kombination jedes Mal um Freigabe bittet. Sie nennt stattdessen `git -C <folder> <command>` in einem eigenen Aufruf. `warn` nennt den Weg und lässt den Aufruf durch.
+  - Im Modus `block` unter Claude Code wird ein Aufruf, der genau `cd <folder> && git <arguments>` lautet, nicht verweigert. Er läuft als `git -C <folder> <arguments>`, sobald alle anderen Prüfungen diese Form durchlassen, und das Modell erfährt es in einer Zeile. Jede andere Kette wird verweigert wie bisher.
 - **`inline-substitution`** (standardmäßig `block`; `warn` nennt den Weg und lässt den Aufruf durch, `off` überspringt sie) verweigert einen Bash-Aufruf, dessen `python -c`- oder `node -e`-Code außerhalb einfacher Anführungszeichen einen Backtick oder `$(` enthält, weil die Shell ihn vor dem Programmstart ausführt. Sie gilt für die Hauptsitzung und für Worker und nennt den Ausweg: den Code in eine Datei schreiben und ihren Pfad übergeben.
   - `\$(`, `$((1+2))`, `$name` und alles in einfachen Anführungszeichen gehen durch; PowerShell wird nicht angesehen.
 - **`commit-hashes`** (standardmäßig `warn`, `off` überspringt sie; sie verweigert nie) vermerkt einen Commit-Hash in Backticks, den kein Repository kennt, in einer Commit-Nachricht oder in einer Zeile, die einer gestagten Journal-Datei hinzugefügt wurde. Ein in `.act-lock.json` verzeichneter Template-Commit gilt als bekannt, sodass die Änderung des Basis-Commits, die ein Update ins Journal schreibt, keinen Hinweis auslöst.

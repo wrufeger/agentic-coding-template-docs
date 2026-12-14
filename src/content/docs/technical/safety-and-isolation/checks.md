@@ -106,6 +106,7 @@ This page adds the mechanics behind the checks of [How configuration works](/age
 ## Commits and git
 
 - **`cd-git`** (`block` by default; `warn` or `off`; runs only when `tools` holds `claude-code`) refuses a Bash call that chains `cd` or `pushd` with `git`, because Claude Code asks you for approval each time for that combination. It names `git -C <folder> <command>` in a call of its own instead. `warn` names the way and lets the call pass.
+  - In `block` mode under Claude Code, a call that is exactly `cd <folder> && git <arguments>` is not refused. It runs as `git -C <folder> <arguments>` once all other checks pass that form, and the model is told in one line. Any other chain is refused as before.
 - **`inline-substitution`** (`block` by default; `warn` names the way and lets the call pass, `off` skips it) refuses a Bash call whose `python -c` or `node -e` code holds a backtick or `$(` outside single quotes, since the shell runs it before the program starts. It applies to the main session and to workers, and names the way out: write the code to a file and pass its path.
   - `\$(`, `$((1+2))`, `$name` and anything in single quotes pass; PowerShell is not looked at.
 - **`commit-hashes`** (`warn` by default, `off` skips it; it never refuses) notes a commit hash in backticks that no repository knows, in a commit message or in a line added to a staged journal file. A template commit recorded in `.act-lock.json` counts as known, so the base-commit change an update journals gives no note.
