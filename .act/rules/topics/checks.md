@@ -626,8 +626,10 @@ snapshot is missing is reported as `comparison not possible` with the reason, ne
 
 Limits: paths ignored by git and paths under `.act-local/` are not seen; a background process that writes after the
 call has ended is not seen; a program outside the selection (an unknown binary, `npm run`, `make`) is not watched;
-when another worker runs, or the main session wrote meanwhile, the note says `author uncertain`, but a main-session
-call that starts before the snapshot and ends after the comparison is not counted for it; staging inside a scope is not
+when another worker runs, or the main session wrote meanwhile (a writing call of the main session counts from its start,
+also when it ends after the comparison), the note says `author uncertain`, but a main-session call that began before the
+snapshot and ended after the comparison stays invisible, and a main-session call refused after its start (permission
+prompt, auto mode, a package check) still counts; staging inside a scope is not
 reported; a call that a package check refuses after this check leaves a snapshot, pruned after 24 h; a project inside a
 larger repository is compared as that repository; at most 2000 changed paths and 5000 refs are compared (more: the part
 says so once per session and repository, the rest still runs).
@@ -728,7 +730,8 @@ the value of a missing row, notes; `off` says nothing; `block` counts as `warn`)
 a `git commit` that no repository knows. It reads the lines the commit adds to staged journal files
 (`docs/ai/work/ledger/`) and the message as the command shows it: `-m`, a heredoc behind `-F -`, a literal `-F <file>`.
 A hash is a word in backticks of 7 to 40 hex characters with a digit and a letter (`` `3e2901a` ``); a bare number, a
-hex word without a digit and a word without backticks are not looked at. Each is looked up with
+hex word without a digit, a word without backticks and a word directly behind `Sitzung` or `session` (spaces and at
+most one colon between: a session id) are not looked at. Each is looked up with
 `git cat-file -e <hash>^{commit}` in this repository and in the repositories the row `commit-hashes-repos` lists
 (comma-separated, relative to the project root or absolute; default `none`; a folder that is no repository is skipped),
 because a journal can name commits of another repository. A hash none of them knows still counts as known when it
@@ -826,6 +829,24 @@ the call runs in (the project root, `cd .`, `cd sub/..`) does not count; a `cd` 
 `cd` elsewhere. Subshells and the text of `bash -c` are read. Limits: Bash calls only (not PowerShell), a `cd` or `git`
 made inside a program is not seen. A crash of the check refuses the Bash call it was to look at, by the dispatcher,
 naming the check, the exception class, `cd-git: off` and `.act/scripts/doctor.py`.
+
+**One form is rewritten instead of refused**, only in `block` mode and only under Claude Code (`ACT_HOOK_HOST` unset;
+under any other host the refusal stays): the whole command is exactly `cd <folder> && git <arguments>`, that is two
+simple commands joined by one `&&` and nothing else (no `;`, `||`, `|`, a lone `&`, redirection, subshell or group,
+unquoted `!` or `#`; no line break, `$(...)`, backtick or backslash anywhere; quoted text may hold the operator
+characters). `cd` takes
+no option and exactly one literal word as the folder: no `$`, backtick, `~`, `*`, `?` or `[` in it, also not in quotes;
+the program word is `git` itself (not a path, not `git.exe`, not quoted, no assignment in front) and has at least one
+argument, none of which is `-C`, `--git-dir`, `--work-tree`, `--git-dir=…` or `--work-tree=…`. An argument the shell
+would expand here, in another folder than before (an unquoted pattern `*?[`, an unquoted leading `~`, a `$` outside
+single quotes), keeps the refusal too. The dispatcher hands the call back as `git -C <folder as written> <arguments as
+written>` in a `hookSpecificOutput` with `hookEventName: PreToolUse` and `updatedInput` (the whole tool input, only
+`command` changed; never a `permissionDecision`, so Claude Code's own permission rules judge the new call). Before that
+the rewritten call runs through every PreToolUse check of the same caller again, from the first one (package checks
+included); one that refuses it refuses the call with its own message. A call is rewritten once. The model learns of it
+in one line that reaches it as `additionalContext` of the same call's PostToolUse, like a check's failure note; the
+shell did not change folder, so the working directory of the next call is unchanged. Every other form, `warn` mode and
+every other host keep the refusal above.
 
 ## `inline-substitution` — a backtick or `$(` in the code of `python -c` / `node -e` (no rule of its own)
 
