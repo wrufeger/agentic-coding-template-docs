@@ -39,10 +39,10 @@
   },
   "template": {
     "version": "2.8.0",
-    "commit": "6a1036492e96c2d9ab5ddcabc72a60183ea5913a",
+    "commit": "b7fd5c8b65e69ba6a14b532f4b4a838a33b0432d",
     "source": "D:/dev/rufeger/agentic-coding-template",
     "ref": "main",
-    "manifest_sha256": "38ea0cc1aa67e616e4417ab7cca0b2a282abbbf5fea9571f654a597dbb1156ee",
+    "manifest_sha256": "44e56fb8de421b2566de50905152d305b0953a32f1d1e0b85a1f64c92222dd97",
     "source_fingerprint": ""
   },
   "copies": {
@@ -52,7 +52,7 @@
     },
     ".claude/skills/act-a11y/SKILL.md": {
       "source": ".act/skills/act-a11y/SKILL.md",
-      "sha256": "48e3b899264ffe1c54e80c6aee0eeab3965ac6caed3dbc0c3f5f0d5bde44319c"
+      "sha256": "2ed99968c3e22ccf6682760a1a4ebdaa829f3d2f787793ece7bae3603ba86c5d"
     },
     ".claude/skills/act-audit-docs/SKILL.md": {
       "source": ".act/skills/act-audit-docs/SKILL.md",
@@ -68,7 +68,7 @@
     },
     ".claude/skills/act-deps/SKILL.md": {
       "source": ".act/skills/act-deps/SKILL.md",
-      "sha256": "43a6e69c7d47d7ac511c7027952986850459f4a2b78067f0d7e3abfa2e8d8ca2"
+      "sha256": "46f00e32d77241238ed6c44ff20f2c79685c5c529b65ec4dffb5905842352aa0"
     },
     ".claude/skills/act-design-assets/SKILL.md": {
       "source": ".act/skills/act-design-assets/SKILL.md",
@@ -84,7 +84,7 @@
     },
     ".claude/skills/act-doctor/SKILL.md": {
       "source": ".act/skills/act-doctor/SKILL.md",
-      "sha256": "075cc25537290e341f223e63b2175390ff3331d378a574b68b5f094d49566d83"
+      "sha256": "3a5a1e19c85483cb116d4274d5022dd269a4573c244cb9c51bfc5bdfcda0d712"
     },
     ".claude/skills/act-export-settings/SKILL.md": {
       "source": ".act/skills/act-export-settings/SKILL.md",
@@ -96,7 +96,7 @@
     },
     ".claude/skills/act-idea/SKILL.md": {
       "source": ".act/skills/act-idea/SKILL.md",
-      "sha256": "ad27f122d7ee1f79b2bb4d406d99a78d62c06596be70f651b1693bc7a05ffa1a"
+      "sha256": "aa6ddf4f8056158fae97db875d1f7ddee6cef45070eeb4c1203f757a4432ea3c"
     },
     ".claude/skills/act-integrations/SKILL.md": {
       "source": ".act/skills/act-integrations/SKILL.md",
@@ -120,7 +120,7 @@
     },
     ".claude/skills/act-prepare/SKILL.md": {
       "source": ".act/skills/act-prepare/SKILL.md",
-      "sha256": "76706187af473c5537021e46a59750c14e6aebcb73e8e69196fb5fa791971aeb"
+      "sha256": "de7a4296fb5cf941299b9024d21d7eca0867498198687437d186568079ee98b3"
     },
     ".claude/skills/act-refactor/SKILL.md": {
       "source": ".act/skills/act-refactor/SKILL.md",
@@ -128,7 +128,7 @@
     },
     ".claude/skills/act-release/SKILL.md": {
       "source": ".act/skills/act-release/SKILL.md",
-      "sha256": "26db65fc9ec75d8d60b30cacdfb4d18dce643a850650bce8fabfae0dbe2c6d72"
+      "sha256": "967294be4d18c38a2cf7e09d864f9ef545584960710bfccd733915242df77827"
     },
     ".claude/skills/act-setup/SKILL.md": {
       "source": ".act/skills/act-setup/SKILL.md",
@@ -184,7 +184,7 @@
     },
     ".claude/skills/act-compact/SKILL.md": {
       "source": ".act/skills/act-compact/SKILL.md",
-      "sha256": "e5a2e08274f4e72fcdbe2a34e002d35e362bc9b990910ff1e008127c001f0887"
+      "sha256": "5b42ef96fb78662652927687fd0b6ced15d64d5946cd7a3da9a67e2c8b865079"
     },
     ".claude/skills/act-version/SKILL.md": {
       "source": ".act/skills/act-version/SKILL.md",
@@ -233,6 +233,10 @@
     ".claude/skills/act-packages/SKILL.md": {
       "source": ".act/skills/act-packages/SKILL.md",
       "sha256": "616f5e4b813e6df96d6019fc9034a2c0afe8c7568bf5746fbdd736320e57b59e"
+    },
+    ".claude/skills/act-security/SKILL.md": {
+      "source": ".act/skills/act-security/SKILL.md",
+      "sha256": "1bddadcf106194ca15ccf1e61720e4877aa8b29e31301387d94f0140eb595722"
     }
   },
   "removed_by_user": [],
@@ -265,7 +269,8 @@
     "016-recurring",
     "017-chat-shortcut-rows",
     "018-assistant-todos",
-    "019-context-hint-default"
+    "019-context-hint-default",
+    "020-recurring-act-security"
   ],
   "settings_applied": {
     "enableArtifact": false

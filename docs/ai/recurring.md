@@ -12,3 +12,4 @@ when the text is translated. Delete a row to stop a reminder.
 | --- | --- | --- | --- |
 | act-doctor | 14 | - | 2026-12-21 |
 | act-audit-docs | 30 | - | 2027-01-06 |
+| act-security | 90 | - | 2027-03-15 |
