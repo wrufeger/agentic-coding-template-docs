@@ -201,13 +201,13 @@ eine andere Integration bekommt standardmäßig ein Konto nur mit Lesezugriff un
 Produktionsdaten nur mit der datierten Freigabe des Menschen (`R-safe-approval`).
 
 ## R-safe-no-shell-delete
-<!-- source: f9a43f937768fee4 -->
+<!-- source: 644a4b2dd9cd9413 -->
 Kein rekursives Löschen per Shell
-summary: rekursives Löschen mit Mitteln der Sprache, nicht per Shell-Befehl; keine ungeschützte Variable im Ziel eines Löschbefehls
+summary: rekursives Löschen mit Mitteln der Sprache, nicht per Shell-Befehl; für andere Löschbefehle ein fester Pfad oder eine geschützte Variable empfohlen
 
 Kein rekursives Löschen durch einen Shell-Befehl: die eigenen Mittel der Sprache (`shutil.rmtree`) nehmen oder
-Datei für Datei vorgehen. Kein Löschbefehl nimmt eine ungeschützte Variable in seinem Ziel: `"${D:?}"` oder ein
-fester Pfad.
+Datei für Datei vorgehen. Jeder andere Löschbefehl bekommt besser einen festen Pfad oder eine geschützte Variable
+(`"${D:?}"`) als Ziel; dieser Teil ist ein Rat, `recursive-delete` prüft nur die rekursiven Formen.
 
 ## R-safe-git-metadata
 <!-- source: 58f212689dca670e -->
@@ -486,7 +486,7 @@ Ohne den Hook beim Sitzungsstart wird `docs/ai/config.md` vor einer Aufgabe gele
 einer Weise, die sie beschreibt, wird sie im selben Schritt aktualisiert.
 
 ## R-work-handover
-<!-- source: daeb88865b9fe115 -->
+<!-- source: c31610bc6b43aef9 -->
 Jeder Schritt endet übergabebereit
 summary: Stand, Aufgabe, Entscheidungen und Annahmen für eine frische Sitzung festgehalten; vor /clear die Übergabe geprüft; ab context-hint kein Worker für ein neues Thema
 
@@ -510,7 +510,9 @@ Ab `context-hint` startet kein Worker mehr für ein neues Thema: Eine neue Anfra
 Inbox), was läuft, wird fertig und committet, dann folgt die Aufgabengrenze mit `/clear`. Ein höheres Limit gilt nur
 auf ausdrückliche Anweisung des Menschen mit einer Zahl, allein für diesen Auftrag, oder auf eine, die das Limit und ein
 Ende nennt („kein Token-Limit bis morgen früh“), bis zu diesem Ende, mit Datum und Uhrzeit im Stand der Aufgabe
-festgehalten; „weiter“, ein Release-Auftrag oder eine neue Anfrage heben es nicht an.
+festgehalten; „weiter“, ein Release-Auftrag oder eine neue Anfrage heben es nicht an. „Kein Limit“ zählt als Zahl:
+das Höchste, was das Kontextfenster zulässt, also die Kürzung auf 80 % von oben (ohne bekanntes Fenster: bis das
+Werkzeug von selbst verdichtet).
 
 ## R-work-memory
 <!-- source: b98de1047cbf2866 -->
