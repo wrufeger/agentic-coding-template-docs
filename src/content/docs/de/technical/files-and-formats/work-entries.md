@@ -3,7 +3,7 @@ title: Inbox, Aufgaben und Journal
 description: Ordner, Kopffelder, Statusablauf, Archiv, Compacting und Id-Vergabe hinter den Einträgen unter docs/ai/.
 sidebar:
   order: 1
-sourceHash: e33a6e14e388090fe5ca51e9f3298b3f3eb754e7dd62ca89235f6cca4d30e535
+sourceHash: ac4b3d32a6c99e1476029a7e73454ea0ee29e6ffc208a79793feaea78e6d9d29
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/concepts/work-entries/): die Dateien und ihre Kopffelder, den Statusablauf, wie Archiv und Compacting arbeiten und wann ein Eintrag seine Id bekommt.
@@ -18,7 +18,7 @@ Diese Seite ergänzt die Mechanik hinter [Inbox, Aufgaben und Journal](/agentic-
 | `docs/ai/work/ledger/` | das Journal, ein Eintrag pro Schritt | der Assistent |
 | `docs/ai/work/archive/` | erledigte Einträge, die das Projekt behält | der Assistent |
 | `docs/ai/whiteboard-<identity>.md` | ein Whiteboard pro Person | du |
-| `docs/ai/recurring.md` | wiederkehrende Aufgaben mit Intervall und nächstem Fälligkeitsdatum (`act-doctor` 14 Tage, `act-audit-docs` 30 Tage) | `recurring.py`, die Skills |
+| `docs/ai/recurring.md` | wiederkehrende Aufgaben mit Intervall und nächstem Fälligkeitsdatum (`act-doctor` 14 Tage, `act-audit-docs` 30 Tage, `act-security` 90 Tage) | `recurring.py`, die Skills |
 
 Worker (Sub-Agenten) schreiben nie nach `docs/ai/`; das tut nur der Hauptassistent (siehe [Rollen](/agentic-coding-template-docs/de/concepts/roles/)).
 

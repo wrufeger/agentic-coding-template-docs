@@ -115,6 +115,10 @@ Verwenden, wenn gebeten wird, bestehenden Code zu refactoren, aufzuräumen oder 
 <!-- source: 7e9920f6c226c073 -->
 Verwenden, wenn gebeten wird, ein Release vorzubereiten, eine neue Version zu veröffentlichen oder zu taggen oder einen Changelog zu erzeugen. Nicht für gewöhnliche Commits - dafür act-commit.
 
+## act-security
+<!-- source: 41072d1875101f6e -->
+Verwenden, wenn die vollständige Sicherheitsprüfung des ganzen Projekts fällig ist (alle 90 Tage über docs/ai/recurring.md), wenn nach einer Sicherheitsprüfung des ganzen Projekts gefragt wird oder wenn act-release sie vor dem Taggen aufruft. Nicht für einen einzelnen Commit - dafür sind die Commit-Prüfungen zuständig.
+
 ## act-seo
 <!-- source: 207b7b72e001314f -->
 Verwenden, wenn gebeten wird, SEO zu prüfen, warum Seiten in der Suche schlecht gefunden werden, nach Lighthouse-Werten, nach der Seitengeschwindigkeit oder vor dem Start einer Website. Standard ist eine Codeprüfung; Crawl und Lighthouse nur auf Wunsch.

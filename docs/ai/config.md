@@ -137,6 +137,7 @@ boards. Empty means `on` with `mode: team`, `off` otherwise.
 | `inbox-decisions` | immediate |
 | `quick-capture` | on |
 | `inbox-stale` | 14 |
+| `entries-stale` | 60 |
 
 `immediate` (default) \| `at-start`. `immediate`: every open decision, and every step only a person
 can take and can take now, goes into `docs/ai/inbox/` as soon as it is booked, so the inbox always
@@ -158,6 +159,13 @@ message reaches the model, which files it itself as `R-human-capture` says.
 open inbox entry whose heading or header names a task, backlog item or question that is archived or has
 `status: done`, and an open report (`kind: report`) older than this many days (counted from `updated:` when it
 has one, else `created:`), each with a hint on what to do; `off` or `0` skips both.
+
+`entries-stale`: a number of days, `off` or `0` (default `60`). `act-doctor` only, never refuses: it names
+open tasks, backlog items, questions and todos whose newest date (the latest of `created:`, `updated:`, the
+dated lines under the history section and a task's last state line) is older than this many days, the ten
+oldest with the first line of their open part. It skips an entry whose open part names a date from today on,
+and one whose open part names another open entry's id in backticks (it waits on that entry); `act-doctor`
+asks you once, for all of them, whether to keep, update, archive or ask about each.
 
 ## Output depth
 

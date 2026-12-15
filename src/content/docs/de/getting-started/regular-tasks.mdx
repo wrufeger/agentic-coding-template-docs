@@ -3,7 +3,7 @@ title: Regelmäßige Aufgaben
 description: Die Pflege, die ein Projekt auf dem Template braucht, welcher Befehl sie erledigt und was dich erinnert.
 sidebar:
   order: 5
-sourceHash: fb4a43b7f949ab3992f18592b49a3ece97d0f472725061f6774daef221fc1c25
+sourceHash: 03c107824b78ffd01ad5bc560e3f0aba38cbbc8eb0ab854d08561ed968e75cc3
 ---
 
 Ein Projekt auf dem Template hat Pflege, die immer wiederkommt: Updates, Dependencies, Doku, das Archiv. An das meiste
@@ -19,9 +19,9 @@ erinnert dich das Template beim Sitzungsstart. Diese Seite listet alles an einer
 | Abweichung vom Template prüfen | `/act-doctor` | Über `docs/ai/recurring.md`. | keine; das Intervall ist eine Zeile in `recurring.md` |
 | Projekt-Doku prüfen | `/act-audit-docs` | Sitzungsstart und `docs/ai/recurring.md`. | `docs-audit-due` |
 | Archiv verdichten | `/act-compact` | Sitzungsstart. | `archive-compact` |
-| Sicherheit | läuft von selbst vor jedem Commit; die tiefe Prüfung in `/act-release` | Keine Erinnerung. Mit `deps` oder `full` läuft zusätzlich einmal am Tag beim Sitzungsstart eine Dependency-Prüfung. | `security-check` |
+| Sicherheit | läuft von selbst vor jedem Commit; die Prüfung des ganzen Projekts `/act-security` | Über `docs/ai/recurring.md`. Mit `deps` oder `full` läuft zusätzlich einmal am Tag beim Sitzungsstart eine Dependency-Prüfung. | `security-check`; das Intervall ist eine Zeile in `recurring.md` |
 | Veraltete Inbox-Einträge | `/act-doctor` meldet sie | Über die `act-doctor`-Erinnerung in `docs/ai/recurring.md`. | `inbox-stale` |
-| Fragen, Aufgaben und Backlog aktuell | das Board lesen | Nichts erinnert dich von selbst. | keine |
+| Fragen, Aufgaben und Backlog aktuell | `/act-doctor` nennt Einträge ohne jüngstes datiertes Lebenszeichen | Über die `act-doctor`-Erinnerung in `docs/ai/recurring.md`. | `entries-stale` |
 
 Die Tabelle nennt keine Standardwerte und keine Tageszahlen. Standardwerte und Schwellwerte stehen in der erzeugten
 [Konfigurations-Referenz](/agentic-coding-template-docs/de/reference/configuration/) und in der
@@ -30,10 +30,12 @@ stehen unter [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/tech
 
 ## Sicherheit und Board
 
-- **Die Sicherheitsprüfung hat keine zeitgesteuerte Erinnerung.** Der Scan läuft von selbst vor jedem Commit. Die tiefe
-  Prüfung läuft auf Anfrage oder in `/act-release`, und nur wenn `security-check` auf `full` steht.
-- **An Fragen, Aufgaben und Backlog erinnert nichts.** Lies das Board ab und zu, oder lege eine eigene Zeile an, wie
-  unten.
+- **Die Sicherheitsprüfung hat eine zeitgesteuerte Erinnerung.** Der Scan läuft von selbst vor jedem Commit.
+  `/act-security` prüft das ganze Projekt und wird über eine Standardzeile von `docs/ai/recurring.md` fällig;
+  bei `full` führt `/act-release` ihn ebenfalls aus, über das, was sich seit dem letzten Release-Tag geändert hat. Bei diesem Umfang prüfen der Geheimnis-Scan und der Abhängigkeits-Scan weiter den ganzen Baum; nur die tiefe Prüfung und das Review sind begrenzt.
+- **Veraltete Fragen, Aufgaben und Backlog-Einträge werden genannt.** Die `act-doctor`-Prüfung `entries-stale` listet
+  offene Fragen, Aufgaben, Backlog-Einträge und Todos ohne jüngstes datiertes Lebenszeichen, und die `act-doctor`-Erinnerung
+  bringt sie zur Sprache. Lies zusätzlich ab und zu das Board, oder lege eine eigene Zeile an, wie unten.
 
 ## Eigene Erinnerungen
 

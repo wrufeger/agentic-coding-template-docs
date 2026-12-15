@@ -70,7 +70,7 @@ This page adds the mechanics behind [How configuration works](/agentic-coding-te
 
 - `dependency-check` and `docs-audit-due` control the reminders to run `act-deps` and `act-audit-docs`.
 - New projects get `dependency-check: regularly`: the session start notes once that no `act-deps` run is on record yet, then again whenever the last one is older than 30 days. `once` instead files a single inbox entry after `init`; values already set stay.
-- Separately, `docs/ai/recurring.md` lists recurring tasks with an interval and a next due date; the session start names a due one once a day. Manage it with `python .act/scripts/recurring.py list|done|add`; the skills `act-doctor` and `act-audit-docs` record their run there.
+- Separately, `docs/ai/recurring.md` lists recurring tasks with an interval and a next due date; the session start names a due one once a day. Manage it with `python .act/scripts/recurring.py list|done|add`; the skills `act-doctor`, `act-audit-docs` and `act-security` record their run there.
 
 ### Update
 

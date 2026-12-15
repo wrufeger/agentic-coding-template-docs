@@ -18,9 +18,9 @@ reminds you of most of it at session start. This page lists it all in one place.
 | Check for drift against the template | `/act-doctor` | Through `docs/ai/recurring.md`. | none; the interval is a row in `recurring.md` |
 | Audit the project docs | `/act-audit-docs` | Session start and `docs/ai/recurring.md`. | `docs-audit-due` |
 | Compact the archive | `/act-compact` | Session start. | `archive-compact` |
-| Security | runs on its own before each commit; the deep check in `/act-release` | No reminder. With `deps` or `full` a dependency lookup also runs at session start, once a day. | `security-check` |
+| Security | runs on its own before each commit; the whole-project check `/act-security` | Through `docs/ai/recurring.md`. With `deps` or `full` a dependency lookup also runs at session start, once a day. | `security-check`; the interval is a row in `recurring.md` |
 | Stale inbox entries | `/act-doctor` reports them | Through the `act-doctor` reminder in `docs/ai/recurring.md`. | `inbox-stale` |
-| Questions, tasks and backlog up to date | read the board | Nothing reminds you by itself. | none |
+| Questions, tasks and backlog up to date | `/act-doctor` names entries without a recent dated sign of life | Through the `act-doctor` reminder in `docs/ai/recurring.md`. | `entries-stale` |
 
 The table holds no defaults or day counts. Defaults and thresholds are in the generated
 [configuration reference](/agentic-coding-template-docs/reference/configuration/) and in the
@@ -29,10 +29,13 @@ The table holds no defaults or day counts. Defaults and thresholds are in the ge
 
 ## Security and the board
 
-- **Security has no timed reminder.** The scan runs on its own before each commit. The deep check runs on request or in
-  `/act-release`, and only when `security-check` is `full`.
-- **Nothing reminds you of questions, tasks and backlog.** Read the board now and then, or add a row of your own, as
-  below.
+- **Security has a timed reminder.** The scan runs on its own before each commit. `/act-security` checks the whole
+  project and comes due through a default row of `docs/ai/recurring.md`; at `full`, `/act-release` runs it too, over what
+  changed since the latest tag. With that scope the secret scan and the dependency scan still cover the whole tree; only
+  the deep scan and the review are limited.
+- **Stale questions, tasks and backlog are named.** The `act-doctor` check `entries-stale` lists open questions, tasks,
+  backlog items and todos without a recent dated sign of life, and the `act-doctor` reminder brings it up. Read the board now
+  and then as well, or add a row of your own, as below.
 
 ## Your own reminders
 

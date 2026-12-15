@@ -91,12 +91,14 @@ zurück. `act-local-tidy` räumt, was nach 7 Tagen übrig ist, außer der Name b
 oder `act-local-keep` führt ihn auf. Einzelheiten: `topics/checks.md` § `R-work-throwaway`.
 
 ## R-role-worker
-<!-- source: 3b2069fdfc089230 -->
+<!-- source: 7539866674e83007 -->
 Was ein Worker darf und was nicht
 summary: begrenzter Auftrag, Beleg, keine Commits, kein docs/ai/, Git nur lesend, Tests nur auf einer Tests:-Zeile, nichts außerhalb des Write Scope, keine Sub-Worker
 
 Ein Worker (Sub-Agent) arbeitet nach einem begrenzten Auftrag und liefert sein ganzes Ergebnis **samt Beleg** —
-höchstens 40 Zeilen, keine Rohdaten, nie „siehe oben“, jede Annahme als **Annahme** (assumption) markiert. Er
+in der Antwort selbst, nicht in einer Datei (ein Werkzeug kann die Berichtsdatei eines Sub-Agents verweigern; der
+Wegwerfordner nimmt Arbeitsmaterial wie Ausgabe, Proben und Klone auf, nie das Ergebnis) — höchstens 40 Zeilen, keine
+Rohdaten, nie „siehe oben“, jede Annahme als **Annahme** (assumption) markiert. Er
 committet nie, schreibt nie nach `docs/ai/`, startet nie einen weiteren Worker (eine bessere Aufteilung kommt in
 sein Ergebnis), meldet einen abgewiesenen Zugriff, wie `R-safe-access-refused` es sagt, und fragt den Menschen nie
 direkt: Offene Fragen und Fehler, die ihm im Ablauf der Arbeit auffallen (`R-work-process-error`), kommen mit seinem
@@ -484,7 +486,7 @@ Ohne den Hook beim Sitzungsstart wird `docs/ai/config.md` vor einer Aufgabe gele
 einer Weise, die sie beschreibt, wird sie im selben Schritt aktualisiert.
 
 ## R-work-handover
-<!-- source: e92950f8cef56ac5 -->
+<!-- source: daeb88865b9fe115 -->
 Jeder Schritt endet übergabebereit
 summary: Stand, Aufgabe, Entscheidungen und Annahmen für eine frische Sitzung festgehalten; vor /clear die Übergabe geprüft; ab context-hint kein Worker für ein neues Thema
 
@@ -506,8 +508,9 @@ Satz zum Kopieren. Einzelheiten: `topics/records.md` § Handover.
 
 Ab `context-hint` startet kein Worker mehr für ein neues Thema: Eine neue Anfrage wird nur verbucht (Backlog oder
 Inbox), was läuft, wird fertig und committet, dann folgt die Aufgabengrenze mit `/clear`. Ein höheres Limit gilt nur
-auf ausdrückliche Anweisung des Menschen mit einer Zahl, allein für diesen Auftrag; „weiter“, ein Release-Auftrag
-oder eine neue Anfrage heben es nicht an.
+auf ausdrückliche Anweisung des Menschen mit einer Zahl, allein für diesen Auftrag, oder auf eine, die das Limit und ein
+Ende nennt („kein Token-Limit bis morgen früh“), bis zu diesem Ende, mit Datum und Uhrzeit im Stand der Aufgabe
+festgehalten; „weiter“, ein Release-Auftrag oder eine neue Anfrage heben es nicht an.
 
 ## R-work-memory
 <!-- source: b98de1047cbf2866 -->
@@ -629,7 +632,7 @@ Kostenregeln
 summary: Delegation und Auftragskopf, Warten, Ergänzen, Scripts, Commit-Schranke, Diff-Prüfung, Reset und Verwerfen
 
 ## R-cost-delegate
-<!-- source: 554d176564894b1e -->
+<!-- source: 9dcc39bd31084722 -->
 Delegieren, wo es sich lohnt; der Auftragskopf
 summary: delegieren, wo sich eine Übergabe lohnt; Kopfzeilen Write scope, Cap, Tests; Tier aus der Rolle; kleine Aufträge, parallele Teile, kein Testlauf neben einem Schreibenden
 
@@ -657,7 +660,7 @@ der Rolle; eine `Tier:`-Zeile nennt nur eine Abweichung. Die Schätzung (`~<n> m
 dieser Worker beendet ist.
 
 Vor einem `builder`-Auftrag werden die Tests, Proben und Prüfungen, die das Verhalten schon festhalten, samt ihren
-Zusicherungen genannt, die Grenzfälle entschieden oder der Mensch gefragt und jedes Prüfkriterium als Befehl mit
+Zusicherungen und die Stellen genannt, die verwenden, was der Auftrag umgestaltet, die Grenzfälle entschieden oder der Mensch gefragt und jedes Prüfkriterium als Befehl mit
 erwarteter Ausgabe angegeben. Aufträge klein schneiden: Ein Bewertungsauftrag umfasst etwa 10–12 Einheiten;
 Nacharbeit geht als neuer, kurzer Auftrag hinaus, nicht an einen Worker, dessen Kontext schon voll ist. Arbeit, die
 voraussichtlich länger als etwa fünf Minuten läuft, wird zuerst auf unabhängige Teile geprüft und in parallele

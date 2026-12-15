@@ -1,6 +1,6 @@
 ---
 title: The security check
-description: What the security check does before a commit - dangerous patterns, vulnerable dependencies, the deep check - how to switch its level and what to do with a finding.
+description: What the security check does before a commit - dangerous patterns, vulnerable dependencies, the deep check - plus the whole-project check act-security, how to switch the level and what to do with a finding.
 sidebar:
   order: 2
 ---
@@ -60,7 +60,20 @@ At `deps` and `full`, a commit that touches a lock file triggers a live lookup o
 
 ## The deep check
 
-At `full`, `security_deep.py` runs Semgrep with open rule sets. It runs only on request and before a release (`act-release`), never on every commit. The release also gets a security pass by the `reviewer` role. The call and the verdict rules are on the [technical page](/agentic-coding-template-docs/technical/safety-and-isolation/security-check/#the-deep-check).
+At `full`, `security_deep.py` runs Semgrep with open rule sets. It never runs on a commit; it runs on request and before a release, when `act-release` runs it over the files changed since the latest tag. The call and the verdict rules are on the [technical page](/agentic-coding-template-docs/technical/safety-and-isolation/security-check/#the-deep-check).
+
+## The whole-project check
+
+The skill `act-security` checks the whole project, not one commit. It runs four steps:
+
+1. **Secrets:** `security_secrets.py` scans every file the repository holds, tracked or not, but not ignored ones, and reports path, line and kind, never the value.
+2. **Dependencies:** `security_scan.py --deps`.
+3. **Deep scan:** `security_deep.py` over the whole project, whatever the level. Without Semgrep the step is reported as "not run", never as clean.
+4. **Review:** a security pass by the `reviewer` role, which also picks the sensitive places itself.
+
+A finding of severity high blocks until it is fixed or accepted with a reason. Findings go into the journal, and each open one becomes a backlog entry. A secret is also handed to you as a todo, because rotating it is yours to do.
+
+The check comes due every 90 days through a default row of `docs/ai/recurring.md`. At `full`, `act-release` runs it before tagging, with the deep scan and the review limited to the files changed since the latest tag.
 
 ## Secrets are a separate check
 
@@ -73,4 +86,5 @@ At `full`, `security_deep.py` runs Semgrep with open rule sets. It runs only on 
 - [Technical details](/agentic-coding-template-docs/technical/safety-and-isolation/security-check/): patterns, scan tools, special cases, the deep check
 - [The checks in detail](/agentic-coding-template-docs/technical/safety-and-isolation/checks/): the other checks, including `secret-scan`
 - `act-deps`: update dependencies in steps
-- `act-release`: runs the deep check before a release
+- `act-security`: the whole-project check
+- `act-release`: runs the security check before a release

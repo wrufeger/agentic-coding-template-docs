@@ -3,8 +3,9 @@ id: U7
 kind: todo
 for: all
 by: assistant
-status: open
+status: done
 created: 2026-12-15T01:00:30
+archived: 2026-12-15
 ---
 
 # Add missing settings to docs/ai/config.md

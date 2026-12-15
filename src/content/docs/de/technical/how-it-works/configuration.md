@@ -3,7 +3,7 @@ title: Konfiguration im Detail
 description: Wie docs/ai/config.md gelesen und bearbeitet wird, Umgebungs-Overrides und die Mechanik hinter den Gruppen.
 sidebar:
   order: 4
-sourceHash: e7dd56413af6dd07cb5eae04e9e2bb246cf9523f8801ad1635efdd88811502ad
+sourceHash: 6f2559d7ca3d2748dad1d0feab7b5063859841ed17397391d7f052b448985a27
 ---
 
 Diese Seite ergänzt die Mechanik hinter [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/): wie die Datei gelesen und bearbeitet wird und was hinter den Gruppen liegt. Jeder Schlüssel mit seinen erlaubten Werten steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/). Die Prüfungen haben [eine eigene Seite](/agentic-coding-template-docs/de/technical/safety-and-isolation/checks/).
@@ -71,7 +71,7 @@ Diese Seite ergänzt die Mechanik hinter [So funktioniert die Konfiguration](/ag
 
 - `dependency-check` und `docs-audit-due` steuern die Erinnerungen, `act-deps` und `act-audit-docs` auszuführen.
 - Neue Projekte bekommen `dependency-check: regularly`: Der Sitzungsstart vermerkt einmal, dass noch kein `act-deps`-Lauf verzeichnet ist, danach wieder, sobald der letzte älter als 30 Tage ist. `once` legt stattdessen nach `init` einen einzigen Inbox-Eintrag an; bereits gesetzte Werte bleiben.
-- Getrennt davon listet `docs/ai/recurring.md` wiederkehrende Aufgaben mit Intervall und nächstem Fälligkeitsdatum; der Sitzungsstart nennt eine fällige einmal am Tag. Verwaltet wird sie mit `python .act/scripts/recurring.py list|done|add`; die Skills `act-doctor` und `act-audit-docs` tragen ihren Lauf dort ein.
+- Getrennt davon listet `docs/ai/recurring.md` wiederkehrende Aufgaben mit Intervall und nächstem Fälligkeitsdatum; der Sitzungsstart nennt eine fällige einmal am Tag. Verwaltet wird sie mit `python .act/scripts/recurring.py list|done|add`; die Skills `act-doctor`, `act-audit-docs` und `act-security` tragen ihren Lauf dort ein.
 
 ### Update
 

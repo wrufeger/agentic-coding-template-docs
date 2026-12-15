@@ -1,9 +1,9 @@
 ---
 title: Sicherheitsprüfung
-description: Was die Sicherheitsprüfung vor einem Commit tut - gefährliche Muster, verwundbare Abhängigkeiten, die tiefe Prüfung - wie du ihre Stufe umschaltest und was du mit einem Befund tust.
+description: Was die Sicherheitsprüfung vor einem Commit tut - gefährliche Muster, verwundbare Abhängigkeiten, die tiefe Prüfung - dazu die Prüfung des ganzen Projekts act-security, wie du die Stufe umschaltest und was du mit einem Befund tust.
 sidebar:
   order: 2
-sourceHash: 7d09744b0a14fac16698464ed5248a72a32caa1952049b37745a00df05b162bf
+sourceHash: 58352966115b115832d57375a3a5aeb772e5bcc7cb8b24977ef70bc78384077b
 ---
 import Chat from '../../../../components/Chat.astro';
 
@@ -61,7 +61,20 @@ Bei `deps` und `full` löst ein Commit, der eine Lock-Datei berührt, eine Live-
 
 ## Die tiefe Prüfung
 
-Bei `full` führt `security_deep.py` Semgrep mit offenen Regelsätzen aus. Sie läuft nur auf Anforderung und vor einem Release (`act-release`), nie bei jedem Commit. Das Release bekommt außerdem einen Sicherheitsdurchgang durch die Rolle `reviewer`. Aufruf und Urteilsregeln stehen auf der [Technik-Seite](/agentic-coding-template-docs/de/technical/safety-and-isolation/security-check/#die-tiefe-prüfung).
+Bei `full` führt `security_deep.py` Semgrep mit offenen Regelsätzen aus. Sie läuft nie bei einem Commit, sondern auf Anforderung und vor einem Release, wenn `act-release` sie über die Dateien ausführt, die sich seit dem letzten Release-Tag geändert haben. Aufruf und Urteilsregeln stehen auf der [Technik-Seite](/agentic-coding-template-docs/de/technical/safety-and-isolation/security-check/#die-tiefe-prüfung).
+
+## Die Prüfung des ganzen Projekts
+
+Der Skill `act-security` prüft das ganze Projekt, nicht einen Commit. Er läuft in vier Schritten:
+
+1. **Geheimnisse:** `security_secrets.py` durchsucht jede Datei, die das Repository enthält, versioniert oder nicht, außer ignorierten, und meldet Pfad, Zeile und Art, nie den Wert.
+2. **Abhängigkeiten:** `security_scan.py --deps`.
+3. **Tiefe Prüfung:** `security_deep.py` über das ganze Projekt, unabhängig von der Stufe. Ohne Semgrep gilt der Schritt als „nicht gelaufen“, nie als sauber.
+4. **Review:** ein Sicherheitsdurchgang der Rolle `reviewer`, die die heiklen Stellen auch selbst auswählt.
+
+Ein Befund der Schwere high blockiert, bis er behoben oder mit Begründung akzeptiert ist. Befunde kommen ins Journal, jeder offene wird ein Backlog-Eintrag. Ein Geheimnis geht außerdem als Todo an dich, denn es zu erneuern ist deine Sache.
+
+Die Prüfung wird alle 90 Tage über eine Standardzeile von `docs/ai/recurring.md` fällig. Bei `full` führt `act-release` sie aus, bevor es das Tag setzt, mit tiefer Prüfung und Review nur über die Dateien, die sich seit dem letzten Release-Tag geändert haben.
 
 ## Geheimnisse sind eine eigene Prüfung
 
@@ -74,4 +87,5 @@ Bei `full` führt `security_deep.py` Semgrep mit offenen Regelsätzen aus. Sie l
 - [Technik](/agentic-coding-template-docs/de/technical/safety-and-isolation/security-check/): Muster, Scan-Werkzeuge, Sonderfälle, die tiefe Prüfung
 - [Die Prüfungen im Detail](/agentic-coding-template-docs/de/technical/safety-and-isolation/checks/): die übrigen Prüfungen, einschließlich `secret-scan`
 - `act-deps`: Abhängigkeiten in Schritten aktualisieren
-- `act-release`: führt vor einem Release die tiefe Prüfung aus
+- `act-security`: die Prüfung des ganzen Projekts
+- `act-release`: führt vor einem Release die Sicherheitsprüfung aus

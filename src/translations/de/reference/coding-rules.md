@@ -920,20 +920,25 @@ summary: ESLint mit `@nuxt/eslint` plus Prettier, oder was das Projekt eingerich
   was das Projekt tatsächlich installiert und konfiguriert hat (`R-code-tools`).
 
 ## CR-nuxt-tests
-<!-- source: f181d361aeee51c6 -->
+<!-- source: 9fe985e8f06f2921 -->
 Unit- und End-to-End-Tests
-summary: standardmäßig vitest/Playwright, aber die Suite, die das Projekt ausführt, muss bestehen; verankerte Locators, isolierte parallele Testserver, Seeding unter `fullyParallel`, geschlossene Browser-Kontexte, der lokale Typecheck, der `.nuxt/` in Ruhe lässt
+summary: standardmäßig vitest/Playwright, aber die Suite, die das Projekt ausführt, muss bestehen; verankerte Locators, isolierte parallele Testserver, Seeding unter `fullyParallel`, geschlossene Browser-Kontexte, der lokale Typecheck, der `.nuxt/` in Ruhe lässt, lokale Unit-Läufe in der Umgebung des CI-Jobs
 
 - `vitest` für Unit- und Komponententests, `@playwright/test` für End-to-End-Tests — die übliche Wahl des
   Templates; ein anderer Test Runner, den das Projekt installiert und konfiguriert hat (Selenium, Nightwatch,
   Cypress), wird stattdessen verwendet (`R-code-tools`).
 - Welche Test-Suiten das Projekt tatsächlich hat, die existieren und laufen; eine Änderung, die sie bricht,
   ist nicht fertig.
-- Nach einem roten Lauf zuerst die zuletzt fehlgeschlagenen Tests erneut ausführen (Playwright `--last-failed`,
-  Vitest `--lastFailed`), dann alles. Tests, die von einer anderen Gruppe abhängen (ein Setup- oder Login-Projekt),
+- Nach einem roten Lauf zuerst nur die fehlgeschlagenen Tests erneut ausführen (Playwright `--last-failed`,
+  Vitest `--lastFailed`); bestehen sie, folgen die Stufen aus `R-code-commit` (betroffene Tests, Lint und Typecheck
+  innerhalb eines Schritts, der Testbefehl vor einem Commit), die ganze Suite nur, wo diese Regel sie nennt (vor einem
+  Push, nach einem Framework- oder Abhängigkeits-Update). Tests, die von einer anderen Gruppe abhängen (ein Setup- oder Login-Projekt),
   dürfen nach einem Fehlschlag nicht stillschweigend wegfallen: die abhängige Gruppe noch einmal ohne die
   Abhängigkeit ausführen und die Berichte zusammenführen. Nach N Fehlschlägen (Playwright `--max-failures`/`-x`,
   Vitest `--bail`) nur dort abbrechen, wo das Projekt es will; es verbirgt jeden weiteren Fehlschlag.
+- Lokale Unit-Läufe entsprechen dem Unit-Job der CI: Variablen, die dieser Job nie setzt, werden in der Test-Config aus
+  `process.env` gelöscht, bevor die Test-Worker starten, da sie die Umgebung des Elternprozesses kopieren; ein Test,
+  der sich auf eine solche Variable stützt, definiert sie in seinem eigenen Setup.
 - Mit Playwright `fullyParallel` läuft `beforeAll` einmal pro Worker, nicht pro Datei; ein Seed dort läuft also
   mehrfach gleichzeitig gegen dieselbe Testdatenbank. In `beforeAll` nur seeden, wenn alle Tests der Datei einen
   Worker teilen (`fullyParallel` aus, oder `test.describe.configure({ mode: 'serial' })`); sonst pro Test oder
@@ -1004,9 +1009,9 @@ stehen in `.act/coding/reference/nuxt5.md`, beim Start nicht geladen; den Abschn
 verweist, wenn ihr Symptom auftritt.
 
 ## CR-nuxt5-channel
-<!-- source: 2dd8e25730d27d04 -->
+<!-- source: ac9b36b7a7774c1d -->
 Nightly-Kanal und Versionen
-summary: `nuxt-nightly@5x` als Tag, die Lockfile als einzige Festlegung, pnpm löst den Tag neu auf, der `vue`-Bereich der Nightly, Hauptversionen im Gleichschritt mit Nuxt, `nuxt prepare` von Hand, DevTools ausdrücklich
+summary: `nuxt-nightly@5x` als Tag, die Lockfile als einzige Festlegung, pnpm löst den Tag neu auf, der `vue`-Bereich und die Peers der Nightly, `engines.node` aus der Nightly, Hauptversionen im Gleichschritt mit Nuxt, `nuxt prepare` von Hand, DevTools ausdrücklich
 
 - Bis zum stabilen Release `nuxt` als `"npm:nuxt-nightly@5x"` eintragen — ein Tag, nie eine Build-Nummer. Schreibt
   `npm install` (`pnpm install`) eine feste Version, sie von Hand auf `@5x` zurücksetzen und erneut installieren
@@ -1016,7 +1021,8 @@ summary: `nuxt-nightly@5x` als Tag, die Lockfile als einzige Festlegung, pnpm l�
   `CR-nuxt5-checks`.
 - Direkte Abhängigkeiten, die Nuxt mitbringt, bleiben auf derselben Hauptversion wie Nuxt (z. B. `vue-router` 5,
   `@unhead/vue` 3); nach jedem Update zeigt `npm ls <package>` (`pnpm why <package>`) je Paket eine Kopie.
-- Mindestens Node 22.21 oder 24.11.
+- Das `engines.node` des Projekts folgt dem `engines.node` der Nightly (`npm view <nightly>@<version> engines`); nach
+  jedem Vorrücken vergleichen und das des Projekts (und `.nvmrc`, wo es eine gibt) im selben Commit anheben.
 - `@nuxt/devtools` ausdrücklich als devDependency installieren; nur im Dev-Server und nur mit `NUXT_DEVTOOLS=1`
   ausführen, und jeden Browser einmal mit dem Code aus dem Dev-Terminal bestätigen. `devtools.disableAuthorization`
   nie setzen.
@@ -1031,7 +1037,9 @@ summary: `nuxt-nightly@5x` als Tag, die Lockfile als einzige Festlegung, pnpm l�
   Hauptversion; ein Eintrag des Projekts, der auf dem alten Minimum bleibt, hält eine zweite Kopie. Nach jedem
   Vorrücken die Bereiche der Nightly lesen (`npm view <nightly>@<version> dependencies.vue peerDependencies`, `pnpm
   view` ebenso), die eigenen Einträge darauf anheben, danach zeigt `npm ls vue` / `pnpm why vue` (und für `vue-router`)
-  eine Version.
+  eine Version. Pakete, die Nuxt früher als eigene Abhängigkeiten mitbrachte (`vue`, `nitro`, `vue-router`), können
+  bei einer neueren Nightly zu Peers werden; nach jedem Vorrücken ihre `peerDependencies` auflisten und jede, auf die
+  sich das Projekt verlässt, zu einem direkten Eintrag in `package.json` machen.
 - Nach jedem Update oder jeder Installation `nuxt prepare` selbst ausführen: Das `postinstall` der Wurzel läuft nicht
   immer, und Lint läuft dann still gegen eine alte erzeugte ESLint-Konfiguration (siehe `.act/coding/reference/nuxt5.md`
   § `nuxt prepare` after an update or install).
@@ -1387,13 +1395,16 @@ summary: standardmäßig ruff für Lint und Formatierung, oder was das Projekt e
   tatsächlich konfiguriert hat (siehe `R-code-tools`).
 
 ## CR-python-tests
-<!-- source: 3230f1b4f7a19386 -->
+<!-- source: 2869a613299e45a5 -->
 Unit-Tests
 summary: standardmäßig pytest, oder der Test Runner, den das Projekt eingerichtet hat
 
 - `pytest` ist die übliche Wahl des Templates, mit Fixtures statt wiederholtem Setup-Code in jedem
   Testmodul; den Test Runner verwenden, den das Projekt tatsächlich konfiguriert hat (siehe `R-code-tools`).
-- Nach einem roten Lauf zuerst die zuletzt fehlgeschlagenen Tests erneut ausführen (`--lf`), dann alles. Nach N
+- Nach einem roten Lauf zuerst nur die fehlgeschlagenen Tests erneut ausführen (`--lf`); bestehen sie, folgen die
+  Stufen aus `R-code-commit` (betroffene Tests, Lint und Typecheck innerhalb eines Schritts, der Testbefehl vor einem
+  Commit), die ganze Suite nur, wo diese Regel sie nennt (vor einem Push, nach einem Framework- oder
+  Abhängigkeits-Update). Nach N
   Fehlschlägen (`-x`, `--maxfail=N`) nur dort abbrechen, wo das Projekt es will; es verbirgt jeden weiteren
   Fehlschlag.
 - Einen langen Lauf (über etwa fünf Minuten) mit `.act/scripts/watch_run.py --runner pytest` auf `-v`-Ausgabe

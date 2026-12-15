@@ -163,6 +163,10 @@ Sicherheitsprüfung „Art C“: ein tiefer, sprachübergreifender Scan mit Semg
 <!-- source: 5bb99ae4ad45d9af -->
 Sicherheitsprüfung Art B: eine Live-Abfrage nach Schwachstellen in Bibliotheken anhand der Lock-Dateien, die ein Ökosystem tatsächlich hat, entweder als manueller Befehl…
 
+## table:security_secrets.py
+<!-- source: 66568b2353e83790 -->
+Secret-Scan über den ganzen Baum, der erste Schritt des Skills `act-security`. Die Commit-Prüfung (hooks/checks/secret_scan.py) sieht nur, was ein…
+
 ## table:seo_check.py
 <!-- source: 0f59373b6b4c9139 -->
 SEO-Prüfungen nur im Code über HTML, Templates, Markdown-Seiten und Framework-Konfiguration eines Projekts — die mechanische Hälfte des Skills `act-seo`. Liest…

@@ -149,12 +149,13 @@ Abschnitt für Aufgaben, die anderen zugewiesen sind (`for:` im Aufgabenkopf); m
 committeten Boards der anderen auf. Leer bedeutet `on` bei `mode: team`, sonst `off`.
 
 ## Inbox
-<!-- source: a7a1422d694c7bbb -->
+<!-- source: f94e5a1ff5f656dc -->
 | Schlüssel | Wert |
 | :--- | :--- |
 | `inbox-decisions` | immediate |
 | `quick-capture` | on |
 | `inbox-stale` | 14 |
+| `entries-stale` | 60 |
 
 `immediate` (Standard) \| `at-start`. `immediate`: jede offene Entscheidung und jeder Schritt, den nur eine Person
 tun kann und jetzt tun kann, kommt nach `docs/ai/inbox/`, sobald er verbucht wird, sodass die Inbox immer
@@ -177,6 +178,14 @@ offenen Inbox-Eintrag, dessen Überschrift oder Kopfzeile eine Aufgabe, einen Ba
 archiviert ist oder `status: done` hat, sowie einen offenen Bericht (`kind: report`), der älter als diese Zahl an Tagen
 ist (ab `updated:` gezählt, wenn er es hat, sonst ab `created:`), jeweils mit einem Hinweis, was zu tun ist; `off` oder
 `0` überspringt beides.
+
+`entries-stale`: eine Anzahl Tage, `off` oder `0` (Standard `60`). Nur `act-doctor`, verweigert nie: Er nennt offene
+Aufgaben, Backlog-Einträge, Fragen und Todos, deren neuestes Datum (das späteste aus `created:`, `updated:`, den
+datierten Zeilen unter dem Verlaufsabschnitt und der letzten Zustandszeile einer Aufgabe) älter als diese Zahl an
+Tagen ist, die zehn ältesten mit der ersten Zeile ihres offenen Teils. Er überspringt einen Eintrag, dessen offener
+Teil ein Datum ab heute nennt, und einen, dessen offener Teil die Kennung eines anderen offenen Eintrags in
+Backticks nennt (er wartet auf diesen Eintrag); `act-doctor` fragt dich einmal für alle, ob jeder behalten,
+aktualisiert, archiviert oder nachgefragt werden soll.
 
 ## Output depth
 <!-- source: dc45974e3bef2bb0 -->
@@ -320,7 +329,7 @@ Datei; `act-release` hält die Notizen im Tag und im Release-Eintrag) \| `off`. 
 `with-toc` \| `minimal` (von `init` gelesen, wenn es die README schreibt, und von `act-audit-docs`).
 
 ## Checks
-<!-- source: 07a44ad873fbb20c -->
+<!-- source: 4c7196c0381b5642 -->
 Jede der folgenden Prüfungen läuft vor der Aktion, die sie nennt; `block` verweigert die Aktion, `warn` erlaubt sie
 mit einem Hinweis, `off` überspringt die Prüfung ganz. Eine Prüfung, die nur hinweist (markiert mit „never
 refuses“), behandelt `block` wie `warn`.
@@ -358,7 +367,7 @@ refuses“), behandelt `block` wie `warn`.
 | `throwaway-place` | warn | Hauptsitzung: ein Befehl oder Dateischreibzugriff, der Wegwerf-Ausgabe ins temporäre Systemverzeichnis oder direkt unter `.act-local/` legt, bekommt einen Hinweis; ein Worker: eine Datei, die direkt auf oberster Ebene von `.act-local/tmp/` geschrieben wird, bekommt einen Hinweis, der `.act-local/tmp/<task-id>-<slug>/` oder `.act-local/tmp/<YYYYMMDD>-<slug>/` nennt; verweigert nie, `off` schaltet ihn ab (`R-work-throwaway`) |
 | `commit-hashes` | warn | nur `git commit`, verweigert nie: ein Commit-Hash in Backticks (7 bis 40 Hex-Zeichen, mit einer Ziffer und einem Buchstaben) in der Commit-Nachricht oder in einer Zeile, die zu einer gestagten Journal-Datei (`docs/ai/work/ledger/`) hinzukommt, den kein Repository kennt (`git cat-file -e <hash>^{commit}`) und der kein Vorlagen-Commit aus `.act-lock.json` einleitet (Arbeitsbaum, gestagt oder in ihrer Historie), wird in einem Hinweis genannt; `block` zählt als `warn`, `off` überspringt es (`R-work-evidence`, Einzelheiten in `topics/checks.md`) |
 | `commit-hashes-repos` | none | weitere Repositories, in denen `commit-hashes` nachsieht: `none` oder eine kommagetrennte Liste von Pfaden, jeder relativ zum Projektstamm oder absolut, z. B. `../agentic-coding-template`; ein Journal kann Commits eines anderen Repositories nennen; ein Pipe-Zeichen im Wert bekommt einen Backslash davor |
-| `cd-git` | block | ein Bash-Aufruf mit `cd`/`pushd` und `git` in einer Kette wird verweigert und `git -C <folder> <command>` in einem eigenen Aufruf genannt, weil Claude Code bei dieser Kombination jedes Mal den Eigentümer um Freigabe bittet; läuft nur, wenn `tools` `claude-code` enthält; ein `cd` in den Ordner, in dem der Aufruf ohnehin läuft, zählt nicht; `warn` nennt den Weg und lässt den Aufruf durch, `off` überspringt es (Einzelheiten in `topics/checks.md`) |
+| `cd-git` | block | ein Bash-Aufruf mit `cd`/`pushd` und `git` in einer Kette wird verweigert und `git -C <folder> <command>` in einem eigenen Aufruf genannt, weil Claude Code bei dieser Kombination jedes Mal den Eigentümer um Freigabe bittet; unter Claude Code wird stattdessen die einfache Form `cd <folder> && git <arguments>` zu `git -C <folder> <arguments>` umgeschrieben (nur bei `block`); läuft nur, wenn `tools` `claude-code` enthält; ein `cd` in den Ordner, in dem der Aufruf ohnehin läuft, zählt nicht; `warn` nennt den Weg und lässt den Aufruf durch, `off` überspringt es (Einzelheiten in `topics/checks.md`) |
 | `inline-substitution` | block | ein Bash-Aufruf, dessen `python -c`-/`node -e`-Code einen Backtick oder `$(` außerhalb einfacher Anführungszeichen und nicht maskiert enthält, wird verweigert und der Weg genannt (den Code in eine Datei schreiben und ihren Pfad übergeben), weil die Shell diesen Teil als Befehl ausführt, bevor Python oder Node den Code sehen; `warn` nennt den Weg und lässt den Aufruf durch, `off` überspringt die Prüfung (Details in `topics/checks.md`) |
 | `update-branch-hint` | warn | Update oder Einstellungsimport auf einem anderen Branch als dem Default-Branch: ein Hinweis, dass die anderen es erst mit dem Merge bekommen — verweigert nie, `block` zählt als `warn`, `off` lässt den Hinweis weg |
 | `update-check` | block | beim Sitzungsstart: ein Hinweis, wenn `.act/` ohne `update.py` hereingeholt wurde, und — höchstens einmal am Tag geprüft — ein Hinweis, dass das Template weitergezogen ist, bei jedem Start wiederholt und auf dem Board und in der Statuszeile gezeigt, bis das Update eingespielt ist; derselbe tägliche Lauf nennt die neueren Template-Tags und liest für das Board die `index.json` jedes Eintrags von `packages-sources`; verweigert nie, `off` überspringt alles davon |
