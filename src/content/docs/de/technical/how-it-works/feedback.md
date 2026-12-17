@@ -3,7 +3,7 @@ title: Feedback
 description: Die Mechanik des Feedbacks - Modi, der Modus local, Takt und Scope, die Aufrufe von feedback.py, die lokale Kopie und das lokale Incident-Log.
 sidebar:
   order: 6
-sourceHash: 02a2074ec1b8ce4b73171ed59e78862b40d2d10882773d54ff148e94317f511e
+sourceHash: bd5d75111c976ad262db52d60395b23f62aca4694f18f63c2f78a9c88856e119
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Feedback](/agentic-coding-template-docs/de/guides/feedback/): was jeder Modus tut, was Takt und Scope sammeln, welche Aufrufe senden und was auf deinem Rechner bleibt.
@@ -59,7 +59,7 @@ Die Kennzahlen von Scope `a` zählen nur die Dateien des Projekts (`git ls-files
 
 ## Das lokale Incident-Log
 
-Echte Fehler (eine zurückgesetzte geschützte Datei, eine abgestürzte Prüfung, ein Modellwechsel, ein `warn`-Treffer, der ein Schreiben, ein Löschen oder das Lesen einer geheimen Datei durchließ) werden auf diesem Rechner in `.act-local/incidents.jsonl` festgehalten. Beim Sitzungsstart werden sie als Feedback-Einträge der Art `incident` weitergegeben, nicht als Inbox-Bericht: ein Eintrag pro Art von Vorfall (Art, Quelle, Rolle, Meldung und eine Anzahl). Sie landen in der Outbox und gehen wie anderes Feedback hinaus; mit `feedback: local` wird jeder zu einem Backlog-Eintrag, mit `feedback: off` wird nichts weitergegeben. Ein Name, den ein Projekt selbst gewählt hat (das Prüfmodul eines Pakets, eine eigene Rolle oder Stufe), geht als `other` hinaus. Scheitert die Wiederherstellung einer geschützten Datei, legt das zusätzlich ein Todo für dich an, in jedem Modus.
+Echte Fehler (eine zurückgesetzte geschützte Datei, eine abgestürzte Prüfung, ein Hook, der seine [Zeitgrenze](/agentic-coding-template-docs/de/technical/safety-and-isolation/checks/#hook-zeitgrenze) erreichte (Art `hook-timeout`), ein Modellwechsel, ein `warn`-Treffer, der ein Schreiben, ein Löschen oder das Lesen einer geheimen Datei durchließ) werden auf diesem Rechner in `.act-local/incidents.jsonl` festgehalten. Beim Sitzungsstart werden sie als Feedback-Einträge der Art `incident` weitergegeben, nicht als Inbox-Bericht: ein Eintrag pro Art von Vorfall (Art, Quelle, Rolle, Meldung und eine Anzahl). Sie landen in der Outbox und gehen wie anderes Feedback hinaus; mit `feedback: local` wird jeder zu einem Backlog-Eintrag, mit `feedback: off` wird nichts weitergegeben. Ein Name, den ein Projekt selbst gewählt hat (das Prüfmodul eines Pakets, eine eigene Rolle oder Stufe), geht als `other` hinaus. Scheitert die Wiederherstellung einer geschützten Datei, legt das zusätzlich ein Todo für dich an, in jedem Modus.
 
 Festgehalten werden nur Kennungen, nie ein Befehl oder ein Pfad. `ACT_INCIDENT_LOG=off` in der Umgebung pausiert das Log für einen Lauf. `ACT_INCIDENT_ORIGIN=<Marke>` fügt den Logzeilen ein Feld `origin` hinzu, damit ein Test-Runner die Zeilen seiner eigenen Proben von denen deiner Sitzung unterscheiden kann.
 

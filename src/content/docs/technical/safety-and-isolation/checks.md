@@ -25,6 +25,7 @@ This page adds the mechanics behind the checks of [How configuration works](/age
 - A changed line, the same line in another file, or a missing or unreadable list is held again.
 - The target of a redirection after `git add` or `git commit` (`git add a 2> b`, `2>/dev/null`) is not read as a pathspec.
 - The message file of a commit is scanned like a new file: `git commit -F <file>`, `--file=<file>`, and the file a `<` redirection feeds to `git commit -F -`. A `-F` inside a short-option cluster (`-aF <file>`) counts too, and an accept entry matches a message file inside the repository by its path from the repository top.
+- A commit whose folder or message file lies on another computer (a UNC network path) is refused with a message of its own, since reading it could stall the hook. Commit from a local folder.
 - The override hashes that `doctor --accept` writes into `.act-lock.json` at the project root are not held. Each has a rule ID as key, exactly 64 lowercase hex digits as value, and nothing else on the line.
 
 ### secret-read-allow
@@ -69,6 +70,13 @@ This page adds the mechanics behind the checks of [How configuration works](/age
 - The next session start hands the new lines on as feedback, no inbox report: equal lines become one entry of kind `incident` in the outbox, only when the privacy check lets them through. With `feedback: local` each one is a backlog entry instead; with `feedback: off` nothing is delivered.
 - A name a project chose itself (a package's check module, its own role or tier) goes out as `other`. A failed restore (`restore-failed`) also files one todo for you, in every mode.
 - Delivered lines are kept 30 days. `ACT_INCIDENT_LOG=off` in the environment writes and delivers nothing for one run.
+
+### Hook time limit
+
+- Every Bash hook command has a time limit, so a hanging Python can no longer lock a session. Each Python candidate gets at most 3 seconds to start, and `dispatch.py` gets what is left of 9 seconds (14 at session start). The limit works only where `/usr/bin/timeout` and bash 5 exist; without them the command behaves as before. It covers hook commands only, not other script calls.
+- When time runs out, the call goes through with a plain message to you instead of blocking the session. That step was then not checked, which is why the event is recorded and reported.
+- The event is recorded in `.act-local/hook-timeouts.jsonl` (time, hook event, stage, interpreter; never a command or a path). The next session start or prompt names it once in an `[act] hook-timeout:` line and files it in the incident log as kind `hook-timeout`, which goes out as feedback like any other incident. The assistant tells you in plain words and starts `act-bug`.
+- A Python that started after a stalled one is tried first for ten minutes. Shortly before the limit, `dispatch.py` writes the stacks of all its threads to `.act-local/hook-stacks.log`; the file stays on your machine.
 
 ### worker-scope-overlap
 

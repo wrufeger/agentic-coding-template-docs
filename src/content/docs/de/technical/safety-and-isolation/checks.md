@@ -3,7 +3,7 @@ title: Die Prüfungen im Detail
 description: Wie sich die Prüfungen verhalten, was die aufwendigeren einzeln tun, Ignore-Dateien und warum die Prüfungen keine Sandbox sind.
 sidebar:
   order: 1
-sourceHash: 377ff9bf6dc2eb1b08b7fc39c8909ae12d275dd48c4de2e3ac154829f998cf07
+sourceHash: 91075baef12045689abd7a7d1083bae10471960d6952043a539ef9e1b2c5ce53
 ---
 
 Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/#prüfungen-block-warn-off): Zeitgrenzen, die aufwendigeren Prüfungen einzeln und was die Prüfungen nicht sind. Die ganze Tabelle der Prüfungen mit ihren Standards steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#checks).
@@ -26,6 +26,7 @@ Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die
 - Eine geänderte Zeile, dieselbe Zeile in einer anderen Datei oder eine fehlende oder unlesbare Liste wird wieder angehalten.
 - Das Ziel einer Umleitung nach `git add` oder `git commit` (`git add a 2> b`, `2>/dev/null`) wird nicht als Pfadangabe gelesen.
 - Die Nachrichtendatei eines Commits wird wie eine neue Datei geprüft: `git commit -F <file>`, `--file=<file>` und die Datei, die eine `<`-Umleitung an `git commit -F -` gibt. Ein `-F` in einem Bündel von Kurzoptionen (`-aF <file>`) zählt ebenso, und ein Accept-Eintrag passt auf eine Nachrichtendatei im Repository über ihren Pfad ab dem Repository-Root.
+- Ein Commit, dessen Ordner oder Nachrichtendatei auf einem anderen Rechner liegt (ein UNC-Netzwerkpfad), wird mit einer eigenen Meldung verweigert, weil das Lesen den Hook aufhalten könnte. Committe aus einem lokalen Ordner.
 - Die Override-Hashes, die `doctor --accept` in `.act-lock.json` im Projekt-Root schreibt, werden nicht angehalten. Jeder hat eine Regel-ID als Schlüssel, genau 64 Hex-Ziffern in Kleinbuchstaben als Wert und sonst nichts in der Zeile.
 
 ### secret-read-allow
@@ -69,6 +70,13 @@ Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die
 - Der nächste Sitzungsstart gibt die neuen Zeilen als Feedback weiter, nicht als Inbox-Bericht: gleiche Zeilen werden ein Eintrag der Art `incident` im Postausgang, nur wenn die Datenschutzprüfung sie durchlässt. Mit `feedback: local` wird jeder stattdessen ein Backlog-Eintrag; mit `feedback: off` wird nichts übergeben.
 - Ein Name, den ein Projekt selbst gewählt hat (das Prüfmodul eines Packages, eine eigene Rolle oder ein eigenes Tier), geht als `other` hinaus. Ein gescheitertes Zurücksetzen (`restore-failed`) legt außerdem einmal ein Todo für dich an, in jedem Modus.
 - Übergebene Zeilen bleiben 30 Tage. `ACT_INCIDENT_LOG=off` in der Umgebung schreibt und übergibt für einen Lauf nichts.
+
+### Hook-Zeitgrenze
+
+- Jeder Bash-Hook-Befehl hat eine Zeitgrenze, damit ein hängendes Python keine Sitzung mehr sperrt. Jeder Python-Kandidat bekommt höchstens 3 Sekunden zum Starten, und `dispatch.py` bekommt, was von 9 Sekunden übrig ist (14 beim Sitzungsstart). Die Grenze wirkt nur dort, wo `/usr/bin/timeout` und bash 5 vorhanden sind; ohne sie verhält sich der Befehl wie bisher. Sie gilt nur für Hook-Befehle, nicht für andere Script-Aufrufe.
+- Läuft die Zeit ab, geht der Aufruf mit einer einfachen Meldung an dich durch, statt die Sitzung zu blockieren. Dieser Schritt wurde dann nicht geprüft; deshalb wird das Ereignis festgehalten und gemeldet.
+- Das Ereignis steht in `.act-local/hook-timeouts.jsonl` (Zeit, Hook-Ereignis, Stufe, Interpreter; nie ein Befehl oder Pfad). Der nächste Sitzungsstart oder Prompt nennt es einmal in einer `[act] hook-timeout:`-Zeile und trägt es als Art `hook-timeout` ins Vorfallsprotokoll ein; von dort geht es wie jeder andere Vorfall als Feedback hinaus. Der Assistent sagt es dir in einfachen Worten und startet `act-bug`.
+- Ein Python, das nach einem hängenden gestartet ist, wird zehn Minuten lang zuerst versucht. Kurz vor der Grenze schreibt `dispatch.py` die Stacks aller seiner Threads nach `.act-local/hook-stacks.log`; die Datei bleibt auf deinem Rechner.
 
 ### worker-scope-overlap
 

@@ -570,7 +570,7 @@ werden direkt nach den beantworteten Inbox-Einträgen bearbeitet, ohne den Text 
 Einzelheiten (Befehle, Triage): `topics/human.md` § Capture.
 
 ## R-human-chat
-<!-- source: b91443218ee9c686 -->
+<!-- source: 24d56b7e9b32a540 -->
 Einmal, kurz und erst, wenn die Antwort feststeht, antworten
 summary: keine Zwischenberichte, eine Chat-Frage zuerst, kurze Abschlusszusammenfassung, knapper Stil, output-depth
 
@@ -582,7 +582,8 @@ kommt vor aller anderen Arbeit, auch mitten in der Aufgabe: Es startet kein weit
 Antwort braucht, die Antwort wartet weder auf Worker noch auf das Ende der Aufgabe oder einen Commit, sagt, wenn sie
 auf dem Stand vor den Ergebnissen der Worker beruht, und gibt nie ein Teilergebnis weiter; dann geht die Arbeit
 weiter. Eine `[act] tip:`-Zeile des Sitzungsstarts kommt, im Text unverändert, als eine Zeile in die erste Antwort,
-bei jedem `output-depth`. Ein Inbox-Eintrag, den der Mensch schon beantwortet hat, wird in dem Zug verbucht und
+bei jedem `output-depth`. Eine `[act] hook-timeout:`-Zeile wird dem Menschen in der ersten Antwort in einfachen
+Worten gesagt, danach startet `act-bug` (`topics/checks.md` § „Incident log“). Ein Inbox-Eintrag, den der Mensch schon beantwortet hat, wird in dem Zug verbucht und
 archiviert, in dem er auffällt (`entries.py archive <id>`). Bei Antworten an mehreren Stellen werden alle
 ausgewertet; der Chat gilt vor der Datei, ein krasser Widerspruch geht an den Menschen, bevor etwas verbucht oder
 gebaut wird. Den Abschluss bildet eine kurze Zusammenfassung (erledigt · nächstes · Probleme · zu besprechen), ohne
