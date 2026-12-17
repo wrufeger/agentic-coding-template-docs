@@ -39,7 +39,7 @@ A live lookup of known vulnerabilities in your dependencies. It uses `osv-scanne
 
 - **On commit:** for exactly the lock files that commit touches. The scan runs in the background; if it has not finished, the commit is denied once with "dependency scan running", and the retry reads the result, which is cached for the day.
 - **If a scan never finishes:** the commit starts one fresh scan; if that one dies too, the commit is refused instead of passing as "not checked". To drop only this scan, set `security-check: local`.
-- **After `git merge`, `git pull` or `git cherry-pick`:** the lock files the command brought in are checked right after it. Nothing is held up; a finding lands in the inbox as one report, once per lock-file state and day.
+- **After `git merge`, `git pull` or `git cherry-pick`:** the lock files the command brought in are checked right after it. Nothing is held up; a finding becomes one todo for you instead of an inbox report, and the todo is extended while it is open or answered.
 - **At session start:** once a day over every lock file in the project, except those in folders git ignores and in nested checkouts. The note is grouped per lock file and states the age of the scan; a result is dropped once a scanned lock file has changed or disappeared.
 
 ### What holds a commit
@@ -87,5 +87,5 @@ About the list `docs/ai/local/secret-accepted.md`:
 - **Adopted projects:** a finding that the adoption baseline of `act-adopt` booked passes without the first hold, so the first commit is not held for patterns that were there before. `adopt_baseline.py` scans the existing code once and books the findings in the backlog. Secrets keep holding.
 - **A booking does not expire:** only the exact file and rule pair counts, but a new hit of that rule in that file also passes until its key is removed from `.act-local/danger-scan-hints/baseline.json`.
 - **Tool or network failure:** a missing tool is noted once per machine with its install command. A network or tool failure is noted every time and the commit goes through, so a machine without network can still commit. `security_scan.py --deps` then prints "scan incomplete" instead of "no known vulnerability found".
-- **Unreadable report:** a tool that exits with its findings code but leaves no readable report (for `pip-audit`, whose own fatal errors also exit 1, only a non-empty one) holds the commit, since nobody can tell what was found. `security_scan.py --deps` exits 1 with an `UNREAD FINDINGS` line, and the session-start note and the report after a merge show it too.
+- **Unreadable report:** a tool that exits with its findings code but leaves no readable report (for `pip-audit`, whose own fatal errors also exit 1, only a non-empty one) holds the commit, since nobody can tell what was found. `security_scan.py --deps` exits 1 with an `UNREAD FINDINGS` line, and the session-start note and the todo after a merge show it too.
 - **A scan that dies twice** also holds the commit, see "If a scan never finishes" above.

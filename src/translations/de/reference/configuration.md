@@ -200,7 +200,7 @@ Nötige — keinen Zwischenstand, eine Antwort je Frage; `verbose` schreibt Antw
 verstanden wurde, Gründe, Hinweise zu selbst geschriebenem Code und worauf zu achten ist.
 
 ## Chat shortcuts
-<!-- source: 7f93d7ae3ada1b65 -->
+<!-- source: 591f30fe81a3c89d -->
 | Schlüssel | Wert |
 | :--- | :--- |
 | `chat:...` | continue (evaluate questions, tasks and whiteboard) |
@@ -208,7 +208,9 @@ verstanden wurde, Gründe, Hinweise zu selbst geschriebenem Code und worauf zu a
 Abkürzungen für das, was du oft im Chat schreibst, je eine Zeile: der Schlüssel `chat:<abbreviation>`, der Wert der
 Text, für den sie steht. Die Zeile oben ist der Default und steht in jedem Projekt gleich, gleich welcher Sprache;
 ändere, ergänze oder lösche Zeilen nach Belieben. Der Sitzungsstart nennt sie einmal; eine Nachricht, die nur aus
-einer Abkürzung besteht, in beliebiger Groß- und Kleinschreibung, bedeutet ihren Text. Das Präfix hält sie von den Einstellungen auf dieser Seite getrennt.
+einer Abkürzung besteht, in beliebiger Groß- und Kleinschreibung (`…` zählt als `...`), bedeutet ihren Text, und der
+Prompt-Hook gibt diesen Text mit der Nachricht an den Assistenten weiter (`[act] chat shortcut: <abbreviation> =
+<text>`). Das Präfix hält sie von den Einstellungen auf dieser Seite getrennt.
 
 ## Session length
 <!-- source: a24234980d64d3b6 -->

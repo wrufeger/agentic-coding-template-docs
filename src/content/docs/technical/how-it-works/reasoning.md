@@ -67,7 +67,7 @@ After each result the assistant records accepted, reworked or escalated; a rewor
 - Outcomes without a reason count too. The others do not, since a higher tier could not have avoided them.
 - `usage.py --show` lists the recorded reasons.
 - `doctor.py --inbox` looks at the last 30 outcomes of a role at a tier; older outcomes drop out of the window. `usage.py --outcome` keeps their order in `.act-local/usage.json`.
-- The numbers (the finding, the outcomes per role and tier, the cost of a higher tier) stand in an inbox report that `doctor.py` writes right before the proposal; the proposal itself is an inbox question of its own with a short hint.
+- The numbers (the finding, the outcomes per role and tier, the cost of a higher tier) stand in the proposal itself, an inbox question of its own with a short hint; `doctor.py --inbox` writes no inbox report.
 - The estimate in an assignment has the form `~<n> min · ~<n> tkn fresh · ~<n> tkn cache`; it rests on `usage.py --estimates` where measurements exist.
 
 ## Special cases

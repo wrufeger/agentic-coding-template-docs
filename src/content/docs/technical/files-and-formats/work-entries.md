@@ -12,7 +12,7 @@ This page adds the mechanics behind [Work entries](/agentic-coding-template-docs
 | Folder | Holds | Written by |
 | :--- | :--- | :--- |
 | `docs/ai/inbox/` | everything waiting on a person | you and the assistant |
-| `docs/ai/work/tasks/` | open tasks | the assistant |
+| `docs/ai/work/tasks/` | open tasks, including work a tool files for the assistant (`config-scaffold`, `translate-scaffold`) | the assistant |
 | `docs/ai/work/backlog/` | ideas and change requests not yet built | the assistant |
 | `docs/ai/work/ledger/` | the journal, one entry per step | the assistant |
 | `docs/ai/work/archive/` | finished entries the project keeps | the assistant |
@@ -37,7 +37,7 @@ Each file opens with YAML frontmatter between two `---` lines, so Markdown edito
 | `status` | `open`, `answered` or `done` |
 | `created` | the creation time |
 | `started`, `finished` | on a task: the first working-state line or `entries.py start T7` writes `started:`; archiving writes `finished: <timestamp>` below it (else below `created:`) |
-| `by` | `by: assistant` on a todo that a tool files for the assistant itself (such as `config-scaffold` or `translate-scaffold`): the board and the session start list it as the assistant's own work, not under "Waiting for you"; migration `018-assistant-todos` marks open ones |
+| `by` | `by: assistant` only on an older todo that a tool filed for the assistant itself: the board and the session start list it as the assistant's own work, not under "Waiting for you". Such work is a task now (`config-scaffold`, `translate-scaffold`, and a reply the assistant waits for); `act-update` offers to move an old one into a task |
 | `triage` | `triage: open` marks a quick capture the assistant still has to sort |
 | `decision` | `decision: open` on a backlog item, with `inbox-decisions: at-start` |
 
@@ -49,10 +49,10 @@ Journal files are named `YYYY-MM-DD-<slug>.md`. A `done` entry is archived, what
 | :--- | :--- | :--- | :--- |
 | `question` | `Q12` | a decision or question for you; you answer below its `**Answer:**` label | `open` → `answered` → `done` |
 | `todo` | `U3` | a step only a person can take, filed once it is actionable | `open` → `done` |
-| `report` | none | a tool's read-only report, for example from `doctor` or an adoption | `open` → `done` (read) |
+| `report` | none | a tool's read-only report, only where a person asked for one, for example the adoption report; `doctor --inbox` writes its findings to the journal and incidents go out as feedback | `open` → `done` (read) |
 | `note` | none | your own note; the assistant replies below it | `open` → `answered` → `done` |
 
-A reply the assistant has promised, or a counter-check it expects from another session, is filed as a `todo` with `for:` naming whom or what it waits for (or `all`), so the promise outlives the session. `act-commit` asks "anyone waiting?" before it reports.
+A reply the assistant has promised, or a counter-check it expects from another session, goes into the state of the open task it belongs to (`entries.py state <id> --wait`), else into a new task, never into a `todo`, which is for a person; so the promise outlives the session. `act-commit` asks "anyone waiting?" before it reports.
 
 The assistant creates entries with `python .act/scripts/entries.py new <kind> <title>`; the [scripts reference](/agentic-coding-template-docs/reference/scripts/#entriespy) lists every option.
 

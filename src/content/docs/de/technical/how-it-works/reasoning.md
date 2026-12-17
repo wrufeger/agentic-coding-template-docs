@@ -3,7 +3,7 @@ title: Tiers und Reasoning
 description: Modelle je Werkzeug, die erzeugten -high-Dateien, das Auffrischen der Rollendateien, der Standard-Cap und wie aus Ergebnissen Tier-Vorschläge werden.
 sidebar:
   order: 5
-sourceHash: 7c5ebbee71cd670e8d04ec63233700acb9d73515b6a780d27c8ed04de3c0dd7d
+sourceHash: f4f8edb1b6b218de7a8c248d51fa2c2a2d4046df59934b081951d072f1982888
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Tiers und Reasoning](/agentic-coding-template-docs/de/concepts/reasoning/): auf welche Modelle die Tiers abgebildet werden, welche Dateien erzeugt werden und wie Ergebnisse gezählt werden. Was jeder Tier und jede Stufe bedeutet und die Overrides stehen auf jener Seite; die Caps je Tier stehen auch unter [Rollen und Worker im Unterbau](/agentic-coding-template-docs/de/technical/how-it-works/roles/#caps).
@@ -68,7 +68,7 @@ Der Assistent vermerkt nach jedem Ergebnis angenommen, nachgearbeitet oder eskal
 - Auch Ergebnisse ohne Grund zählen. Die übrigen nicht, denn ein höheres Tier hätte sie nicht vermieden.
 - `usage.py --show` listet die festgehaltenen Gründe auf.
 - `doctor.py --inbox` betrachtet die letzten 30 Ergebnisse einer Rolle bei einem Tier; ältere fallen aus dem Fenster. `usage.py --outcome` hält ihre Reihenfolge in `.act-local/usage.json`.
-- Die Zahlen (der Befund, die Ergebnisse je Rolle und Tier, die Kosten eines höheren Tiers) stehen in einem Inbox-Report, den `doctor.py` unmittelbar vor dem Vorschlag schreibt; der Vorschlag selbst ist eine eigene Inbox-Frage mit kurzem Hinweis.
+- Die Zahlen (der Befund, die Ergebnisse je Rolle und Tier, die Kosten eines höheren Tiers) stehen im Vorschlag selbst, einer eigenen Inbox-Frage mit kurzem Hinweis; `doctor.py --inbox` schreibt keinen Inbox-Report.
 - Die Schätzung in einem Auftrag hat die Form `~<n> min · ~<n> tkn fresh · ~<n> tkn cache`; sie stützt sich auf `usage.py --estimates`, wo Messwerte vorliegen.
 
 ## Sonderfälle

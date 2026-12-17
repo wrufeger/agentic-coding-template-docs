@@ -3,7 +3,7 @@ title: Sicherheitsprüfung
 description: Was die Sicherheitsprüfung vor einem Commit tut - gefährliche Muster, verwundbare Abhängigkeiten, die tiefe Prüfung - dazu die Prüfung des ganzen Projekts act-security, wie du die Stufe umschaltest und was du mit einem Befund tust.
 sidebar:
   order: 2
-sourceHash: 58352966115b115832d57375a3a5aeb772e5bcc7cb8b24977ef70bc78384077b
+sourceHash: 65e02c78c755eb5a385263e353c520fe91cb4785307cebbcf9c1bf0ef90711d9
 ---
 import Chat from '../../../../components/Chat.astro';
 
@@ -50,7 +50,7 @@ Bei `deps` und `full` löst ein Commit, der eine Lock-Datei berührt, eine Live-
 
 - Ein nicht akzeptierter Befund der Schwere high oder critical hält den Commit an. Die Meldung nennt Paket, Version, Advisory-Id, Schwere und behobene Version.
 - Eine geringere oder unbekannte Schwere wird nur vermerkt.
-- Nach `git merge`, `git pull` oder `git cherry-pick` landet ein Befund in deiner Inbox; die tägliche Prüfung beim Sitzungsstart zeigt ihn dort als Hinweis. Beides hält nichts auf.
+- Nach `git merge`, `git pull` oder `git cherry-pick` wird ein Befund ein Todo für dich, erweitert, solange es offen oder beantwortet ist; die tägliche Prüfung beim Sitzungsstart zeigt ihn als Hinweis in ihrer Ausgabe. Beides hält nichts auf.
 - Ein fehlendes Werkzeug oder fehlendes Netz stoppt keinen Commit. Es wird stattdessen vermerkt. Einige Fehler halten den Commit doch an, siehe die [Sonderfälle](/agentic-coding-template-docs/de/technical/safety-and-isolation/security-check/#sonderfälle).
 
 ### Was du mit einem Befund tust

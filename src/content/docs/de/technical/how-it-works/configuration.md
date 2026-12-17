@@ -3,7 +3,7 @@ title: Konfiguration im Detail
 description: Wie docs/ai/config.md gelesen und bearbeitet wird, Umgebungs-Overrides und die Mechanik hinter den Gruppen.
 sidebar:
   order: 4
-sourceHash: 6f2559d7ca3d2748dad1d0feab7b5063859841ed17397391d7f052b448985a27
+sourceHash: 4f3729315e12eadd3ab98a8ce3ada5c9944e94ce7d4848efdd94d449fb6d52d0
 ---
 
 Diese Seite ergänzt die Mechanik hinter [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/): wie die Datei gelesen und bearbeitet wird und was hinter den Gruppen liegt. Jeder Schlüssel mit seinen erlaubten Werten steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/). Die Prüfungen haben [eine eigene Seite](/agentic-coding-template-docs/de/technical/safety-and-isolation/checks/).
@@ -14,7 +14,7 @@ Diese Seite ergänzt die Mechanik hinter [So funktioniert die Konfiguration](/ag
 - `init` trägt die Werte ein, die es erfragt oder erkannt hat.
 - Nichts braucht einen Neuaufbau: Der Hook beim Sitzungsstart liest die Datei und meldet, was sich seit dem letzten Abgleich geändert hat.
 - Ein Update behält deine Werte.
-- Eine Einstellung, die das Gerüst des Templates hat und deine Datei nicht: `update.py --plan` nennt sie, `act-update` lässt den Assistenten sie ergänzen, und `act-doctor --inbox` legt ein Todo mit den Standardwerten an (Prüfung `config-scaffold`). Fehlt ein Schlüssel, wird der Wert genannt, der bis dahin gilt; eine Prüfung wird nie stillschweigend geändert.
+- Eine Einstellung, die das Gerüst des Templates hat und deine Datei nicht: `update.py --plan` nennt sie, `act-update` lässt den Assistenten sie ergänzen, und `act-doctor --inbox` legt eine Aufgabe für den Assistenten mit den Standardwerten an (Prüfung `config-scaffold`). Fehlt ein Schlüssel, wird der Wert genannt, der bis dahin gilt; eine Prüfung wird nie stillschweigend geändert.
 
 ## Umgebung
 
@@ -115,7 +115,7 @@ Diese Seite ergänzt die Mechanik hinter [So funktioniert die Konfiguration](/ag
 - **Logging:** `logging` und `log-level` schreiben jede Agenten-Aktion in `ai.log` im Projekt-Root, nicht versioniert.
 - **Feedback:** Neue Projekte starten mit `feedback: confirm`, also wird ohne dein Ja nichts gesendet. `feedback: local` sorgt dafür, dass das Projekt nie etwas sendet: `feedback.py --send`, `--direct` und `--add` verweigern, Erinnerungen werden nie fällig, und ein Template-Fehler, ein von Hand geschriebenes `feedback: <Text>` oder ein wiederkehrender Befund wird ein Backlog-Eintrag im Projekt. Siehe [Feedback](/agentic-coding-template-docs/de/guides/feedback/).
 - **Tips:** `tips` (`never`, `occasionally`, `regularly`) steuert, wie oft der Sitzungsstart einen Tipp zeigt. Deine eigenen Erinnerungen in `docs/ai/local/reminders.md` bleiben unberührt.
-- **Chat shortcuts:** eine Zeile `chat:<abbreviation>` mit dem Text, für den sie steht, als Wert (die Standardzeile ist `chat:...` = „continue (evaluate questions, tasks and whiteboard)“, in jeder Sprache gleich; Zeilen lassen sich frei ändern, ergänzen oder löschen; `act-update` trägt sie einmal ein, wo sie fehlt). Der Sitzungsstart nennt sie einmal, und eine Nachricht, die nur eine Abkürzung ist, in beliebiger Groß- und Kleinschreibung, bedeutet ihren Text.
+- **Chat shortcuts:** eine Zeile `chat:<abbreviation>` mit dem Text, für den sie steht, als Wert (die Standardzeile ist `chat:...` = „continue (evaluate questions, tasks and whiteboard)“, in jeder Sprache gleich; Zeilen lassen sich frei ändern, ergänzen oder löschen; `act-update` trägt sie einmal ein, wo sie fehlt). Der Sitzungsstart nennt sie einmal, und eine Nachricht, die nur eine Abkürzung ist, in beliebiger Groß- und Kleinschreibung, bedeutet ihren Text. Auch der Prompt-Hook erkennt sie und reicht den Text mit der Nachricht weiter (`[act] chat shortcut: <abbreviation> = <text>`), ebenso wenn die Nachricht vor der Sitzungsstart-Zeile, nach `/clear` oder nach einer Verdichtung kommt; Copilot hat kein Prompt-Ereignis und behält die Startzeile.
 - **Roles:** Überschreibungen von Tier und Reasoning je Rolle und Skill sowie der Copilot-Modelle, siehe [Tiers und Reasoning](/agentic-coding-template-docs/de/concepts/reasoning/).
 - **Output depth:** `output-depth` (`verbose`, `normal`, `sparse`) steuert, wie viel der Assistent im Chat schreibt, nicht was dein Werkzeug anzeigt.
 

@@ -3,7 +3,7 @@ title: Inbox, Aufgaben und Journal
 description: Ordner, Kopffelder, Statusablauf, Archiv, Compacting und Id-Vergabe hinter den Einträgen unter docs/ai/.
 sidebar:
   order: 1
-sourceHash: ac4b3d32a6c99e1476029a7e73454ea0ee29e6ffc208a79793feaea78e6d9d29
+sourceHash: 23f234f67537c59e13b24d66f8a866079b0a67fe2638ea1a6d326458c6e42c23
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/concepts/work-entries/): die Dateien und ihre Kopffelder, den Statusablauf, wie Archiv und Compacting arbeiten und wann ein Eintrag seine Id bekommt.
@@ -13,7 +13,7 @@ Diese Seite ergänzt die Mechanik hinter [Inbox, Aufgaben und Journal](/agentic-
 | Ordner | Enthält | Geschrieben von |
 | :--- | :--- | :--- |
 | `docs/ai/inbox/` | alles, was auf einen Menschen wartet | du und der Assistent |
-| `docs/ai/work/tasks/` | offene Aufgaben | der Assistent |
+| `docs/ai/work/tasks/` | offene Aufgaben, auch Arbeit, die ein Werkzeug für den Assistenten anlegt (`config-scaffold`, `translate-scaffold`) | der Assistent |
 | `docs/ai/work/backlog/` | Ideen und Änderungswünsche, noch nicht gebaut | der Assistent |
 | `docs/ai/work/ledger/` | das Journal, ein Eintrag pro Schritt | der Assistent |
 | `docs/ai/work/archive/` | erledigte Einträge, die das Projekt behält | der Assistent |
@@ -38,7 +38,7 @@ Jede Datei beginnt mit YAML-Frontmatter zwischen zwei `---`-Zeilen, damit Markdo
 | `status` | `open`, `answered` oder `done` |
 | `created` | der Zeitpunkt der Anlage |
 | `started`, `finished` | bei einer Aufgabe: die erste Arbeitsstand-Zeile oder `entries.py start T7` schreibt `started:`; das Archivieren schreibt `finished: <Zeitstempel>` darunter (sonst unter `created:`) |
-| `by` | `by: assistant` an einem Todo, das ein Werkzeug für den Assistenten selbst anlegt (etwa `config-scaffold` oder `translate-scaffold`): Board und Sitzungsstart listen es als eigene Arbeit des Assistenten, nicht unter „Waiting for you“; die Migration `018-assistant-todos` markiert offene |
+| `by` | `by: assistant` nur noch an einem älteren Todo, das ein Werkzeug für den Assistenten selbst angelegt hat: Board und Sitzungsstart listen es als eigene Arbeit des Assistenten, nicht unter „Waiting for you“. Solche Arbeit ist jetzt eine Aufgabe (`config-scaffold`, `translate-scaffold` und eine Antwort, auf die der Assistent wartet); `act-update` bietet an, ein altes in eine Aufgabe zu verschieben |
 | `triage` | `triage: open` markiert ein Quick Capture, das der Assistent noch sortieren muss |
 | `decision` | `decision: open` an einem Backlog-Eintrag, mit `inbox-decisions: at-start` |
 
@@ -50,10 +50,10 @@ Journal-Dateien heißen `YYYY-MM-DD-<slug>.md`. Ein Eintrag mit `done` wird arch
 | :--- | :--- | :--- | :--- |
 | `question` | `Q12` | eine Entscheidung oder Frage an dich; du antwortest unter dem Label `**Answer:**` | `open` → `answered` → `done` |
 | `todo` | `U3` | ein Schritt, den nur ein Mensch tun kann, abgelegt, sobald er umsetzbar ist | `open` → `done` |
-| `report` | keine | der lesende Bericht eines Werkzeugs, zum Beispiel von `doctor` oder einer Übernahme | `open` → `done` (gelesen) |
+| `report` | keine | der lesende Bericht eines Werkzeugs, nur wo eine Person ihn angefordert hat, zum Beispiel der Übernahmebericht; `doctor --inbox` schreibt seine Befunde ins Journal, und Vorfälle gehen als Feedback hinaus | `open` → `done` (gelesen) |
 | `note` | keine | deine eigene Notiz; der Assistent antwortet darunter | `open` → `answered` → `done` |
 
-Eine Antwort, die der Assistent versprochen hat, oder eine Gegenprüfung, die er von einer anderen Sitzung erwartet, wird als `todo` abgelegt, mit `for:` für den, auf den es wartet (oder `all`), damit das Versprechen die Sitzung überlebt. `act-commit` fragt „wartet jemand?“, bevor es berichtet.
+Eine Antwort, die der Assistent versprochen hat, oder eine Gegenprüfung, die er von einer anderen Sitzung erwartet, kommt in den Stand der offenen Aufgabe, zu der sie gehört (`entries.py state <id> --wait`), sonst in eine neue Aufgabe, nie in ein `todo`, das ist für eine Person; so überlebt das Versprechen die Sitzung. `act-commit` fragt „wartet jemand?“, bevor es berichtet.
 
 Der Assistent legt Einträge mit `python .act/scripts/entries.py new <kind> <title>` an; die [Script-Referenz](/agentic-coding-template-docs/de/reference/scripts/#entriespy) listet jede Option.
 

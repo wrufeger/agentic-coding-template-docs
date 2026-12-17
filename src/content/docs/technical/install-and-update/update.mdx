@@ -226,29 +226,27 @@ files, about 4 seconds.
      `<!-- act:section-archive -->`; a translated heading is found by its mark.
    - A scaffold document whose project copy still carries the `act:default` mark and equals the installed template
      file is replaced by the new version, and `--plan` names it under `[8/10]`. Not on the first update coming from a
-     template version without this feature: that one replaces nothing and only files the todos.
+     template version without this feature: that one replaces nothing and only files the tasks.
 
 9. **Bridges and doctor.**
    - Unedited generated bridges (`CLAUDE.md`, `AGENTS.md`, `docs/ai/local/rules.md`) are refreshed. With
      `session-start-refresh` at `warn` or `off` in `docs/ai/config.md` § Checks they are only reported ("would
      refresh … not written").
-   - Then `doctor.py` checks for drift. Findings land in `docs/ai/inbox/`, never as a silent fix. Among them:
+   - Then `doctor.py` checks for drift. Findings never become a silent fix: findings without a decision go into one journal entry, what needs your choice becomes an inbox question, and work the assistant does itself becomes a task in `docs/ai/work/tasks/`. Among them:
      - an override under `docs/ai/local/` whose counterpart under `.act/` is gone (with the most similar name there);
        rule overrides, roles and own skills are left out, and so is an own script or coding set unless one name starts
        the other or differs only in its extension.
      - a local skill that overrides a template skill of the same name, until you keep it with
        `python .act/scripts/doctor.py --accept skill:<name>` or delete it (`own-rules-review`).
-     - settings of the scaffold `config.md` that `docs/ai/config.md` lacks (`config-scaffold`): one todo per scaffold
-       state lists them with the value that applies while the key is missing and marks where the scaffold differs.
+     - settings of the scaffold `config.md` that `docs/ai/config.md` lacks (`config-scaffold`): one task per scaffold
+       state (`docs/ai/work/tasks/`, name ending in `-config-scaffold.md`) lists them with the value that applies while the key is missing and marks where the scaffold differs.
      - a changed scaffold document whose project copy is translated (no `act:default` mark) or carries the mark but
-       was edited: `act-update` files a todo with the scaffold diff; the copy itself is never overwritten.
+       was edited: `act-update` files a task with the scaffold diff; the copy itself is never overwritten.
      - a coding set copy that is missing, outdated, changed by hand or no longer called for (`coding-copies`).
-     - Such todos are the assistant's own work (`by: assistant`); the board and the session start list them apart from
-       what waits for you.
+     - Such work is the assistant's own and is a task, not an inbox todo; so are the translation of the scaffold after `init` or adoption and a reply the assistant waits for. An inbox todo is only for something you have to do.
    - A tier proposal is filed as an inbox question of its own, only once a role has 30 recorded outcomes at a tier and
      at least 60 % of the last 30 were reworked or escalated.
-     - It recommends looking at the cases first; its numbers are in a separate report `report-<date>-<time>-tier-numbers-<role>-<tier>.md`.
-     - The commit takes the report and the question, and the summary names both.
+     - It recommends looking at the cases first; the role's numbers stand inside the question itself, no separate report is written.
 
 10. **Lock and commit.** `.act-lock.json` is rewritten and a commit is made, unless you pass `--no-commit`.
     - A path that `.gitignore` ignores (for example with an allowlist such as `*`, `!docs/`) stays out of the commit,
@@ -268,6 +266,16 @@ files, about 4 seconds.
 - **Own rules.** Unless `own-rules-review` is `off`, `act-update` sets the new and changed rules and skills against
   your own rules, overrides and skills. Where it finds overlaps, it asks one inbox question: drop, keep or adapt;
   nothing is deleted.
+- **Refusal sentences copied into your own files.** The run itself strikes a line that is only such a sentence, or the
+  sentence plus brackets that hold only entry ids, one line each and never a file, and names every struck `file:line` in
+  its output and in the update commit; taking the commit back undoes it. Every other form (other brackets or text, a
+  code block, deeper-indented text under it, a file with uncommitted changes, a line already answered "keep") stays and
+  becomes at most one inbox question.
+- **Old inbox reports.** `act-update` asks once about open inbox reports of earlier versions (the adoption report
+  aside). Where you answer yes, what a report still asks for becomes a question or todo, then the report is archived.
+- **Old assistant todos.** One question offers to move open todos that look like work for the assistant (`by: assistant`,
+  or meant for another identity and without a `triage:` line) into tasks; you strike what is for a person. A todo for
+  your own identity or for `all` is never moved.
 - **Packages.** With `packages-update: ask` (the default, [Packages](/agentic-coding-template-docs/reference/configuration/#packages))
   `act-update` runs `/act-packages update`
   ([skill `act-packages`](/agentic-coding-template-docs/reference/skills/#act-packages)) once.
@@ -328,7 +336,7 @@ not rebuilt.
 - An update never overwrites that folder or your own content in `docs/ai/` and `docs/project/`.
 - It refreshes only unedited generated files, such as an unedited `docs/ai/local/rules.md`. An existing
   `docs/ai/inbox/README.md` is not replaced; the rule `R-human-ask` carries the form of a question.
-- It files findings in the inbox and runs migrations.
+- It files findings (journal entry, inbox question, task) and runs migrations.
 
 See [Layers and overrides](/agentic-coding-template-docs/concepts/layers/).
 

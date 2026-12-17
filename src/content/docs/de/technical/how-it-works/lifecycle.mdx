@@ -3,7 +3,7 @@ title: Von der Chat-Eingabe zum Code
 description: Was von einer Chat-Nachricht bis zur committeten Änderung der Reihe nach auslöst, mit den Hooks, Prüfungen und Dateien jeder Stufe.
 sidebar:
   order: 1.5
-sourceHash: 3a2c2dbc9db7700a029430efc9a0a363427f6af5cf2e60f526e97eadd71b2824
+sourceHash: 27cfaefa211d7a3a0203eed4a952d03658ca99e482e2257b1499aa00aebaaf4c
 ---
 
 import Chat from '../../../../../components/Chat.astro';
@@ -36,7 +36,8 @@ Der Sitzungsstart bereitet die Dateien vor, mit denen der Assistent arbeitet.
 Der Hook `UserPromptSubmit` läuft, bevor das Modell die Nachricht sieht.
 
 - Eine Nachricht mit `todo:`, `note:` oder `idea:` am Anfang legt die Schnellerfassung ohne Modell-Durchlauf ab; `/act` zeigt die Skill-Liste. Beides beantwortet der Hook, die Nachricht geht nicht weiter.
-- Sonst notieren die Observer sie: das Event-Log (bei `logging` an), eine fällige Erinnerung oder einen Tipp, den Hinweis auf `/clear` bei großem Kontext. Das synchrone `--act-check` dieses Hooks liefert nur die Erinnerung oder den Tipp und den Hinweis auf `/clear` im selben Prompt, nicht einen Prompt später; das Event-Log bleibt bei den anderen Observern.
+- Eine Nachricht, die nur ein Chat shortcut aus `docs/ai/config.md` ist, erkennt der Hook ebenfalls, auch vor der Sitzungsstart-Zeile, nach `/clear` oder nach einer Verdichtung; er reicht den Text mit der Nachricht weiter (`[act] chat shortcut: <shortcut> = <text>`). Copilot hat kein Prompt-Ereignis und behält die Startzeile.
+- Sonst notieren die Observer sie: das Event-Log (bei `logging` an), eine fällige Erinnerung oder einen Tipp, den Hinweis auf `/clear` bei großem Kontext. Das synchrone `--act-check` dieses Hooks liefert nur die Erinnerung oder den Tipp, den Hinweis auf `/clear` und den Text eines Chat shortcut im selben Prompt, nicht einen Prompt später; das Event-Log bleibt bei den anderen Observern.
 - Unsere Nachricht ist nichts davon, sie erreicht den Orchestrator. Ihre Beschreibung passt zum Skill `act-idea` („can we add X“), den der Orchestrator ausführt.
 
 ## 3. Von der Idee zur Aufgabe

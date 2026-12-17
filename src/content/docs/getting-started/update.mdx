@@ -45,7 +45,11 @@ Choose `release` unless you want to follow the template's development.
   assistant adds them with their default values, in your docs language, shows you the diff and commits it on its own.
   Where a check or setting already applies with another value than the scaffold's, it asks once whether to keep yours.
 - **Scaffold documents.** A starter text the template changed is replaced when your copy is still unedited. A translated or
-  edited copy is never overwritten; the assistant files a todo with the diff instead.
+  edited copy is never overwritten; the assistant files a task with the diff instead.
+- **Old leftovers.** Sentences copied from the template's refusal texts into your own files are struck by the update when
+  the line holds nothing else but entry ids in brackets; it names each place in its output and commit. Open inbox reports of earlier versions and
+  todos that look like work for the assistant are each asked about once: what a report still asks for becomes
+  a question or todo, and old assistant todos move into tasks.
 - **If the update stops,** the message names the cause and the way out. Fix it and ask again. The
   [technical page on the update](/agentic-coding-template-docs/technical/install-and-update/update/#before-you-start) lists the causes of a stop and the
   special cases.

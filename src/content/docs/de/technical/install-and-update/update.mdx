@@ -3,7 +3,7 @@ title: Update
 description: Die Scripts, Schritte und Sonderfälle hinter act-update.
 sidebar:
   order: 3
-sourceHash: 830fb152fc821f9d5784052247ca1d84303c4502bbd63ff6ee90d97516f87974
+sourceHash: f59f48477a3ae1f43e8698cb847d4b18cb7eda73f0e3746d97704b50a7e1e497
 ---
 
 import { Steps } from '@astrojs/starlight/components';
@@ -234,30 +234,28 @@ Commits, die Inbox oder Archiv berührten, höchstens 3 Kandidatendateien, etwa 
      `<!-- act:section-archive -->`; eine übersetzte Überschrift wird über ihre Marke gefunden.
    - Ein Gerüst-Dokument, dessen Projektkopie die Marke `act:default` noch trägt und der installierten Template-Datei
      gleicht, wird durch die neue Fassung ersetzt, und `--plan` nennt es unter `[8/10]`. Nicht beim ersten Update
-     von einer Template-Version ohne diese Funktion: das ersetzt nichts und legt nur die Todos an.
+     von einer Template-Version ohne diese Funktion: das ersetzt nichts und legt nur die Tasks an.
 
 9. **Brücken und Doctor.**
    - Unbearbeitete erzeugte Brücken (`CLAUDE.md`, `AGENTS.md`, `docs/ai/local/rules.md`) werden aufgefrischt. Steht
      `session-start-refresh` in `docs/ai/config.md` § Checks auf `warn` oder `off`, werden sie nur gemeldet („would
      refresh … not written“).
-   - Danach prüft `doctor.py` auf Abweichungen. Befunde landen in `docs/ai/inbox/`, nie als stille Korrektur. Darunter:
+   - Danach prüft `doctor.py` auf Abweichungen. Befunde werden nie still korrigiert: Befunde ohne Entscheidung kommen in einen Journal-Eintrag, was deine Wahl braucht, wird eine Inbox-Frage, Arbeit des Assistenten ein Task in `docs/ai/work/tasks/`. Darunter:
      - ein Override unter `docs/ai/local/`, dessen Gegenstück unter `.act/` fehlt (mit dem ähnlichsten Namen dort);
        Regel-Overrides, Rollen und eigene Skills bleiben außen vor, ebenso ein eigenes Script oder ein eigener
        Coding-Satz, es sei denn, ein Name ist der Anfang des anderen oder unterscheidet sich nur in der Endung.
      - ein lokaler Skill, der einen Template-Skill gleichen Namens überschreibt, bis du ihn mit
        `python .act/scripts/doctor.py --accept skill:<name>` behältst oder löschst (`own-rules-review`).
-     - Einstellungen des Gerüsts `config.md`, die `docs/ai/config.md` fehlen (`config-scaffold`): ein Todo je Stand des
-       Gerüsts listet sie mit dem Wert, der gilt, solange der Schlüssel fehlt, und markiert, wo das Gerüst abweicht.
+     - Einstellungen des Gerüsts `config.md`, die `docs/ai/config.md` fehlen (`config-scaffold`): ein Task je Stand des
+       Gerüsts (`docs/ai/work/tasks/`, Name endet auf `-config-scaffold.md`) listet sie mit dem Wert, der gilt, solange der Schlüssel fehlt, und markiert, wo das Gerüst abweicht.
      - ein geändertes Gerüst-Dokument, dessen Projektkopie übersetzt ist (ohne Marke `act:default`) oder die Marke
-       trägt, aber bearbeitet wurde: `act-update` legt ein Todo mit dem Gerüst-Diff an; die Kopie selbst wird nie
+       trägt, aber bearbeitet wurde: `act-update` legt einen Task mit dem Gerüst-Diff an; die Kopie selbst wird nie
        überschrieben.
      - eine Coding-Regelsatz-Kopie, die fehlt, veraltet ist, von Hand geändert wurde oder nicht mehr verlangt ist (`coding-copies`).
-     - Solche Todos sind die eigene Arbeit des Assistenten (`by: assistant`); das Board und der Sitzungsstart listen sie getrennt von dem, was auf dich wartet.
+     - Solche Arbeit gehört dem Assistenten und ist ein Task, kein Inbox-Todo; ebenso die Übersetzung des Gerüsts nach `init` oder Adoption und eine Antwort, auf die der Assistent wartet. Ein Inbox-Todo gibt es nur für etwas, das du tun musst.
    - Ein Tier-Vorschlag wird als eigene Inbox-Frage angelegt, erst wenn eine Rolle auf einem Tier 30 erfasste Ergebnisse
      hat und mindestens 60 % der letzten 30 nachgearbeitet oder eskaliert wurden.
-     - Er empfiehlt, zuerst die Fälle anzusehen; seine Zahlen stehen in einem eigenen Bericht
-       `report-<Datum>-<Uhrzeit>-tier-numbers-<Rolle>-<Tier>.md`.
-     - Der Commit nimmt Bericht und Frage mit; die Zusammenfassung nennt beide.
+     - Er empfiehlt, zuerst die Fälle anzusehen; die Zahlen der Rolle stehen in der Frage selbst, ein eigener Bericht entsteht nicht.
 
 10. **Lock und Commit.** `.act-lock.json` wird neu geschrieben und ein Commit angelegt, außer du gibst `--no-commit` an.
     - Ein Pfad, den `.gitignore` ignoriert (etwa mit einer Allowlist wie `*`, `!docs/`), bleibt aus dem Commit, der ihn
@@ -278,6 +276,18 @@ Commits, die Inbox oder Archiv berührten, höchstens 3 Kandidatendateien, etwa 
 - **Eigene Regeln.** Solange `own-rules-review` nicht `off` ist, stellt `act-update` die neuen und geänderten Regeln
   und Skills deinen eigenen Regeln, Overrides und Skills gegenüber. Findet es Überschneidungen, stellt es eine
   Inbox-Frage: verwerfen, behalten oder anpassen; nichts wird gelöscht.
+- **In eigene Dateien kopierte Sperrsätze.** Der Lauf streicht selbst eine Zeile, die nur aus einem solchen Satz besteht,
+  oder aus dem Satz plus Klammern, die nur Eintrags-IDs enthalten, je eine Zeile, nie eine Datei, und nennt jede
+  gestrichene Stelle als `file:line` in seiner Ausgabe und im Update-Commit; den Commit zurückzunehmen macht es
+  rückgängig. Jede andere Form (andere Klammern oder Text, ein Codeblock, tiefer eingerückter Text darunter, eine Datei
+  mit nicht committeten Änderungen, eine Zeile, auf die schon „behalten“ geantwortet wurde) bleibt stehen und wird
+  höchstens eine Inbox-Frage.
+- **Alte Inbox-Berichte.** `act-update` fragt einmal nach offenen Inbox-Berichten früherer Versionen (der
+  Adoptionsbericht ausgenommen). Antwortest du mit Ja, wird, was ein Bericht noch verlangt, zu einer Frage oder einem
+  Todo, danach wird der Bericht archiviert.
+- **Alte Todos des Assistenten.** Eine Frage bietet an, offene Todos, die nach Arbeit für den Assistenten aussehen
+  (`by: assistant`, oder für eine andere Identität bestimmt und ohne `triage:`-Zeile), in Tasks zu verschieben; was für
+  eine Person ist, streichst du. Ein Todo für deine eigene Identität oder für `all` wird nie verschoben.
 - **Packages.** Mit `packages-update: ask` (der Standard, [Packages](/agentic-coding-template-docs/de/reference/configuration/#packages))
   führt `act-update` einmal `/act-packages update` aus ([Skill `act-packages`](/agentic-coding-template-docs/de/reference/skills/#act-packages)).
   - Es zeigt einen Plan und Diff über alle aktiven Packages mit einer neueren Version (zuerst eine lokale Quelle,
@@ -342,7 +352,7 @@ in `docs/ai/local/<gleicher Pfad>` ab.
 - Ein Update überschreibt diesen Ordner nie, ebenso wenig deine eigenen Inhalte in `docs/ai/` und `docs/project/`.
 - Es frischt nur unbearbeitete erzeugte Dateien auf, etwa eine unbearbeitete `docs/ai/local/rules.md`. Eine vorhandene
   `docs/ai/inbox/README.md` wird nicht ersetzt; die Regel `R-human-ask` trägt die Form einer Frage.
-- Es legt Befunde in der Inbox ab und führt Migrationen aus.
+- Es legt Befunde ab (Journal-Eintrag, Inbox-Frage, Task) und führt Migrationen aus.
 
 Siehe [Schichten und Overrides](/agentic-coding-template-docs/de/concepts/layers/).
 

@@ -3,7 +3,7 @@ title: Regelmäßige Aufgaben
 description: Die Pflege, die ein Projekt auf dem Template braucht, welcher Befehl sie erledigt und was dich erinnert.
 sidebar:
   order: 5
-sourceHash: 03c107824b78ffd01ad5bc560e3f0aba38cbbc8eb0ab854d08561ed968e75cc3
+sourceHash: 81a0d25d4b7206255ba2f38c75911b73c664acf83446c0cc19dd6c22299e87dc
 ---
 
 Ein Projekt auf dem Template hat Pflege, die immer wiederkommt: Updates, Dependencies, Doku, das Archiv. An das meiste
@@ -36,6 +36,8 @@ stehen unter [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/tech
 - **Veraltete Fragen, Aufgaben und Backlog-Einträge werden genannt.** Die `act-doctor`-Prüfung `entries-stale` listet
   offene Fragen, Aufgaben, Backlog-Einträge und Todos ohne jüngstes datiertes Lebenszeichen, und die `act-doctor`-Erinnerung
   bringt sie zur Sprache. Lies zusätzlich ab und zu das Board, oder lege eine eigene Zeile an, wie unten.
+
+- **Befunde werden nach dem sortiert, was sie brauchen.** `/act-doctor --inbox` schreibt Befunde ohne Entscheidung in einen Journal-Eintrag (nur wenn sich die Menge geändert hat), stellt eine Frage, wo du wählen musst, und legt fehlende Config-Einstellungen als Task für den Assistenten an. `/act-audit-docs` stellt je Sicherheitsbeobachtung eine Frage.
 
 ## Eigene Erinnerungen
 

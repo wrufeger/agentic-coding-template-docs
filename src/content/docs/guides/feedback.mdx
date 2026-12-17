@@ -56,7 +56,7 @@ A match is **not silently stripped**. Nothing is sent, and the reason is reporte
 
 Every send writes a full copy of its payload to `.act-local/feedback/sent/` (gitignored, never leaves your checkout). The project's journal gets one entry per day, `<date>-feedback-sent.md`, with one line per send; the text of an entry and of a direct message is never recorded. Where pending entries and worker measurements stay is on the [technical page](/agentic-coding-template-docs/technical/how-it-works/feedback/#the-local-copy).
 
-Real faults (a crashed check, a protected file put back, a model switch, a `warn` hit that let something through) are logged separately on your machine and are never sent; see [the local incident log](/agentic-coding-template-docs/technical/how-it-works/feedback/#the-local-incident-log).
+Real faults (a crashed check, a protected file put back, a model switch, a `warn` hit that let something through) are logged on your machine first; at session start they are handed on as feedback entries of kind `incident` (with only identifiers, names you chose yourself as `other`), like any other feedback, with `feedback: local` they become backlog entries, and with `feedback: off` nothing is delivered; see [the local incident log](/agentic-coding-template-docs/technical/how-it-works/feedback/#the-local-incident-log).
 
 ## Related
 

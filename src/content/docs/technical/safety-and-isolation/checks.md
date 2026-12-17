@@ -61,7 +61,14 @@ This page adds the mechanics behind the checks of [How configuration works](/age
 - `worker-run-watch` (`warn` by default, `off` skips it; it never refuses) reports when a script, a program, Python or Node inline code (`-c`, `-e`) or a program from standard input that a worker started committed, moved a ref or wrote a file outside the `Write scope:` of every running worker.
 - The worker is told, and the orchestrator too, with the worker's id and, for a new commit, the way back ([`R-role-worker`](/agentic-coding-template-docs/reference/rules/#r-role-worker)).
 - The sibling check `worker-git-write` also refuses a worker's `git update-ref` and a writing `git symbolic-ref`, `git tag` or `git config`.
-- An uncertain finding is only counted in the incident log (one row with a number per day). It reaches the day's inbox report only when a certain finding opens that report or the report is already open; uncertain rows alone open none. A certain finding is reported as above.
+- An uncertain finding is only counted in the incident log (one row `uncertain findings` with a number per day); it stays there and is not handed on as feedback. A certain finding is reported as above.
+
+### Incident log
+
+- Only real faults are noted in `.act-local/incidents.jsonl`: a restore by `protected-watch` or its failure, a crashed or slow check, a `warn` that let a call on a secret file through, an escalation and a model switch. It holds time, kind, source, role and a short message, never a command or a path. A refusal is not logged; it is counted.
+- The next session start hands the new lines on as feedback, no inbox report: equal lines become one entry of kind `incident` in the outbox, only when the privacy check lets them through. With `feedback: local` each one is a backlog entry instead; with `feedback: off` nothing is delivered.
+- A name a project chose itself (a package's check module, its own role or tier) goes out as `other`. A failed restore (`restore-failed`) also files one todo for you, in every mode.
+- Delivered lines are kept 30 days. `ACT_INCIDENT_LOG=off` in the environment writes and delivers nothing for one run.
 
 ### worker-scope-overlap
 
@@ -129,6 +136,7 @@ These run in `act-doctor` and never refuse; the second part of `own-rules-review
   - The doctor names a local skill that overrides a template skill of the same name until you keep it with `python .act/scripts/doctor.py --accept skill:<name>`. A kept one shows as stale when the template skill changes.
   - After an update, `act-update` sets the new and changed rules and skills against your own rules, overrides and skills in one inbox question: drop, keep or adapt. Nothing is deleted.
 - **`entry-waits-done`** and **`decision-no-question`** are notes of the doctor on work entries: an open task or backlog item whose `## Open` section names a finished entry, and a header `decision: open` without a named open question.
+- **`--inbox`:** findings without a decision are no inbox report; the doctor writes them as one journal entry, only when the set changed since its last run. A tier proposal carries the role's numbers in the question. Settings the scaffold has and `docs/ai/config.md` lacks become one task for the assistant.
 - **Auto-mode blocks:** with `--inbox` the doctor also asks when auto mode blocks calls 3 times within 7 days (counted per day, role and tool name, numbers only). The options are to allow the call, to change the procedure, or to do nothing; it asks at most once in 7 days.
 - **`memory-dead-ref`** and **`memory-size`** are notes on the tool's own memory (`~/.claude/projects/<project folder>/memory/`), under [`R-work-memory`](/agentic-coding-template-docs/reference/rules/#r-work-memory): that memory holds only facts about you and your machine, and what holds for every clone becomes an own rule or a learning.
   - `memory-dead-ref` names an entry that cites a file, script or rule the project no longer has; `memory-size` names a memory of more than 50 entries.

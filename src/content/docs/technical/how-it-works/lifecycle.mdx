@@ -35,7 +35,8 @@ The session start prepares the files the assistant works from.
 The `UserPromptSubmit` hook runs before the model sees the message.
 
 - A message starting with `todo:`, `note:` or `idea:` is filed by quick capture without a model turn; `/act` shows the skill list. Both answers are the hook's, the message goes no further.
-- Otherwise the observers note it: the event log (when `logging` is on), a reminder or tip when one is due, the hint to `/clear` once the context is large. The synchronous `--act-check` of this hook delivers only the reminder or tip and the hint to `/clear` in the same prompt, not one prompt later; the event log stays with the other observers.
+- A message that is only a chat shortcut from `docs/ai/config.md` is recognised by the hook too, also when it comes before the session start line, after `/clear` or after compaction; the hook hands the text on with the message (`[act] chat shortcut: <shortcut> = <text>`). Copilot has no prompt event and keeps the start line.
+- Otherwise the observers note it: the event log (when `logging` is on), a reminder or tip when one is due, the hint to `/clear` once the context is large. The synchronous `--act-check` of this hook delivers only the reminder or tip, the hint to `/clear` and a chat shortcut's text in the same prompt, not one prompt later; the event log stays with the other observers.
 - Our message is none of these, so it reaches the orchestrator. Its description matches the skill `act-idea` ("can we add X"), which the orchestrator runs.
 
 ## 3. From idea to task

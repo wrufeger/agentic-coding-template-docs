@@ -3,7 +3,7 @@ title: Die Sicherheitsprüfung im Detail
 description: Welche Muster der Scan meldet, wie die Abhängigkeitsabfrage läuft, die tiefe Prüfung und die Sonderfälle der Sicherheitsprüfung.
 sidebar:
   order: 2
-sourceHash: f6bc422839d30091fd5784d90828eda57047a72cfeeae148394277fcf5f34664
+sourceHash: 677da33fe67e906940b12f3e481df4da29ce74cbc1cdbfec18de3c3ce7b19b9f
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Sicherheitsprüfung](/agentic-coding-template-docs/de/guides/security-check/): die gefährlichen Muster und wie der Scan SQL liest, die Abhängigkeitsabfrage, die tiefe Prüfung und die Sonderfälle.
@@ -40,7 +40,7 @@ Eine Live-Abfrage bekannter Schwachstellen in deinen Abhängigkeiten. Sie nutzt 
 
 - **Beim Commit:** für genau die Lock-Dateien, die dieser Commit berührt. Der Scan läuft im Hintergrund; ist er nicht fertig, wird der Commit einmal mit „dependency scan running“ abgelehnt, und der erneute Versuch liest das Ergebnis, das für den Tag zwischengespeichert ist.
 - **Wird ein Scan nie fertig:** der Commit startet einen neuen Scan; stirbt auch der, wird der Commit verweigert, statt als „nicht geprüft“ durchzugehen. Um nur diesen Scan abzuschalten, setze `security-check: local`.
-- **Nach `git merge`, `git pull` oder `git cherry-pick`:** die Lock-Dateien, die der Befehl hereingebracht hat, werden gleich danach geprüft. Nichts wird aufgehalten; ein Befund landet als ein Bericht in der Inbox, einmal pro Lock-Datei-Stand und Tag.
+- **Nach `git merge`, `git pull` oder `git cherry-pick`:** die Lock-Dateien, die der Befehl hereingebracht hat, werden gleich danach geprüft. Nichts wird aufgehalten; ein Befund wird statt eines Inbox-Berichts ein Todo für dich, und das Todo wird erweitert, solange es offen oder beantwortet ist.
 - **Beim Sitzungsstart:** einmal am Tag über jede Lock-Datei im Projekt, außer in Ordnern, die git ignoriert, und in verschachtelten Checkouts. Der Hinweis ist je Lock-Datei gruppiert und nennt das Alter des Scans; ein Ergebnis entfällt, sobald eine gescannte Lock-Datei sich geändert hat oder verschwunden ist.
 
 ### Was einen Commit aufhält
@@ -88,5 +88,5 @@ Zur Liste `docs/ai/local/secret-accepted.md`:
 - **Übernommene Projekte:** ein Fund, den die Übernahme-Baseline von `act-adopt` gebucht hat, geht ohne den ersten Halt durch, sodass der erste Commit nicht wegen Mustern aufgehalten wird, die schon vorher da waren. `adopt_baseline.py` prüft den vorhandenen Code einmal und bucht die Funde im Backlog. Geheimnisse halten weiterhin.
 - **Eine Buchung läuft nicht ab:** es zählt nur das genaue Paar aus Datei und Regel, aber ein neuer Treffer dieser Regel in dieser Datei geht ebenfalls durch, bis ihr Schlüssel aus `.act-local/danger-scan-hints/baseline.json` entfernt ist.
 - **Werkzeug- oder Netzwerkfehler:** ein fehlendes Werkzeug wird einmal pro Rechner mit seinem Installationsbefehl vermerkt. Ein Netzwerk- oder Werkzeugfehler wird jedes Mal vermerkt, und der Commit geht durch, damit ein Rechner ohne Netz weiter committen kann. `security_scan.py --deps` meldet dann „scan incomplete“ statt „no known vulnerability found“.
-- **Unlesbarer Bericht:** endet ein Werkzeug mit seinem Exitcode für Funde, hinterlässt aber keinen lesbaren Bericht (bei `pip-audit`, dessen eigene schwere Fehler ebenfalls mit 1 enden, nur einen nicht leeren), hält das den Commit an, weil niemand sagen kann, was gefunden wurde. `security_scan.py --deps` endet mit 1 und `UNREAD FINDINGS`, auch Sitzungsstart-Hinweis und Merge-Bericht zeigen es.
+- **Unlesbarer Bericht:** endet ein Werkzeug mit seinem Exitcode für Funde, hinterlässt aber keinen lesbaren Bericht (bei `pip-audit`, dessen eigene schwere Fehler ebenfalls mit 1 enden, nur einen nicht leeren), hält das den Commit an, weil niemand sagen kann, was gefunden wurde. `security_scan.py --deps` endet mit 1 und `UNREAD FINDINGS`, auch Sitzungsstart-Hinweis und das Todo nach einem Merge zeigen es.
 - **Ein Scan, der zweimal stirbt,** hält den Commit ebenfalls an, siehe „Wird ein Scan nie fertig“ oben.

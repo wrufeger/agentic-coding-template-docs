@@ -133,5 +133,5 @@ overrides, topics and agents unless `--carry` names fewer.
 - **`.claude/settings.json`:** `init.py` merges its hook entries into it and leaves your own entries in place. Unless
   `artifacts: on` is set, it also adds `"enableArtifact": false`. It also sets `PYTHON_BASIC_REPL=1` under `env` (a
   value you set yourself is kept).
-- **Docs language other than English:** `act-adopt` translates the scaffold in the same run.
+- **Docs language other than English:** `act-adopt` translates the scaffold in the same run, following the task `T<n>-translate-scaffold.md` (a task, not an inbox todo), and archives the task.
 - **Feedback:** `feedback` defaults to `confirm`; `local` (nothing is ever sent) is set with `/act-config feedback local`.

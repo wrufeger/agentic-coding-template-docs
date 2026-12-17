@@ -3,7 +3,7 @@ title: Bestehendes Projekt
 description: Die Script-Aufrufe, Schritte, Baseline-Prüfung und Sonderfälle hinter act-adopt.
 sidebar:
   order: 2
-sourceHash: 4cc7a8c449e206ac140b06fb165f8a54e4bb14099bc96df80283f0fd71c08b8c
+sourceHash: b134f023ad5387bb32b03a7b65325b5c4ef7829ca2aef5c52ca130cedff0671b
 ---
 
 Diese Seite ergänzt die Script-Argumente, die internen Schritte, die Baseline-Prüfung und die Sonderfälle hinter
@@ -145,6 +145,6 @@ Regeln, Ausnahmen, Overrides, Topics und Agents, sofern `--carry` nicht weniger 
 - **`.claude/settings.json`:** `init.py` führt seine Hook-Einträge dort zusammen und lässt deine eigenen Einträge
   stehen. Ohne `artifacts: on` trägt er zusätzlich `"enableArtifact": false` ein. Außerdem setzt er `PYTHON_BASIC_REPL=1` unter
   `env` (ein selbst gesetzter Wert bleibt).
-- **Doku-Sprache außer Englisch:** `act-adopt` übersetzt das Gerüst im selben Lauf.
+- **Doku-Sprache außer Englisch:** `act-adopt` übersetzt das Gerüst im selben Lauf, nach dem Task `T<n>-translate-scaffold.md` (ein Task, kein Inbox-Todo), und archiviert den Task.
 - **Feedback:** `feedback` steht standardmäßig auf `confirm`; `local` (es wird nie etwas gesendet) setzt
   `/act-config feedback local`.

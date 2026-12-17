@@ -3,7 +3,7 @@ title: Update
 description: Einen neueren Stand des Templates mit act-update in ein Projekt holen.
 sidebar:
   order: 4
-sourceHash: d725f3ff0c092c1737ed500ee834bc77a6a14441b62ff4353bc0bb529103a901
+sourceHash: 6a1714b9eb2bb3c45d5e122e03319decd31315dcfff468e7baf3fbc64b280c61
 ---
 
 import Chat from '../../../../components/Chat.astro';
@@ -47,7 +47,11 @@ Nimm `release`, außer du willst der Entwicklung des Templates folgen.
   sie. Der Assistent trägt sie mit ihren Standardwerten in deiner Doku-Sprache ein, zeigt dir den Diff und committet ihn
   für sich. Gilt eine Prüfung oder Einstellung schon mit einem anderen Wert als dem des Gerüsts, fragt er einmal, ob deiner bleiben soll.
 - **Gerüst-Dokumente.** Ein Starttext, den das Template geändert hat, wird ersetzt, wenn deine Kopie noch unverändert ist. Eine
-  übersetzte oder bearbeitete Kopie wird nie überschrieben; stattdessen legt der Assistent ein Todo mit dem Diff an.
+  übersetzte oder bearbeitete Kopie wird nie überschrieben; stattdessen legt der Assistent einen Task mit dem Diff an.
+- **Alte Reste.** Sätze, die aus den Sperrtexten des Templates in deine eigenen Dateien kopiert wurden, streicht das
+  Update, wenn die Zeile sonst nur Eintragskennungen in Klammern enthält; es nennt jede Stelle in seiner Ausgabe und im Commit. Nach offenen
+  Inbox-Berichten früherer Versionen und nach Todos, die nach Arbeit für den Assistenten aussehen, fragt es je einmal:
+  was ein Bericht noch verlangt, wird eine Frage oder ein Todo, alte Todos des Assistenten wandern in Tasks.
 - **Bricht das Update ab,** nennt die Meldung die Ursache und den Ausweg. Behebe sie und bitte erneut darum. Die
   [Technik-Seite zum Update](/agentic-coding-template-docs/de/technical/install-and-update/update/#bevor-du-anfängst) listet die Ursachen eines Abbruchs
   und die Sonderfälle.

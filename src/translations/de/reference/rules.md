@@ -38,7 +38,7 @@ Backlog-Eintrag). Ein Worker gibt einen solchen Fehler mit seinem Ergebnis zurü
 ihn. Einzelheiten: `topics/feedback.md`.
 
 ## R-work-language
-<!-- source: 6dcc93a20d1ebd99 -->
+<!-- source: db504b4c2aea33b9 -->
 Eine Sprache für die Doku, `.act/` auf Englisch
 summary: Doku in language-docs, unabhängig von der Chat-Sprache; .act/ Englisch; Text von Menschen und englische Fachbegriffe unübersetzt
 
@@ -49,7 +49,7 @@ seiner Originalsprache; ihn zu übersetzen ist ein eigener, ausdrücklicher Auft
 Kopffelder und ihre Werte (`status: open|answered|done`, auch in Beispielen), Konfigurationsschlüssel und -werte,
 Code, Pfade und gängige englische Fachbegriffe (Skill, Worker, Override, Inbox, Backlog, Board, Hook, Commit,
 Branch …, vor allem in Überschriften) bleiben, wie sie sind; eine Datei, deren Zeile 1 `<!-- act:default -->`
-lautet, wird nur über den Inbox-Eintrag `*-translate-scaffold.md` übersetzt.
+lautet, wird nur über die Aufgabe `*-translate-scaffold.md` übersetzt.
 
 ## R-work-second-check
 <!-- source: 21d66839d25f039c -->
@@ -530,12 +530,12 @@ Regeln für den Umgang mit dem Menschen
 summary: Reihenfolge der Inbox, Fragen, Chat-Antworten und -Sprache, Text von Menschen, externe Anfragen
 
 ## R-human-inbox-first
-<!-- source: 5766ca37169e9c3c -->
+<!-- source: 80ea4b0350fe44e0 -->
 Beantwortete Inbox-Einträge zuerst
-summary: beantwortete Inbox-Einträge vor anderer Arbeit abräumen, dann Triage und die eigenen Todos des Assistenten
+summary: beantwortete Inbox-Einträge vor anderer Arbeit abräumen, dann Triage
 
 Inbox-Einträge, die der Mensch schon beantwortet hat, werden vor allem anderen bearbeitet. Ein Eintrag mit
-`triage: open` kommt direkt danach (`R-human-capture`), dann ein offenes Todo mit `by: assistant`.
+`triage: open` kommt direkt danach (`R-human-capture`).
 
 ## R-human-ask
 <!-- source: b68ae26dfebdfcdd -->
@@ -618,15 +618,16 @@ Text, den der Mensch geschrieben hat (Antworten, Kommentare, Entscheidungen), wi
 gelöscht, nur darunter kommentiert.
 
 ## R-human-external
-<!-- source: 9f9af48a68c7d30b -->
+<!-- source: b7830bf57f05e180 -->
 Jede externe Anfrage bekommt eine Antwort
-summary: jede Anfrage von außen wird beantwortet, auch mit einer Absage, ohne sich vorzudrängeln
+summary: jede Anfrage von außen wird beantwortet, auch mit einer Absage, ohne sich vorzudrängeln; eine erwartete Antwort ist ein Aufgabenstand, nie ein Inbox-Todo
 
 Eine Anfrage von außerhalb des Gesprächs (eine andere Sitzung, ein wartender Worker, ein System, das eine Antwort
 erwartet) wird immer beantwortet, auch durch eine Absage; sie drängt sich nicht vor die laufende Arbeit, bleibt aber
-nie unbeantwortet liegen. Eine versprochene Antwort oder eine von einer anderen Sitzung erwartete Gegenprüfung wird
-als Todo (`entries.py new todo`) mit `for:` angelegt, das nennt, auf wen oder was sie wartet (oder `all`), damit das
-Versprechen die Sitzung überlebt.
+nie unbeantwortet liegen. Eine versprochene Antwort oder eine von einer anderen Sitzung erwartete Gegenprüfung kommt
+in den Stand der offenen Aufgabe, zu der sie gehört (`entries.py state <id> --wait`, „waits for <session>: …“), sonst
+in eine neue Aufgabe (`entries.py new task`; im Team-Modus in ihr `## Open`, bis `assign`); nie in ein Inbox-Todo,
+das ist für den Menschen. So überlebt das Versprechen die Sitzung.
 
 ## rules/orchestrator/30-cost.md
 <!-- source: 93566c0b5b6097bc -->

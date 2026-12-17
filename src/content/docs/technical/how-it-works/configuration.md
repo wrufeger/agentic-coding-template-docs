@@ -13,7 +13,7 @@ This page adds the mechanics behind [How configuration works](/agentic-coding-te
 - `init` fills in the values from what it asked or detected.
 - Nothing needs a rebuild: the session-start hook reads the file and reports what changed since the last sync.
 - An update keeps your values.
-- A setting the template's scaffold has and your file lacks: `update.py --plan` names it, `act-update` has the assistant add it, and `act-doctor --inbox` files one todo with the default values (check `config-scaffold`). Where a key is missing, the value that applies meanwhile is named; a check is never changed silently.
+- A setting the template's scaffold has and your file lacks: `update.py --plan` names it, `act-update` has the assistant add it, and `act-doctor --inbox` files one task for the assistant with the default values (check `config-scaffold`). Where a key is missing, the value that applies meanwhile is named; a check is never changed silently.
 
 ## Environment
 
@@ -114,7 +114,7 @@ This page adds the mechanics behind [How configuration works](/agentic-coding-te
 - **Logging:** `logging` and `log-level` write every agent action to `ai.log` at the project root, not versioned.
 - **Feedback:** new projects start with `feedback: confirm`, so nothing is sent without your yes. `feedback: local` makes the project never send anything: `feedback.py --send`, `--direct` and `--add` refuse, reminders never fall due, and a template bug, a hand-written `feedback: <text>` or a recurring finding becomes a backlog entry in the project. See [Sending feedback](/agentic-coding-template-docs/guides/feedback/).
 - **Tips:** `tips` (`never`, `occasionally`, `regularly`) controls how often the session start shows a tip. Your own reminders in `docs/ai/local/reminders.md` are not affected.
-- **Chat shortcuts:** a row `chat:<abbreviation>` with the text it stands for as value (the default row is `chat:...` = "continue (evaluate questions, tasks and whiteboard)", the same in every language; change, add or delete rows freely; `act-update` adds it once where it is missing). The session start names them once, and a message that is only an abbreviation, in any letter case, means its text.
+- **Chat shortcuts:** a row `chat:<abbreviation>` with the text it stands for as value (the default row is `chat:...` = "continue (evaluate questions, tasks and whiteboard)", the same in every language; change, add or delete rows freely; `act-update` adds it once where it is missing). The session start names them once, and a message that is only an abbreviation, in any letter case, means its text. The prompt hook recognises them too and hands the text on with the message (`[act] chat shortcut: <abbreviation> = <text>`), also when the message comes before the session start line, after `/clear` or after compaction; Copilot has no prompt event and keeps the start line.
 - **Roles:** per-role and per-skill overrides of tier and reasoning, and of the Copilot models, see [Tiers and reasoning](/agentic-coding-template-docs/concepts/reasoning/).
 - **Output depth:** `output-depth` (`verbose`, `normal`, `sparse`) controls how much the assistant writes in chat, not what your tool displays.
 

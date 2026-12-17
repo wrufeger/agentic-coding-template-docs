@@ -3,7 +3,7 @@ title: Inbox, Aufgaben und Journal
 description: Was dir in docs/ai/ begegnet - Inbox, Aufgaben, Backlog, Journal, Whiteboard, das Board und die Statuszeile.
 sidebar:
   order: 3
-sourceHash: 1b9f84fbd912ea081cc62161f69c5c28722ecae91898ca6d7206fb2e373f6920
+sourceHash: 39cc96d41f3545c65bacfd8bb85f77271a8fbb7784a43ac31a86869238d46ab5
 ---
 
 import Chat from '../../../../components/Chat.astro';
@@ -25,7 +25,7 @@ Die Inbox ist der eine Ort, an dem etwas auf dich wartet. Jeder Eintrag ist eine
 | :--- | :--- | :--- | :--- |
 | Frage | `Q12` | eine Entscheidung oder Frage an dich | beantworten |
 | Todo | `U3` | ein Schritt, den nur ein Mensch tun kann | erledigen, dann Bescheid sagen |
-| Report | keine | der lesende Bericht eines Werkzeugs, zum Beispiel von `doctor` | lesen |
+| Report | keine | der lesende Bericht eines Werkzeugs, nur wo ein Mensch ihn wollte, zum Beispiel der Übernahmebericht | lesen |
 | Notiz | keine | deine eigene Notiz; der Assistent antwortet darunter | die Antwort lesen |
 
 Jeder Eintrag sagt, für wen er ist: für alle oder für eine Person.
@@ -56,7 +56,7 @@ Eine Notiz bekommt eine Antwort in höchstens drei Zeilen, unter deinen Worten. 
 
 Der Assistent führt diese Einträge. Du liest sie, schreibst sie aber selten.
 
-- **Aufgaben** (`T7`): eine Datei pro offener Aufgabe mit Ziel und Prüfkriterien. Das Board zeigt, ob sie läuft oder wartet.
+- **Aufgaben** (`T7`): eine Datei pro offener Aufgabe mit Ziel und Prüfkriterien. Das Board zeigt, ob sie läuft oder wartet. Arbeit, die ein Werkzeug für den Assistenten anlegt, und eine Antwort, auf die der Assistent wartet, sind ebenfalls Aufgaben, nie ein Todo für dich.
 - **Backlog** (`B5`): eine Idee oder ein Änderungswunsch, der noch nicht gebaut ist. Er wird eine Aufgabe, sobald die Arbeit daran beginnt.
 - **Journal**: eine Datei pro Schritt des Assistenten, benannt nach Datum und Thema, ohne Id.
 

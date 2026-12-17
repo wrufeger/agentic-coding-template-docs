@@ -49,7 +49,7 @@ At `deps` and `full`, a commit that touches a lock file triggers a live lookup o
 
 - An unaccepted finding of severity high or critical holds the commit. The message names package, version, advisory id, severity and fixed version.
 - A lower or unknown severity is only noted.
-- After `git merge`, `git pull` or `git cherry-pick` a finding lands in your inbox; the daily check at session start shows it as a note there. Neither holds anything up.
+- After `git merge`, `git pull` or `git cherry-pick` a finding becomes one todo for you, extended while it is open or answered; the daily check at session start shows it as a note in its start output. Neither holds anything up.
 - A missing tool, or no network, does not stop a commit. It is noted instead. A few failures do hold the commit, see the [special cases](/agentic-coding-template-docs/technical/safety-and-isolation/security-check/#special-cases).
 
 ### What to do with a finding

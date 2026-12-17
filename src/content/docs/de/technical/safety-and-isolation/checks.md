@@ -3,7 +3,7 @@ title: Die Prüfungen im Detail
 description: Wie sich die Prüfungen verhalten, was die aufwendigeren einzeln tun, Ignore-Dateien und warum die Prüfungen keine Sandbox sind.
 sidebar:
   order: 1
-sourceHash: 6ba7376116243acb096b0c3c9f251f066b120cc0d6a992cc7afc8d527ab783ef
+sourceHash: 377ff9bf6dc2eb1b08b7fc39c8909ae12d275dd48c4de2e3ac154829f998cf07
 ---
 
 Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/#prüfungen-block-warn-off): Zeitgrenzen, die aufwendigeren Prüfungen einzeln und was die Prüfungen nicht sind. Die ganze Tabelle der Prüfungen mit ihren Standards steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#checks).
@@ -61,7 +61,14 @@ Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die
 
 - `worker-run-watch` (standardmäßig `warn`, `off` überspringt sie; sie verweigert nie) meldet, wenn ein Skript, ein Programm, Python- oder Node-Inline-Code (`-c`, `-e`) oder ein Programm von der Standardeingabe, das ein Worker gestartet hat, committet, eine Ref bewegt oder eine Datei außerhalb des `Write scope:` jedes laufenden Workers geschrieben hat.
 - Der Worker wird informiert, ebenso der Orchestrator, mit der ID des Workers und bei einem neuen Commit mit dem Weg zurück ([`R-role-worker`](/agentic-coding-template-docs/de/reference/rules/#r-role-worker)).
-- Ein unsicherer Befund wird nur im Vorfallsprotokoll gezählt (eine Zeile mit einer Zahl je Tag). In den Inbox-Bericht des Tages kommt er nur, wenn ein sicherer Befund diesen Bericht öffnet oder der Bericht schon offen ist; unsichere Zeilen allein öffnen keinen. Ein sicherer Befund wird wie oben gemeldet.
+- Ein unsicherer Befund wird nur im Vorfallsprotokoll gezählt (eine Zeile `uncertain findings` mit einer Zahl je Tag); er bleibt dort und wird nicht als Feedback weitergegeben. Ein sicherer Befund wird wie oben gemeldet.
+
+### Vorfallsprotokoll
+
+- In `.act-local/incidents.jsonl` stehen nur echte Fehler: ein Zurücksetzen durch `protected-watch` oder dessen Scheitern, eine abgestürzte oder langsame Prüfung, ein `warn`, das einen Aufruf auf eine Geheimnisdatei durchließ, eine Eskalation und ein Modellwechsel. Es hält Zeit, Art, Quelle, Rolle und eine kurze Meldung, nie einen Befehl oder Pfad. Eine Sperre wird nicht protokolliert, sondern gezählt.
+- Der nächste Sitzungsstart gibt die neuen Zeilen als Feedback weiter, nicht als Inbox-Bericht: gleiche Zeilen werden ein Eintrag der Art `incident` im Postausgang, nur wenn die Datenschutzprüfung sie durchlässt. Mit `feedback: local` wird jeder stattdessen ein Backlog-Eintrag; mit `feedback: off` wird nichts übergeben.
+- Ein Name, den ein Projekt selbst gewählt hat (das Prüfmodul eines Packages, eine eigene Rolle oder ein eigenes Tier), geht als `other` hinaus. Ein gescheitertes Zurücksetzen (`restore-failed`) legt außerdem einmal ein Todo für dich an, in jedem Modus.
+- Übergebene Zeilen bleiben 30 Tage. `ACT_INCIDENT_LOG=off` in der Umgebung schreibt und übergibt für einen Lauf nichts.
 
 ### worker-scope-overlap
 
@@ -130,6 +137,7 @@ Diese laufen in `act-doctor` und verweigern nie; der zweite Teil von `own-rules-
   - Der Doctor nennt einen lokalen Skill, der einen gleichnamigen Template-Skill überschreibt, bis du ihn mit `python .act/scripts/doctor.py --accept skill:<name>` behältst. Ein behaltener erscheint als veraltet, wenn sich der Template-Skill ändert.
   - Nach einem Update hält `act-update` die neuen und geänderten Regeln und Skills gegen deine eigenen Regeln, Overrides und Skills in einer Inbox-Frage: verwerfen, behalten oder anpassen. Nichts wird gelöscht.
 - **`entry-waits-done`** und **`decision-no-question`** sind Vermerke des Doctors zu Arbeitseinträgen: eine offene Aufgabe oder ein Backlog-Eintrag, dessen Abschnitt `## Open` einen erledigten Eintrag nennt, und ein Kopf `decision: open` ohne genannte offene Frage.
+- **`--inbox`:** Befunde ohne Entscheidung sind kein Inbox-Bericht; der Doctor schreibt sie als einen Journal-Eintrag, nur wenn sich die Menge seit seinem letzten Lauf geändert hat. Ein Tier-Vorschlag trägt die Zahlen der Rolle in der Frage. Einstellungen, die das Gerüst hat und `docs/ai/config.md` fehlen, werden ein Task für den Assistenten.
 - **Sperren im Auto-Modus:** Mit `--inbox` fragt der Doctor außerdem, wenn der Auto-Modus Aufrufe 3-mal innerhalb von 7 Tagen sperrt (gezählt je Tag, Rolle und Werkzeugname, nur Zahlen). Die Optionen sind, den Aufruf zu erlauben, den Ablauf zu ändern oder nichts zu tun; er fragt höchstens einmal in 7 Tagen.
 - **`memory-dead-ref`** und **`memory-size`** sind Vermerke zum eigenen Gedächtnis des Werkzeugs (`~/.claude/projects/<project folder>/memory/`) nach [`R-work-memory`](/agentic-coding-template-docs/de/reference/rules/#r-work-memory): Dieses Gedächtnis hält nur Fakten über dich und deinen Rechner, und was für jeden Klon gilt, wird zur eigenen Regel oder zu einem Learning.
   - `memory-dead-ref` nennt einen Eintrag, der eine Datei, ein Script oder eine Regel anführt, die das Projekt nicht mehr hat; `memory-size` nennt ein Gedächtnis mit mehr als 50 Einträgen.
