@@ -39,10 +39,10 @@
   },
   "template": {
     "version": "2.9.0",
-    "commit": "321ed68f6f1fc86ef680f97e6dd82d5c224bac4a",
+    "commit": "0e4a666116a71e63ec5d617c016557ab4757a292",
     "source": "D:/dev/rufeger/agentic-coding-template",
     "ref": "main",
-    "manifest_sha256": "6a576a466f0286080827660221d4bd259ee463b9437fe841655b4d2435cc20b3",
+    "manifest_sha256": "4344e43acaa7d1b1c1435868941df25399a6ba0bb5bcaf3cf4c6270a0ec596a3",
     "source_fingerprint": ""
   },
   "copies": {
@@ -56,7 +56,7 @@
     },
     ".claude/skills/act-audit-docs/SKILL.md": {
       "source": ".act/skills/act-audit-docs/SKILL.md",
-      "sha256": "1f437240bed2cac97b2036c8402567d9cdc1fdc72f67a56ec357f47e5ff1386b"
+      "sha256": "6efb483d005ef9d37b92b85ffdf09bada71cd618b308ba35cb5e3218cb59cf43"
     },
     ".claude/skills/act-bug/SKILL.md": {
       "source": ".act/skills/act-bug/SKILL.md",
@@ -64,7 +64,7 @@
     },
     ".claude/skills/act-commit/SKILL.md": {
       "source": ".act/skills/act-commit/SKILL.md",
-      "sha256": "17dbe657024d31f0df0ffbbe6bae343c884c9069c4d150cd0b3d013dba7e9357"
+      "sha256": "4f2450e9cb9567ebf2d492d835df8438a8a133164e12b71d4a7c42f24816bbde"
     },
     ".claude/skills/act-deps/SKILL.md": {
       "source": ".act/skills/act-deps/SKILL.md",
@@ -84,7 +84,7 @@
     },
     ".claude/skills/act-doctor/SKILL.md": {
       "source": ".act/skills/act-doctor/SKILL.md",
-      "sha256": "3a5a1e19c85483cb116d4274d5022dd269a4573c244cb9c51bfc5bdfcda0d712"
+      "sha256": "f7e8f8b594702491bcf1a4a1367453b6ebbebb039d56873056e1975c345a3b4e"
     },
     ".claude/skills/act-export-settings/SKILL.md": {
       "source": ".act/skills/act-export-settings/SKILL.md",
@@ -132,7 +132,7 @@
     },
     ".claude/skills/act-setup/SKILL.md": {
       "source": ".act/skills/act-setup/SKILL.md",
-      "sha256": "e7ffb3a50ea76181bc544e9343c8ef210a5548ffeddabf74c8b38a937554be69"
+      "sha256": "a6b686af655ba0f36d9da661e1eb7a96a71b082a8da0b6dfd06e0584bf1eba8b"
     },
     ".claude/skills/act-test-gap/SKILL.md": {
       "source": ".act/skills/act-test-gap/SKILL.md",
@@ -152,7 +152,7 @@
     },
     ".claude/skills/act-handover/SKILL.md": {
       "source": ".act/skills/act-handover/SKILL.md",
-      "sha256": "312175dc256ea2945141ea19208dc0edf7642cc30cc4ae6816d0fee1ce12f098"
+      "sha256": "754e520860232df2f0009056676486e9e5fea53d6ee2866402aced8c614ddd52"
     },
     ".claude/skills/act-integrations/references/catalog.md": {
       "source": ".act/skills/act-integrations/references/catalog.md",
@@ -180,7 +180,7 @@
     },
     ".claude/skills/act-audit-docs/references/workflow.md": {
       "source": ".act/skills/act-audit-docs/references/workflow.md",
-      "sha256": "1edf118ed3da9b92b36d166163cf90a5c57f8657a8b9a73fc096928d4d80e007"
+      "sha256": "bbdc93d34a72a4d720ee2f4eae21d33506e14377560b6c9f8061577163b96993"
     },
     ".claude/skills/act-compact/SKILL.md": {
       "source": ".act/skills/act-compact/SKILL.md",
@@ -208,11 +208,11 @@
     },
     ".claude/skills/act-adopt/references/content-entries.md": {
       "source": ".act/skills/act-adopt/references/content-entries.md",
-      "sha256": "e6df87e8cd9fcb55bd0148876df7b075cca5b19d9989f91bfebe52537877b6fc"
+      "sha256": "6c67fe8d4d21642afa5a088ccf307301923c03a336aabcc23e9159c901292a93"
     },
     ".claude/skills/act-adopt/references/harvest.md": {
       "source": ".act/skills/act-adopt/references/harvest.md",
-      "sha256": "c1c6c6da3028c2ba981b7a17a08cdf51a51b32f785a445ae037305bae37029a6"
+      "sha256": "cdba1c4ee4172b8adf1db1ce61bbad81c0465ad5094a962a8f349e6a8ffb6f55"
     },
     ".claude/skills/act-adopt/references/sighting.md": {
       "source": ".act/skills/act-adopt/references/sighting.md",
@@ -224,11 +224,11 @@
     },
     ".claude/skills/act-adopt/SKILL.md": {
       "source": ".act/skills/act-adopt/SKILL.md",
-      "sha256": "a468c5d76441b454a8cb0ad603a193a7f2155e276ad7689f8ac748b2d7afc13d"
+      "sha256": "241e16bd8b343e83a80bcfb4aa5ce5fd8018c43e7c52dc88a4ac77516b50f36f"
     },
     ".claude/skills/act-adopt/references/commit-groups.md": {
       "source": ".act/skills/act-adopt/references/commit-groups.md",
-      "sha256": "793b3b9861fdf0d5aa87dfa00d2563164b984969f9d3b791c3eb1b6e290da4ac"
+      "sha256": "d45ff26b1ab5cdea94eb07923f8e43e28e6ee33922e0a690eb2a388876c886d4"
     },
     ".claude/skills/act-packages/SKILL.md": {
       "source": ".act/skills/act-packages/SKILL.md",
