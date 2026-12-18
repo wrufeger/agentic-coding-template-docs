@@ -1,7 +1,7 @@
 ---
 title: Einführung
 description: Der Befehl /act, welcher Skill welches Format liest, die Details je Werkzeug und was die Regeln kosten.
-sourceHash: 26e3b1faf123d602771827a89ce87173dda8dd1059a47734fbbaa8e5143e088b
+sourceHash: 100711bad5bd466d551ccffc7da0ed051dc37c866225e8303a68021a560d671e
 sidebar:
   order: 0
 ---
@@ -42,5 +42,7 @@ Welche Prüfungen unter Copilot laufen, beschreibt [Wo die Prüfungen laufen](/a
 
 ## Was die Regeln kosten
 
-- Die Regeln werden zu Beginn jeder Sitzung geladen: mit einem Coding-Regelsatz etwa 7.000 bis 8.000 Tokens.
-- Jeder Sub-Agent lädt etwa halb so viel, weil er die Orchestrator-Regeln auslässt.
+- Die Regeln werden zu Beginn jeder Sitzung geladen: etwa 17.000 Tokens für die sieben Regeldateien des Templates (46.000 Zeichen).
+- Ein angekreuzter Coding-Regelsatz kommt dazu: ein großer, der an Dateitypen hängt (etwa `nuxt` oder `python`), erst wenn eine passende Datei gelesen oder geschrieben wird, die anderen (etwa `sql`, `ci`, `docker` und kleine Sätze) bei jedem Start.
+- Wie weniger geladen wird: [Kleinerer Start-Kontext](/agentic-coding-template-docs/de/technical/how-it-works/configuration/#kleinerer-start-kontext).
+- Ein Sub-Agent in einer Rolle des Templates lädt etwa die Hälfte dieser Regeldateien, weil er die Orchestrator-Regeln auslässt.

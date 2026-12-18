@@ -62,7 +62,7 @@ A question is one file per question. Its heading is the question itself, ending 
 
 Then 2-5 options as lines `- **a)** …` (not a numbered list), one or two lines each with the effort, and a blank line before, between and after them. A recommended option always comes first, as a), and is marked `(Recommended)` right after the letter (`(Empfehlung)` with `language-docs: de`), not in bold, its reason closing the line in one sentence.
 
-Decisions that belong together may stand as numbered parts in one file (`**1. PART**`, options below it); the answer then reads `Q<n> 1a 2b`. A question without sensible options stays free text.
+Decisions that belong together may stand as numbered parts in one file (`**1. PART**`, options below it, starting again at a) in every part); the answer then reads `Q<n> 1a 2b`. A question without sensible options stays free text.
 
 `entries.py new question` ends the file with an empty `**Answer:**` label (`**Antwort:**` with `language-docs: de`); the answer goes below it.  Before booking one, the assistant reads the file again so it never lands under a second label.
 

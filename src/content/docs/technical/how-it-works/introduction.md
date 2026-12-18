@@ -41,5 +41,7 @@ Which checks run under Copilot is described in [Where the checks run](/agentic-c
 
 ## What the rules cost
 
-- The rules load at the start of every session: roughly 7,000 to 8,000 tokens with one coding rule set.
-- Each sub-agent loads about half as much, because it skips the orchestrator rules.
+- The rules load at the start of every session: roughly 17,000 tokens for the template's seven rule files (46,000 characters).
+- A checked coding rule set adds to that: a large one tied to file types (such as `nuxt` or `python`) only once a matching file is read or written, the others (such as `sql`, `ci`, `docker` and small sets) at every start.
+- How to load less: [Smaller start context](/agentic-coding-template-docs/technical/how-it-works/configuration/#smaller-start-context).
+- A sub-agent in one of the template's roles loads about half of these rule files, because it skips the orchestrator rules.

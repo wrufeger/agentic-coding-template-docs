@@ -118,6 +118,22 @@ This page adds the mechanics behind [How configuration works](/agentic-coding-te
 - **Roles:** per-role and per-skill overrides of tier and reasoning, and of the Copilot models, see [Tiers and reasoning](/agentic-coding-template-docs/concepts/reasoning/).
 - **Output depth:** `output-depth` (`verbose`, `normal`, `sparse`) controls how much the assistant writes in chat, not what your tool displays.
 
+## Smaller start context
+
+Every session starts with the rules, the lists of skills, roles and tools, and the hints of your MCP servers, before you type anything. In Claude Code, `/context` shows each part with its size.
+
+- **The template's part:** `profile` leaves out skills and roles, `exclude` also single rule files by name, `artifacts: off` leaves out the `Artifact` tool, and a coding rule set you uncheck in `docs/project/coding_rules.md` is not loaded.
+- **Claude Code's part:** the switches below. They belong to Claude Code, not to `config.md`.
+
+| What loads | Switch | Where |
+| :--- | :--- | :--- |
+| Skills of your claude.ai account | `"syncClaudeAiSkills": false` | `.claude/settings.local.json` or `~/.claude/settings.json`, not the project's `.claude/settings.json` |
+| The `Workflow` tool | `"disableWorkflows": true` | `.claude/settings.json` |
+| One MCP server or claude.ai connector | `/mcp`, then "Disable" | applies to this project only |
+| All claude.ai connectors | `"disableClaudeAiConnectors": true` | any settings file |
+
+In the project that maintains the template, switching off the account skills, the `Workflow` tool and three connectors saved about 5,600 tokens per start (72,300 to 66,700). Switch off only what the project does not use; the effect shows in the next session.
+
 ## Special cases
 
 - **Remote helper as update source:** the daily check's `git ls-remote` allows only the `file`, `git`, `http`, `https` and `ssh` protocols. A source behind another remote helper (such as `ext::`) gets no note at session start; `act-update` itself is unchanged.

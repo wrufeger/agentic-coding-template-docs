@@ -3,7 +3,7 @@ title: Inbox, Aufgaben und Journal
 description: Ordner, Kopffelder, Statusablauf, Archiv, Compacting und Id-Vergabe hinter den Einträgen unter docs/ai/.
 sidebar:
   order: 1
-sourceHash: 23f234f67537c59e13b24d66f8a866079b0a67fe2638ea1a6d326458c6e42c23
+sourceHash: 53da299843aa6800b0627488cfbc218f239b5404d4ab035b2d4d24bece52e109
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/concepts/work-entries/): die Dateien und ihre Kopffelder, den Statusablauf, wie Archiv und Compacting arbeiten und wann ein Eintrag seine Id bekommt.
@@ -63,7 +63,7 @@ Eine Frage ist eine Datei pro Frage. Ihre Überschrift ist die Frage selbst und 
 
 Dann 2-5 Optionen als Zeilen `- **a)** …` (keine nummerierte Liste), je ein bis zwei Zeilen mit dem Aufwand, mit einer Leerzeile davor, dazwischen und danach. Eine empfohlene Option steht immer zuerst, als a), und ist direkt hinter dem Buchstaben mit `(Recommended)` markiert (`(Empfehlung)` bei `language-docs: de`), nicht fett; ihr Grund schließt die Zeile in einem Satz ab.
 
-Zusammengehörige Entscheidungen dürfen als nummerierte Teile in einer Datei stehen (`**1. PART**`, Optionen darunter); die Antwort lautet dann `Q<n> 1a 2b`. Eine Frage ohne sinnvolle Optionen bleibt freier Text.
+Zusammengehörige Entscheidungen dürfen als nummerierte Teile in einer Datei stehen (`**1. PART**`, Optionen darunter, in jedem Teil wieder ab a)); die Antwort lautet dann `Q<n> 1a 2b`. Eine Frage ohne sinnvolle Optionen bleibt freier Text.
 
 `entries.py new question` beendet die Datei mit einem leeren Label `**Answer:**` (`**Antwort:**` bei `language-docs: de`); die Antwort kommt darunter.  Vor dem Verbuchen liest der Assistent die Datei erneut, damit sie nie unter einem zweiten Label landet.
 

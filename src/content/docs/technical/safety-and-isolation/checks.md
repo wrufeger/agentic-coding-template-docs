@@ -62,7 +62,7 @@ This page adds the mechanics behind the checks of [How configuration works](/age
 - `worker-run-watch` (`warn` by default, `off` skips it; it never refuses) reports when a script, a program, Python or Node inline code (`-c`, `-e`) or a program from standard input that a worker started committed, moved a ref or wrote a file outside the `Write scope:` of every running worker.
 - The worker is told, and the orchestrator too, with the worker's id and, for a new commit, the way back ([`R-role-worker`](/agentic-coding-template-docs/reference/rules/#r-role-worker)).
 - The sibling check `worker-git-write` also refuses a worker's `git update-ref` and a writing `git symbolic-ref`, `git tag` or `git config`.
-- An uncertain finding is only counted in the incident log (one row `uncertain findings` with a number per day); it stays there and is not handed on as feedback. A certain finding is reported as above.
+- An uncertain finding is only counted in the incident log (as `uncertain findings`); it stays there and is not handed on as feedback. A certain finding is reported as above.
 
 ### Incident log
 
@@ -73,10 +73,14 @@ This page adds the mechanics behind the checks of [How configuration works](/age
 
 ### Hook time limit
 
-- Every Bash hook command has a time limit, so a hanging Python can no longer lock a session. Each Python candidate gets at most 3 seconds to start, and `dispatch.py` gets what is left of 9 seconds (14 at session start). The limit works only where `/usr/bin/timeout` and bash 5 exist; without them the command behaves as before. It covers hook commands only, not other script calls.
+- Every Bash hook command has a time limit, so a hanging Python can no longer lock a session. It starts Python once, with `.act/hooks/start.py`, and has 9 seconds for it (14 at session start). The limit works only where `/usr/bin/timeout` and bash 5 exist; without them the command has no limit. It covers hook commands only, not other script calls.
+- The first interpreter the shell finds is started: on Windows `py -3`, then `python3`, then `python`; elsewhere `python3`, `python`, `py -3`. One that does not start (older than Python 3.9, not runnable) is skipped for the next.
+- A search probe of at most 3 seconds per candidate runs before the start only for the Store placeholder under `WindowsApps`, in a bash before 4, and for ten minutes after a hang or a start that failed for another reason than a too old Python.
 - When time runs out, the call goes through with a plain message to you instead of blocking the session. That step was then not checked, which is why the event is recorded and reported.
 - The event is recorded in `.act-local/hook-timeouts.jsonl` (time, hook event, stage, interpreter; never a command or a path). The next session start or prompt names it once in an `[act] hook-timeout:` line and files it in the incident log as kind `hook-timeout`, which goes out as feedback like any other incident. The assistant tells you in plain words and starts `act-bug`.
-- A Python that started after a stalled one is tried first for ten minutes. Shortly before the limit, `dispatch.py` writes the stacks of all its threads to `.act-local/hook-stacks.log`; the file stays on your machine.
+- One kind of call is refused instead of let through (Windows): it names a path on another computer (`//host/share`, `\\host\share`, `file://host/share`), and a check still waits on that path as the hook time runs out. The refusal names the check and the path.
+- This computer's own names do not count for that, and a path put together at run time is not seen.
+- A Python that ran after another one had hung or failed is tried first for ten minutes. Shortly before the limit, `dispatch.py` writes the stacks of all its threads to `.act-local/hook-stacks.log`; the file stays on your machine.
 
 ### worker-scope-overlap
 

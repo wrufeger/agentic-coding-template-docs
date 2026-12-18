@@ -3,7 +3,7 @@ title: Die Prüfungen im Detail
 description: Wie sich die Prüfungen verhalten, was die aufwendigeren einzeln tun, Ignore-Dateien und warum die Prüfungen keine Sandbox sind.
 sidebar:
   order: 1
-sourceHash: 91075baef12045689abd7a7d1083bae10471960d6952043a539ef9e1b2c5ce53
+sourceHash: e28d6fb5b1378b066ce6fefaf1f79089df8b1c9bb8293936d599fe9adfa2bad0
 ---
 
 Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/#prüfungen-block-warn-off): Zeitgrenzen, die aufwendigeren Prüfungen einzeln und was die Prüfungen nicht sind. Die ganze Tabelle der Prüfungen mit ihren Standards steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#checks).
@@ -62,7 +62,8 @@ Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die
 
 - `worker-run-watch` (standardmäßig `warn`, `off` überspringt sie; sie verweigert nie) meldet, wenn ein Skript, ein Programm, Python- oder Node-Inline-Code (`-c`, `-e`) oder ein Programm von der Standardeingabe, das ein Worker gestartet hat, committet, eine Ref bewegt oder eine Datei außerhalb des `Write scope:` jedes laufenden Workers geschrieben hat.
 - Der Worker wird informiert, ebenso der Orchestrator, mit der ID des Workers und bei einem neuen Commit mit dem Weg zurück ([`R-role-worker`](/agentic-coding-template-docs/de/reference/rules/#r-role-worker)).
-- Ein unsicherer Befund wird nur im Vorfallsprotokoll gezählt (eine Zeile `uncertain findings` mit einer Zahl je Tag); er bleibt dort und wird nicht als Feedback weitergegeben. Ein sicherer Befund wird wie oben gemeldet.
+- Die verwandte Prüfung `worker-git-write` verweigert einem Worker außerdem `git update-ref` und ein schreibendes `git symbolic-ref`, `git tag` oder `git config`.
+- Ein unsicherer Befund wird nur im Vorfallsprotokoll gezählt (als `uncertain findings`); er bleibt dort und wird nicht als Feedback weitergegeben. Ein sicherer Befund wird wie oben gemeldet.
 
 ### Vorfallsprotokoll
 
@@ -73,10 +74,14 @@ Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die
 
 ### Hook-Zeitgrenze
 
-- Jeder Bash-Hook-Befehl hat eine Zeitgrenze, damit ein hängendes Python keine Sitzung mehr sperrt. Jeder Python-Kandidat bekommt höchstens 3 Sekunden zum Starten, und `dispatch.py` bekommt, was von 9 Sekunden übrig ist (14 beim Sitzungsstart). Die Grenze wirkt nur dort, wo `/usr/bin/timeout` und bash 5 vorhanden sind; ohne sie verhält sich der Befehl wie bisher. Sie gilt nur für Hook-Befehle, nicht für andere Script-Aufrufe.
+- Jeder Bash-Hook-Befehl hat eine Zeitgrenze, damit ein hängendes Python keine Sitzung mehr sperrt. Er startet Python einmal, mit `.act/hooks/start.py`, und hat dafür 9 Sekunden (14 beim Sitzungsstart). Die Grenze wirkt nur dort, wo `/usr/bin/timeout` und bash 5 vorhanden sind; ohne sie hat der Befehl keine Grenze. Sie gilt nur für Hook-Befehle, nicht für andere Script-Aufrufe.
+- Gestartet wird der erste Interpreter, den die Shell findet: unter Windows `py -3`, dann `python3`, dann `python`; sonst `python3`, `python`, `py -3`. Einer, der nicht startet (älter als Python 3.9, nicht ausführbar), wird zugunsten des nächsten übersprungen.
+- Eine Suchprobe von höchstens 3 Sekunden je Kandidat läuft vor dem Start nur beim Store-Platzhalter unter `WindowsApps`, in einer bash vor Version 4 und zehn Minuten lang nach einem Hänger oder einem Start, der aus einem anderen Grund als einem zu alten Python scheiterte.
 - Läuft die Zeit ab, geht der Aufruf mit einer einfachen Meldung an dich durch, statt die Sitzung zu blockieren. Dieser Schritt wurde dann nicht geprüft; deshalb wird das Ereignis festgehalten und gemeldet.
 - Das Ereignis steht in `.act-local/hook-timeouts.jsonl` (Zeit, Hook-Ereignis, Stufe, Interpreter; nie ein Befehl oder Pfad). Der nächste Sitzungsstart oder Prompt nennt es einmal in einer `[act] hook-timeout:`-Zeile und trägt es als Art `hook-timeout` ins Vorfallsprotokoll ein; von dort geht es wie jeder andere Vorfall als Feedback hinaus. Der Assistent sagt es dir in einfachen Worten und startet `act-bug`.
-- Ein Python, das nach einem hängenden gestartet ist, wird zehn Minuten lang zuerst versucht. Kurz vor der Grenze schreibt `dispatch.py` die Stacks aller seiner Threads nach `.act-local/hook-stacks.log`; die Datei bleibt auf deinem Rechner.
+- Eine Art von Aufruf wird verweigert statt durchgelassen (Windows): Er nennt einen Pfad auf einem anderen Rechner (`//host/share`, `\\host\share`, `file://host/share`), und eine Prüfung wartet noch auf diesen Pfad, wenn die Zeit des Hooks abläuft. Die Verweigerung nennt die Prüfung und den Pfad.
+- Die eigenen Namen dieses Rechners zählen dabei nicht, und ein erst zur Laufzeit zusammengesetzter Pfad wird nicht erkannt.
+- Ein Python, das lief, nachdem ein anderes hing oder scheiterte, wird zehn Minuten lang zuerst versucht. Kurz vor der Grenze schreibt `dispatch.py` die Stacks aller seiner Threads nach `.act-local/hook-stacks.log`; die Datei bleibt auf deinem Rechner.
 
 ### worker-scope-overlap
 

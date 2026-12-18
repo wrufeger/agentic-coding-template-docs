@@ -3,7 +3,7 @@ title: Konfiguration im Detail
 description: Wie docs/ai/config.md gelesen und bearbeitet wird, Umgebungs-Overrides und die Mechanik hinter den Gruppen.
 sidebar:
   order: 4
-sourceHash: 4f3729315e12eadd3ab98a8ce3ada5c9944e94ce7d4848efdd94d449fb6d52d0
+sourceHash: d8f6564be9b9554b1bcd1627fc7b3571c4370fc89ed5e30607e8f480c54c87b6
 ---
 
 Diese Seite ergänzt die Mechanik hinter [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/): wie die Datei gelesen und bearbeitet wird und was hinter den Gruppen liegt. Jeder Schlüssel mit seinen erlaubten Werten steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/). Die Prüfungen haben [eine eigene Seite](/agentic-coding-template-docs/de/technical/safety-and-isolation/checks/).
@@ -118,6 +118,22 @@ Diese Seite ergänzt die Mechanik hinter [So funktioniert die Konfiguration](/ag
 - **Chat shortcuts:** eine Zeile `chat:<abbreviation>` mit dem Text, für den sie steht, als Wert (die Standardzeile ist `chat:...` = „continue (evaluate questions, tasks and whiteboard)“, in jeder Sprache gleich; Zeilen lassen sich frei ändern, ergänzen oder löschen; `act-update` trägt sie einmal ein, wo sie fehlt). Der Sitzungsstart nennt sie einmal, und eine Nachricht, die nur eine Abkürzung ist, in beliebiger Groß- und Kleinschreibung, bedeutet ihren Text. Auch der Prompt-Hook erkennt sie und reicht den Text mit der Nachricht weiter (`[act] chat shortcut: <abbreviation> = <text>`), ebenso wenn die Nachricht vor der Sitzungsstart-Zeile, nach `/clear` oder nach einer Verdichtung kommt; Copilot hat kein Prompt-Ereignis und behält die Startzeile.
 - **Roles:** Überschreibungen von Tier und Reasoning je Rolle und Skill sowie der Copilot-Modelle, siehe [Tiers und Reasoning](/agentic-coding-template-docs/de/concepts/reasoning/).
 - **Output depth:** `output-depth` (`verbose`, `normal`, `sparse`) steuert, wie viel der Assistent im Chat schreibt, nicht was dein Werkzeug anzeigt.
+
+## Kleinerer Start-Kontext
+
+Jede Sitzung beginnt mit den Regeln, den Listen der Skills, Rollen und Werkzeuge und den Hinweisen deiner MCP-Server, bevor du etwas eingibst. In Claude Code zeigt `/context` jeden Teil mit seiner Größe.
+
+- **Der Teil des Templates:** `profile` lässt Skills und Rollen weg, `exclude` auch einzelne Regeldateien nach Namen, `artifacts: off` das Werkzeug `Artifact`, und ein Coding-Regelsatz, den du in `docs/project/coding_rules.md` abwählst, wird nicht geladen.
+- **Der Teil von Claude Code:** die Schalter unten. Sie gehören zu Claude Code, nicht zu `config.md`.
+
+| Was lädt | Schalter | Wo |
+| :--- | :--- | :--- |
+| Skills deines claude.ai-Kontos | `"syncClaudeAiSkills": false` | `.claude/settings.local.json` oder `~/.claude/settings.json`, nicht die `.claude/settings.json` des Projekts |
+| Das Werkzeug `Workflow` | `"disableWorkflows": true` | `.claude/settings.json` |
+| Ein MCP-Server oder claude.ai-Connector | `/mcp`, dann „Disable“ | gilt nur für dieses Projekt |
+| Alle claude.ai-Connectoren | `"disableClaudeAiConnectors": true` | jede Settings-Datei |
+
+Im Projekt, das das Template pflegt, sparte das Abschalten der Konto-Skills, des Werkzeugs `Workflow` und dreier Connectoren etwa 5.600 Tokens je Start (72.300 auf 66.700). Schalte nur ab, was das Projekt nicht braucht; die Wirkung zeigt sich in der nächsten Sitzung.
 
 ## Sonderfälle
 
