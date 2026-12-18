@@ -73,7 +73,10 @@ This page adds the mechanics behind the checks of [How configuration works](/age
 
 ### Hook time limit
 
-- Every Bash hook command has a time limit, so a hanging Python can no longer lock a session. It starts Python once, with `.act/hooks/start.py`, and has 9 seconds for it (14 at session start). The limit works only where `/usr/bin/timeout` and bash 5 exist; without them the command has no limit. It covers hook commands only, not other script calls.
+- Every Bash hook command has a time limit, so a hanging Python can no longer lock a session. It starts Python once, with `.act/hooks/start.py`, and has 9 seconds for it (14 at session start), one second less in a shell other than bash.
+- The limit works only where `/usr/bin/timeout` exists and the shell can read the clock (bash 5, or another shell with `date`); otherwise the command has no limit. It covers hook commands only, not other script calls.
+- The hook commands run in every POSIX shell. Claude Code starts them with `sh` on Linux and macOS, and on Debian and Ubuntu that is dash. An error of the shell while a hook command runs never blocks a session. In version 2.9.1 it did; see [the way out](/agentic-coding-template-docs/getting-started/update/#session-locked-after-the-update-to-291).
+- GitHub Copilot on Windows runs a PowerShell form of the commands. It starts Python once as well, but has no time limit of its own: Copilot lets a call through when its own limit runs out.
 - The first interpreter the shell finds is started: on Windows `py -3`, then `python3`, then `python`; elsewhere `python3`, `python`, `py -3`. One that does not start (older than Python 3.9, not runnable) is skipped for the next.
 - A search probe of at most 3 seconds per candidate runs before the start only for the Store placeholder under `WindowsApps`, in a bash before 4, and for ten minutes after a hang or a start that failed for another reason than a too old Python.
 - When time runs out, the call goes through with a plain message to you instead of blocking the session. That step was then not checked, which is why the event is recorded and reported.

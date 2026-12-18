@@ -3,7 +3,7 @@ title: Die Prüfungen im Detail
 description: Wie sich die Prüfungen verhalten, was die aufwendigeren einzeln tun, Ignore-Dateien und warum die Prüfungen keine Sandbox sind.
 sidebar:
   order: 1
-sourceHash: e28d6fb5b1378b066ce6fefaf1f79089df8b1c9bb8293936d599fe9adfa2bad0
+sourceHash: 7729d34b9379e6287d432ecae4248758cf53b7b9b75e5e286ed9ec3a61c49c23
 ---
 
 Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/#prüfungen-block-warn-off): Zeitgrenzen, die aufwendigeren Prüfungen einzeln und was die Prüfungen nicht sind. Die ganze Tabelle der Prüfungen mit ihren Standards steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#checks).
@@ -74,7 +74,10 @@ Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die
 
 ### Hook-Zeitgrenze
 
-- Jeder Bash-Hook-Befehl hat eine Zeitgrenze, damit ein hängendes Python keine Sitzung mehr sperrt. Er startet Python einmal, mit `.act/hooks/start.py`, und hat dafür 9 Sekunden (14 beim Sitzungsstart). Die Grenze wirkt nur dort, wo `/usr/bin/timeout` und bash 5 vorhanden sind; ohne sie hat der Befehl keine Grenze. Sie gilt nur für Hook-Befehle, nicht für andere Script-Aufrufe.
+- Jeder Bash-Hook-Befehl hat eine Zeitgrenze, damit ein hängendes Python keine Sitzung mehr sperrt. Er startet Python einmal, mit `.act/hooks/start.py`, und hat dafür 9 Sekunden (14 beim Sitzungsstart), in einer anderen Shell als bash eine Sekunde weniger.
+- Die Grenze wirkt nur dort, wo es `/usr/bin/timeout` gibt und die Shell die Uhr lesen kann (bash 5 oder eine andere Shell mit `date`); sonst hat der Befehl keine Grenze. Sie gilt nur für Hook-Befehle, nicht für andere Script-Aufrufe.
+- Die Hook-Befehle laufen in jeder POSIX-Shell. Claude Code startet sie unter Linux und macOS mit `sh`, und auf Debian und Ubuntu ist das dash. Ein Fehler der Shell beim Ausführen eines Hook-Befehls sperrt nie eine Sitzung. In Version 2.9.1 war das anders; siehe [der Weg aus der Sperre](/agentic-coding-template-docs/de/getting-started/update/#sitzung-gesperrt-nach-dem-update-auf-291).
+- GitHub Copilot unter Windows führt eine PowerShell-Fassung der Befehle aus. Auch sie startet Python einmal, hat aber keine eigene Zeitgrenze: Copilot lässt einen Aufruf durch, wenn seine eigene Grenze abläuft.
 - Gestartet wird der erste Interpreter, den die Shell findet: unter Windows `py -3`, dann `python3`, dann `python`; sonst `python3`, `python`, `py -3`. Einer, der nicht startet (älter als Python 3.9, nicht ausführbar), wird zugunsten des nächsten übersprungen.
 - Eine Suchprobe von höchstens 3 Sekunden je Kandidat läuft vor dem Start nur beim Store-Platzhalter unter `WindowsApps`, in einer bash vor Version 4 und zehn Minuten lang nach einem Hänger oder einem Start, der aus einem anderen Grund als einem zu alten Python scheiterte.
 - Läuft die Zeit ab, geht der Aufruf mit einer einfachen Meldung an dich durch, statt die Sitzung zu blockieren. Dieser Schritt wurde dann nicht geprüft; deshalb wird das Ereignis festgehalten und gemeldet.

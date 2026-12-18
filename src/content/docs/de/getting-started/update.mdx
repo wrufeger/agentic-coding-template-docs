@@ -3,7 +3,7 @@ title: Update
 description: Einen neueren Stand des Templates mit act-update in ein Projekt holen.
 sidebar:
   order: 4
-sourceHash: 6a1714b9eb2bb3c45d5e122e03319decd31315dcfff468e7baf3fbc64b280c61
+sourceHash: 45820ae9704dcf4cb2bba863c6895378c46a0c81b27225dd227472856dad1958
 ---
 
 import Chat from '../../../../components/Chat.astro';
@@ -59,6 +59,18 @@ Nimm `release`, außer du willst der Entwicklung des Templates folgen.
   Nach geänderten Regeldateien (`CLAUDE.md` und was sie importiert) liest die Sitzung sie erst nach der Nacharbeit, per
   `/clear` an der Aufgabengrenze oder in einer neuen Sitzung; die Nacharbeit erledigt zuerst der Skill `act-update`.
   Sonst ist kein Neustart nötig, weil Claude Code Hooks, Rollen und Skills selbst neu lädt.
+
+## Sitzung gesperrt nach dem Update auf 2.9.1
+
+Auf Debian, Ubuntu und anderen Systemen, deren `sh` dash ist, sperrt Version 2.9.1 in Claude Code jede Eingabe mit der
+Meldung `Bad substitution`. Windows ist nicht betroffen. Der Ausweg braucht keine Sitzung:
+
+1. Öffne ein Terminal im Projektordner.
+2. Führe `python3 .act/scripts/update.py` aus und bestätige. Das installiert 2.9.2 oder neuer.
+3. Starte Claude Code neu.
+
+Willst du bis dahin ganz ohne Hooks arbeiten, starte `claude --settings '{"disableAllHooks": true}'`. Die Prüfungen des
+Templates sind in dieser Sitzung aus.
 
 ## Was sich in einem Release geändert hat
 

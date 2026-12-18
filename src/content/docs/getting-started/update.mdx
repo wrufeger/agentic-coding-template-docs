@@ -58,6 +58,18 @@ Choose `release` unless you want to follow the template's development.
   at the task boundary or in a new session; the `act-update` skill does that follow-up first. Otherwise no restart is
   needed, because Claude Code reloads hooks, roles and skills itself.
 
+## Session locked after the update to 2.9.1
+
+On Debian, Ubuntu and other systems whose `sh` is dash, version 2.9.1 blocks every prompt in Claude Code with the message
+`Bad substitution`. Windows is not affected. The way out needs no session:
+
+1. Open a terminal in the project folder.
+2. Run `python3 .act/scripts/update.py` and confirm. It installs 2.9.2 or later.
+3. Start Claude Code again.
+
+To work without any hook until then, start `claude --settings '{"disableAllHooks": true}'`. The template's checks are off
+in that session.
+
 ## What changed in a release
 
 Version-specific notes, such as a setting to adjust or a one-time step after an update, are in the template's

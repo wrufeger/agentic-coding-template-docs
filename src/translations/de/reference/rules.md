@@ -636,7 +636,7 @@ Kostenregeln
 summary: Delegation und Auftragskopf, Warten, Ergänzen, Scripts, Commit-Schranke, Diff-Prüfung, Reset und Verwerfen
 
 ## R-cost-delegate
-<!-- source: 9dcc39bd31084722 -->
+<!-- source: 7bff08fc57dee09b -->
 Delegieren, wo es sich lohnt; der Auftragskopf
 summary: delegieren, wo sich eine Übergabe lohnt; Kopfzeilen Write scope, Cap, Tests; Tier aus der Rolle; kleine Aufträge, parallele Teile, kein Testlauf neben einem Schreibenden
 
@@ -664,7 +664,7 @@ der Rolle; eine `Tier:`-Zeile nennt nur eine Abweichung. Die Schätzung (`~<n> m
 dieser Worker beendet ist.
 
 Vor einem `builder`-Auftrag werden die Tests, Proben und Prüfungen, die das Verhalten schon festhalten, samt ihren
-Zusicherungen und die Stellen genannt, die verwenden, was der Auftrag umgestaltet, die Grenzfälle entschieden oder der Mensch gefragt und jedes Prüfkriterium als Befehl mit
+Zusicherungen und die Stellen genannt, die verwenden, was der Auftrag umgestaltet, die Grenzfälle entschieden (Liste: `topics/delegation.md` § Boundary cases) oder der Mensch gefragt und jedes Prüfkriterium als Befehl mit
 erwarteter Ausgabe angegeben. Aufträge klein schneiden: Ein Bewertungsauftrag umfasst etwa 10–12 Einheiten;
 Nacharbeit geht als neuer, kurzer Auftrag hinaus, nicht an einen Worker, dessen Kontext schon voll ist. Arbeit, die
 voraussichtlich länger als etwa fünf Minuten läuft, wird zuerst auf unabhängige Teile geprüft und in parallele
