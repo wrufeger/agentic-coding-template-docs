@@ -3,7 +3,7 @@ title: Update
 description: Die Scripts, Schritte und Sonderfälle hinter act-update.
 sidebar:
   order: 3
-sourceHash: 78d9d2054515558db385dbd9a65440199b002d300bcc2d2865f0ab9972b9863b
+sourceHash: 1b973a60a01a6afcbb434e81d686cff3e61edb75d56d7533f1424ab2f1826fb1
 ---
 
 import { Steps } from '@astrojs/starlight/components';
@@ -371,6 +371,9 @@ Siehe [Schichten und Overrides](/agentic-coding-template-docs/de/concepts/layers
   aussieht (unter Windows zählt `< /dev/null` dazu), nimmt es den sicheren Standardwert statt mit einem Traceback
   abzubrechen: keine Zustimmung zum Update und `abort` bei lokalen Änderungen in `.act/`.
 - **Ein Worker läuft:** `update.py` und die schreibenden Befehle von `packages.py` (`add`, `remove`, `install`, `update`) verweigern und nennen den laufenden Worker. Es gibt keinen Schalter, der das überspringt; ein Worker, der ohne Stopp abstürzte, gibt seinen Eintrag nach drei Stunden frei, oder `python .act/scripts/worker_scopes.py --free <id>` gibt ihn frei.
+- **Der Projektordner verschwindet während des Laufs:** Wird der Ordner, sein `.act/` oder sein `.git` inzwischen
+  entfernt, brechen `update.py` und `init.py` mit einer Meldung und Exit-Code 1 ab. In ein Projekt weiter oben schreiben
+  sie nie. Stelle den Ordner wieder her und starte den Lauf neu.
 - **`.act-local` ist ein Link aus dem Projekt hinaus:** Ein Worker-Start mit einer Zeile `Write scope:` oder `Tests:`
   wird abgelehnt; mach daraus einen gewöhnlichen Ordner oder setze `worker-write-scope` und `worker-scope-overlap` auf
   `warn`.
