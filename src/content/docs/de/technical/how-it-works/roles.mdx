@@ -3,7 +3,7 @@ title: Rollen und Worker
 description: Caps, Write Scope, Prüfungen, Regeln, Git-Zugriff und Messwerte hinter den Rollen und Workern.
 sidebar:
   order: 3
-sourceHash: 320722d246580b8d0b68730bf359c776405e9ab7e33339d34fa131aa4edbf96d
+sourceHash: e49d8049c917171350a59595b02fc46c34760f7a7cba1a58b304d0ad9bce0af2
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Rollen und Worker](/agentic-coding-template-docs/de/concepts/roles/): wie ein Auftrag abgegrenzt wird, was die Prüfungen ablehnen und was gemessen wird.
@@ -47,7 +47,7 @@ Der `reviewer`:
 
 ### Lesende Rollen
 
-- `explorer`, `debugger`, `quick-check` und `reviewer` liefern ihr Ergebnis nur als Text in der Antwort. Sie schreiben nichts außerhalb von `.act-local/tmp/` und keine Ergebnis- oder Brief-Datei, auch nicht über Heredoc, Script oder einen anderen Umweg; ein Auftrag, der eine Datei verlangt, bekommt den Text mit einem Hinweis zurück.
+- `explorer`, `debugger`, `quick-check` und `reviewer` liefern ihr Ergebnis nur als Text in der Antwort. Sie schreiben nichts außerhalb von `.act-local/tmp/` und keine Ergebnis- oder Brief-Datei, auch nicht über Heredoc, Script oder einen anderen Umweg; ein Auftrag, der eine Datei verlangt, bekommt den Text mit einem Hinweis zurück. Sie löschen nichts, auch nicht ihren eigenen Wegwerf-Ordner; den entfernt die Hauptsitzung nach der Abnahme.
 - Eine Rolle ohne Write-Werkzeug bekommt `Write scope: none`, den einzigen Wert für sie, und der Orchestrator schreibt ihr eine Brief-Datei.
 - `debugger` reproduziert durch Ausführen nur, wenn der Auftrag eine `Tests:`-Zeile hat. Er schlägt ein `git bisect` mit dem guten und dem schlechten Commit vor, statt es auszuführen, denn `git bisect` checkt aus und Git ist für einen Worker nur lesend.
 

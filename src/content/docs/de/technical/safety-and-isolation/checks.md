@@ -3,7 +3,7 @@ title: Die Prüfungen im Detail
 description: Wie sich die Prüfungen verhalten, was die aufwendigeren einzeln tun, Ignore-Dateien und warum die Prüfungen keine Sandbox sind.
 sidebar:
   order: 1
-sourceHash: 51964d3b2b4c3c7d4a954689456c93fab69aeade126d677cb80ded489c66f231
+sourceHash: 4b5fc0f99ebe6c13650704ff9725add80891b69b9e372409221caee3ad558166
 ---
 
 Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/#prüfungen-block-warn-off): Zeitgrenzen, die aufwendigeren Prüfungen einzeln und was die Prüfungen nicht sind. Die ganze Tabelle der Prüfungen mit ihren Standards steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#checks).
@@ -21,6 +21,7 @@ Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die
 ### secret-scan
 
 - `secret-scan` hält einen Commit an, dessen gestagter Diff ein Schlüssel- oder Token-Muster enthält.
+- Solange ein Merge-Konflikt noch nicht gestagt ist, wird die aufgelöste Datei mit `HEAD` verglichen; eine Datei, die `HEAD` nicht hat, wird ganz gelesen. Die Commit-Prüfung von `security-check` liest eine solche Datei genauso.
 - Eine Zeile mit einem `act:allow-secret`-Kommentar ist ausgenommen.
 - Für eine Datei, die keine Kommentare enthalten kann (JSON), trägst du die Zeile in `docs/ai/local/secret-accepted.md` als `- <path> <hash>: <reason>` ein. Die Haltemeldung gibt den fertigen Eintrag aus: Pfad und einen Zeilen-Hash, nie den Wert.
 - Eine geänderte Zeile, dieselbe Zeile in einer anderen Datei oder eine fehlende oder unlesbare Liste wird wieder angehalten.

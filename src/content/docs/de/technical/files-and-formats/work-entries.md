@@ -3,7 +3,7 @@ title: Inbox, Aufgaben und Journal
 description: Ordner, Kopffelder, Statusablauf, Archiv, Compacting und Id-Vergabe hinter den Einträgen unter docs/ai/.
 sidebar:
   order: 1
-sourceHash: 6ed14c49aff5fed6417b09e7bf8678483be6648e9dfd768301523560555be421
+sourceHash: c40247ab487244d7e1662638881cde077a6016a4016f54dce2b9cfc34720f081
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/concepts/work-entries/): die Dateien und ihre Kopffelder, den Statusablauf, wie Archiv und Compacting arbeiten und wann ein Eintrag seine Id bekommt.
@@ -169,7 +169,8 @@ Der aktuelle Arbeitsstand selbst liegt im von Git ignorierten `.act-local/state/
 
 Proben, Wegwerfprojekte, Klone und Hilfsdateien entstehen nur, wenn die Arbeit sie braucht, und nur unter `.act-local/tmp/<task-id>-<slug>/` (`.act-local/tmp/<YYYYMMDD>-<slug>/` für Arbeit ohne Aufgabe, etwa einen Skill-Lauf oder einen Doctor-Bericht): nie im System-Temp-Verzeichnis und nie direkt unter `.act-local/` (`R-work-throwaway`).
 
-- Wer sie anlegt, entfernt sie nach Gebrauch; ein Worker sagt das in seinem Ergebnis, und `.act-local/tmp/` steht jedem Worker offen, egal welchen `Write scope:` er hat.
+- Wer sie anlegt, entfernt sie nach Gebrauch; ein Worker sagt das in seinem Ergebnis. Ein nur lesender Worker (`Write scope: none`) entfernt nichts: Er nennt den Ordner, und die Hauptsitzung entfernt ihn nach der Abnahme.
+- `.act-local/tmp/` steht jedem Worker offen, egal welchen `Write scope:` er hat.
 - Eine Probe setzt nie ein Zugriffsrecht, das ihr Besitzer nicht allein zurücknehmen könnte, und nimmt jedes Recht zurück, das sie gesetzt hat.
 - Committet der Assistent eine Aufgabe, entfernt `act-commit` die Ordner dieser Aufgabe (`act_local_tidy.py --task <id>`). Ein einzelner Ordner geht mit `--folder <task-id>-<slug>` oder `--folder <YYYYMMDD>-<slug>`.
 - Was übrig bleibt, räumt `act-local-tidy` beim Sitzungsstart nach 7 Tagen ab, es sei denn, der Name beginnt mit der Id einer offenen Aufgabe oder `act-local-keep` nennt ihn (siehe die [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#checks)).

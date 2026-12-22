@@ -77,15 +77,16 @@ wörtlichen Text; ein Worker liest Bilder selbst). Ausnahme: Das Bild ist selbst
 Barrierefreiheit), oder der Mensch verlangt es.
 
 ## R-work-throwaway
-<!-- source: dea7c07bb9044088 -->
+<!-- source: 588c4fe1d6dc9d9c -->
 Wegwerfmaterial hat einen Ort und verschwindet wieder
-summary: Wegwerfmaterial nur bei Bedarf, unter .act-local/tmp/, von dem entfernt, der es angelegt hat
+summary: Wegwerfmaterial nur bei Bedarf, unter .act-local/tmp/, von dem entfernt, der es angelegt hat (das eines nur lesenden Workers vom Orchestrator)
 
 Wegwerfmaterial — Proben, Wegwerfprojekte, Klone, Ausgabe- und Arbeitsdateien — wird nur angelegt, wenn die Arbeit
 es braucht, und nur unter `.act-local/tmp/<task-id>-<slug>/` oder, für Arbeit ohne Aufgabe, unter
 `.act-local/tmp/<YYYYMMDD>-<slug>/`: nie im System-Temp-Verzeichnis und nie direkt unter `.act-local/`. Wer es
 anlegt, entfernt es wieder, sobald es seinen Zweck erfüllt hat; das Ergebnis eines Workers sagt, dass er es getan
-hat oder was übrig ist und warum. `.act-local/tmp/` steht jedem Worker offen. Eine Probe setzt nie ein Zugriffsrecht,
+hat oder was übrig ist und warum. Ein Worker mit `Write scope: none` entfernt nichts: Sein Ergebnis nennt den
+Ordner, und der Orchestrator entfernt ihn nach der Abnahme. `.act-local/tmp/` steht jedem Worker offen. Eine Probe setzt nie ein Zugriffsrecht,
 das ihr Eigentümer nicht allein zurücknehmen könnte, und nimmt jedes Recht, das sie gesetzt hat, in einem `finally`
 zurück. `act-local-tidy` räumt, was nach 7 Tagen übrig ist, außer der Name beginnt mit der ID einer offenen Aufgabe
 oder `act-local-keep` führt ihn auf. Einzelheiten: `topics/checks.md` § `R-work-throwaway`.

@@ -46,7 +46,7 @@ The `reviewer`:
 
 ### Read-only roles
 
-- `explorer`, `debugger`, `quick-check` and `reviewer` return their result only as text in the reply. They write nothing outside `.act-local/tmp/` and no result or brief file, not through a heredoc, script or other detour either; an assignment that asks for a file gets the text back with a note.
+- `explorer`, `debugger`, `quick-check` and `reviewer` return their result only as text in the reply. They write nothing outside `.act-local/tmp/` and no result or brief file, not through a heredoc, script or other detour either; an assignment that asks for a file gets the text back with a note. They delete nothing, not even their own throwaway folder; the main session removes it after acceptance.
 - A role without a Write tool gets `Write scope: none`, the only value for it, and the orchestrator writes a brief file for it.
 - `debugger` reproduces by running something only when the assignment has a `Tests:` line. It proposes a `git bisect` with the good and the bad commit instead of running it, since `git bisect` checks out and git is read-only for a worker.
 

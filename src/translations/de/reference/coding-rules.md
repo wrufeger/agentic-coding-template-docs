@@ -920,7 +920,7 @@ summary: ESLint mit `@nuxt/eslint` plus Prettier, oder was das Projekt eingerich
   was das Projekt tatsächlich installiert und konfiguriert hat (`R-code-tools`).
 
 ## CR-nuxt-tests
-<!-- source: 9fe985e8f06f2921 -->
+<!-- source: 8ffd97bb5f0262a8 -->
 Unit- und End-to-End-Tests
 summary: standardmäßig vitest/Playwright, aber die Suite, die das Projekt ausführt, muss bestehen; verankerte Locators, isolierte parallele Testserver, Seeding unter `fullyParallel`, geschlossene Browser-Kontexte, der lokale Typecheck, der `.nuxt/` in Ruhe lässt, lokale Unit-Läufe in der Umgebung des CI-Jobs
 
@@ -965,8 +965,8 @@ summary: standardmäßig vitest/Playwright, aber die Suite, die das Projekt ausf
   Prozess gehört, nie nach ihrem Alter (auf Nuxt 5 kann ein zweites `nuxt dev` auf dem Port des Eigentümers auch
   dessen Server stoppen: `.act/coding/reference/nuxt5.md` § `nuxt dev` lock and port takeover). Ordner pro Lauf
   liegen nur unter dem Wegwerf-Ordner der Aufgabe (nicht unter `node_modules`, nicht im Temp-Verzeichnis des
-  Systems): nur dort werden sie mit der Aufgabe oder von `act-local-tidy` entfernt, und nur dort darf jeder Worker
-  seine eigenen entfernen. Ein fester Ordner pro Testplatz
+  Systems): nur dort werden sie mit der Aufgabe oder von `act-local-tidy` entfernt, und nur dort darf ein Worker
+  seine eigenen entfernen (einer mit `Write scope: none` nennt sie stattdessen, `R-work-throwaway`). Ein fester Ordner pro Testplatz
   (ein über Läufe wiederverwendeter Build-Cache) liegt unter `.act-local/tmp/` mit einem Namen, den `act-local-keep`
   aufführt (`docs/ai/config.md`). Wer einen Lauf-Ordner angelegt hat, entfernt ihn nach dem Lauf, nie solange sein
   Server noch läuft (dieselbe Prüfung wie bei der veralteten Lock-Datei).

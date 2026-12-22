@@ -20,6 +20,7 @@ This page adds the mechanics behind the checks of [How configuration works](/age
 ### secret-scan
 
 - `secret-scan` holds a commit whose staged diff contains a key or token pattern.
+- While a merge conflict is not staged yet, the resolved file is compared with `HEAD`; a file `HEAD` does not have is read whole. The commit check of `security-check` reads such a file the same way.
 - A line that carries an `act:allow-secret` comment is exempt.
 - For a file that cannot hold comments (JSON), list the line in `docs/ai/local/secret-accepted.md` as `- <path> <hash>: <reason>`. The hold message prints the finished entry: path and a line hash, never the value.
 - A changed line, the same line in another file, or a missing or unreadable list is held again.
