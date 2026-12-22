@@ -140,7 +140,7 @@
     },
     ".claude/skills/act-update/SKILL.md": {
       "source": "docs/ai/local/skills/act-update/SKILL.md",
-      "sha256": "b9a58c9d9b166cbdf3c46de184c925d4995f49e92b8573af3edb06ce55cc224d"
+      "sha256": "cdc8f7022b220e1354d7efe36c4308e8dc32c3da8e944dc56500e35bcd08de64"
     },
     ".claude/skills/act-check-translations/SKILL.md": {
       "source": ".act/skills/act-check-translations/SKILL.md",
