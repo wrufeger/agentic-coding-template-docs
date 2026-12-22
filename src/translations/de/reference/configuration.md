@@ -213,7 +213,7 @@ Prompt-Hook gibt diesen Text mit der Nachricht an den Assistenten weiter (`[act]
 <text>`). Das Präfix hält sie von den Einstellungen auf dieser Seite getrennt.
 
 ## Session length
-<!-- source: a24234980d64d3b6 -->
+<!-- source: 43c3968a7ac8a2d0 -->
 | Schlüssel | Wert |
 | :--- | :--- |
 | `context-hint` | 250000 |
@@ -230,12 +230,14 @@ ohne erst das Board zu lesen. Er wird zuerst gekürzt oder weggelassen, wenn die
 Größengrenze stößt, und nach einer Verdichtung (Compaction) entfällt er (die Compaction-Notiz nennt die Aufgaben schon).
 
 `session-name`: `project` \| `auto` \| beliebiger anderer Text. `project` (Standard; ein fehlender Schlüssel gilt als
-`project`) setzt den Titel der Claude-Code-Sitzung auf den `name` aus dieser Datei, oder auf den Namen des
-Projektordners, solange `name` leer oder noch der Platzhalter ist, sodass eine Remote-Control-Sitzung auf dem Handy
-zeigt, zu welchem Projekt sie gehört. `auto` überlässt die Benennung dem Werkzeug. Jeder andere Text wird selbst als
-Titel verwendet (Steuerzeichen entfernt, höchstens 80 Zeichen). Gilt nur für Claude Code; der Titel wird gesetzt,
-wenn eine Sitzung startet, fortgesetzt oder gegabelt wird, und überschreibt nie einen, den du mit `/rename` oder
-`claude -n` gesetzt hast. Eine benannte Sitzung behält ihren Titel über `/clear` hinweg.
+`project`) setzt den Titel der Claude-Code-Sitzung (den auch `/rename` setzt) auf den `name` aus dieser Datei, oder auf
+den Namen des Projektordners, solange `name` leer oder noch der Platzhalter ist. `auto` überlässt die Benennung dem
+Werkzeug. Jeder andere Text wird selbst als Titel verwendet (Steuerzeichen entfernt, höchstens 80 Zeichen). Gilt nur für
+Claude Code; der Titel wird gesetzt, wenn eine Sitzung startet, fortgesetzt oder gegabelt wird, und mit der ersten
+Nachricht einer Sitzung, die noch keinen hat, etwa nach `/clear`. Er überschreibt nie einen, den du mit `/rename` oder
+`claude -n` gesetzt hast. Claude Code 2.1.354 gibt einen so gesetzten Titel weder an Remote Control weiter noch an den
+Namen, unter dem andere Sitzungen diese erreichen (`ListAgents`); dafür die Sitzung mit `claude -n` und dem Titel
+starten.
 
 `artifacts`: `on` \| `off`. `off` (Standard; ein fehlender Schlüssel oder jeder andere Wert gilt als `off`) trägt
 `"enableArtifact": false` in `.claude/settings.json` ein, sodass Claude Code das Werkzeug `Artifact` nicht mehr lädt —

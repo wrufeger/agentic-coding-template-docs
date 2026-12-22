@@ -3,7 +3,7 @@ title: Konfiguration im Detail
 description: Wie docs/ai/config.md gelesen und bearbeitet wird, Umgebungs-Overrides und die Mechanik hinter den Gruppen.
 sidebar:
   order: 4
-sourceHash: d8f6564be9b9554b1bcd1627fc7b3571c4370fc89ed5e30607e8f480c54c87b6
+sourceHash: 3a4eaf4cecc3dc39392f7dfc8fb57e348075aed8eda2f5c744fa37a3f7daf6f0
 ---
 
 Diese Seite ergänzt die Mechanik hinter [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/): wie die Datei gelesen und bearbeitet wird und was hinter den Gruppen liegt. Jeder Schlüssel mit seinen erlaubten Werten steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/). Die Prüfungen haben [eine eigene Seite](/agentic-coding-template-docs/de/technical/safety-and-isolation/checks/).
@@ -61,8 +61,9 @@ Diese Seite ergänzt die Mechanik hinter [So funktioniert die Konfiguration](/ag
 - `context-hint` (eine Token-Zahl, Standard 250000, oder `off`) ist die Kontextgröße, ab der der Assistent an der nächsten Aufgabengrenze `/clear` oder eine neue Sitzung vorschlägt. Der Hinweis kommt in dem Prompt, der die Grenze überschreitet, nicht erst einen Prompt später. Bevor er „jetzt `/clear`“ sagt, prüft der Assistent die Übergabe selbst (`handover.py`). Nach `/clear` setzt ein bloßes „weiter“ am Board an.
 - Die Grenze steigt nie über 80 % des Kontextfensters des Modells (Claude Code und Copilot): Die Statuszeile zeigt `ctx 125k/250k(1M)` mit dem größeren Fenster in Klammern, und der Sitzungsstart nennt einen kleineren Wert, den du setzen kannst. Ein Projekt, das noch auf dem alten Standard 180000 steht, setzt eine Migration auf 250000; jeder andere Wert bleibt.
 - Ab `context-hint` startet kein Worker mehr für ein neues Thema: Eine neue Anfrage wird nur verbucht, laufende Arbeit wird committet, dann `/clear`. Startet die Hauptsitzung ab dem Limit trotzdem einen Worker, nennt ein Hinweis Größe, Limit und diese Regel; er sperrt nie, und ein Worker für die laufende Aufgabe ist in Ordnung. Ein höheres Limit braucht deine ausdrückliche Zahl ([`R-work-handover`](/agentic-coding-template-docs/de/reference/rules/#r-work-handover)).
-- `session-name` (`project`, `auto` oder ein anderer Text, Standard `project`) setzt den Titel der Claude-Code-Sitzung bei Start, Fortsetzen und Fork. `project` nimmt den `name` des Projekts (sonst den Ordnernamen), sodass eine Remote-Control-Sitzung auf dem Handy zeigt, welches Projekt es ist; `auto` überlässt es dem Werkzeug; anderer Text wird der Titel.
+- `session-name` (`project`, `auto` oder ein anderer Text, Standard `project`) setzt den Titel der Claude-Code-Sitzung bei Start, Fortsetzen und Fork, außerdem mit der ersten Nachricht einer Sitzung, die noch keinen Titel hat, etwa nach `/clear`. `project` nimmt den `name` des Projekts (sonst den Ordnernamen); `auto` überlässt es dem Werkzeug; anderer Text wird der Titel.
   - Ein mit `/rename` oder `claude -n` gesetzter Titel wird nie überschrieben.
+  - Remote Control und andere Sitzungen sehen einen über `session-name` gesetzten Titel nicht (Claude Code 2.1.354). Dafür die Sitzung mit `claude -n` und dem Titel starten.
 - `task-wait-hours` (Standard 12) ist, wie lange eine begonnene Aufgabe still bleiben darf, bevor sie als wartend gilt.
 - `board-at-start` (`on` oder `off`, Standard `on`) fügt dem Sitzungsstart einen Auszug des Boards hinzu.
 - `artifacts` (`on` oder `off`, Standard `off`): `off` hält Claude Code davon ab, das Werkzeug `Artifact` zu laden, etwa 13.700 Token weniger pro Sitzungsstart.
