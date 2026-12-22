@@ -39,10 +39,10 @@
   },
   "template": {
     "version": "2.9.2",
-    "commit": "1b75a5d4ab62a11edb2181cc4ad401eb61ec6b95",
+    "commit": "6605e0182a439f676fca7b0c2527e74c84ec64d6",
     "source": "D:/dev/rufeger/agentic-coding-template",
     "ref": "main",
-    "manifest_sha256": "13558e71b17e0177a5a2e380f4b89b7ff1be3139484fa15aaa4f6e8621813531",
+    "manifest_sha256": "5ba850eeafe5d904d6436c3f16e1e9b97bb14629a544ce8eb83da5e6592e0bdc",
     "source_fingerprint": ""
   },
   "copies": {
