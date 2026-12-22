@@ -303,6 +303,8 @@ The session-start check `act-local-tidy` runs once a day in the background. It r
 - `tmp/` entries and unknown entries directly under `.act-local/` older than 7 days. Not removed: a name that starts
   with an open task's id, or one that `act-local-keep` in `docs/ai/config.md` § Checks lists. Throwaway material
   lives in `tmp/<task-id>-<slug>/`, or `tmp/<YYYYMMDD>-<slug>/` for work with no task.
+  An unknown entry outside `tmp/` also stays when it is or holds an env file, or when a document in `docs/` or the
+  project root names its path (`docs/ai/work/` and `docs/ai/inbox/` do not count).
 - all but the newest 5 backups of `update`.
 - compiled-module files (`.pyc`) under `.act-local/pyc/` that belong to another Python version than the running one
   and are older than 7 days (links are not followed, files of the running version are never touched).

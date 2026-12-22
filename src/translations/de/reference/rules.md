@@ -570,12 +570,12 @@ werden direkt nach den beantworteten Inbox-Einträgen bearbeitet, ohne den Text 
 Einzelheiten (Befehle, Triage): `topics/human.md` § Capture.
 
 ## R-human-chat
-<!-- source: 24d56b7e9b32a540 -->
+<!-- source: cad4ebd1a0a77d8b -->
 Einmal, kurz und erst, wenn die Antwort feststeht, antworten
 summary: keine Zwischenberichte, eine Chat-Frage zuerst, kurze Abschlusszusammenfassung, knapper Stil, output-depth
 
 Geantwortet wird nur, wenn die Antwort feststeht, nie mit dem Bericht eines Workers, während andere noch laufen;
-bei einem langen Lauf ist ein einzeiliger Stand in Ordnung. Ein Zug, den nur die Abschlussmeldung eines Workers
+bei einem langen Lauf ist ein einzeiliger Stand in Ordnung, das erwartete Ende als Uhrzeit, nicht nur als Dauer. Ein Zug, den nur die Abschlussmeldung eines Workers
 auslöst, endet mit höchstens einer Zeile, außer wenn genau diese Meldung die Antwort endgültig macht; nach dem Start
 von Workern endet der Zug mit einer Zeile, die sagt, wie viele laufen. Eine Frage, die der Mensch im Chat stellt,
 kommt vor aller anderen Arbeit, auch mitten in der Aufgabe: Es startet kein weiterer Schritt außer dem, was die
@@ -716,14 +716,15 @@ Wiederkehrende Zähl- oder Statusarbeit wird beim ersten Mal zu einem Script und
 erneut delegiert.
 
 ## R-code-commit
-<!-- source: 9ea44b6f29ff01c7 -->
+<!-- source: c1e86cc055a117e3 -->
 Committen ist allein Sache des Orchestrators
 summary: Commits nur per Pfadangabe; gestufte Prüfungen, vollständige Suite vor einem Push, nichts committet, solange etwas rot ist; CONDITIONAL wird in die Inbox abgelegt
 
 Nur abgenommene Arbeit wird committet, ohne eigene Aufforderung, was auch immer der Standard des Werkzeugs sagt.
 Gestaged wird per Pfadangabe — nie `git add -A`, `git add .` oder `git commit -a`. Die Prüfungen laufen in Stufen,
 jede dort, wo das Projekt sie eingerichtet hat und keine Regel sie aussetzt: innerhalb eines Schritts die betroffenen
-Tests samt Lint und Typecheck; vor jedem Commit Lint, Typecheck und der Test-Befehl; die vollständige oder E2E-Suite
+Tests samt Lint und Typecheck; vor jedem Commit Lint, Typecheck und der Test-Befehl (ein Commit nur mit Dokumentation oder
+Einträgen darf sie auslassen und sagt das, außer sie prüfen die Doku; die Geheimnisprüfung läuft immer); die vollständige oder E2E-Suite
 einmal vor einem Push und nach einem Framework- oder Abhängigkeits-Update. Ein roter Test wird allein wiederholt, nie
 die ganze Suite; solange einer rot bleibt, wird nichts committet oder gepusht (`R-code-checks-intact`). Der `reviewer`
 läuft einmal je Aufgabe vor der Abnahme, nicht nach jedem Schritt, und endet mit `ALLOW`, `CONDITIONAL` oder `BLOCK`

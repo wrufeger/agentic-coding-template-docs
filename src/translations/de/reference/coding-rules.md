@@ -1068,7 +1068,7 @@ summary: `NUXT_B8013` heißt abgeschaltet, Pinia 4 mit seinem Peer, der i18n-Rü
 - Die Nitro-v2-Brücke (`NUXT_B9003`) nie im eigenen Code nachbauen.
 
 ## CR-nuxt5-server
-<!-- source: 94ad1e519d35fa44 -->
+<!-- source: edc36f65139f0a01 -->
 Nitro 3 und h3 v2
 summary: ausdrückliche Imports aus `nuxt/server`, `event.req` als Web-Request, typisierte Bodies, `status`/`statusText`, kein Komma in Kommentaren an Export-Zeilen, Sicherheits-Header, CSP, frühe Abweisung, Dateien löschen unter dem Dev-Server des Eigentümers, eine synchrone Startprüfung
 
@@ -1108,6 +1108,9 @@ summary: ausdrückliche Imports aus `nuxt/server`, `event.req` als Web-Request, 
 - Eine Startprüfung in einem Nitro-Server-Plugin darf nicht mit einem asynchronen `throw` enden (der Prozess läuft
   weiter, jede Anfrage antwortet mit 500): sie synchron ausführen oder loggen und `process.exit(1)` aufrufen
   (`reference/nuxt5.md` § Asynchronous `throw` in a start check).
+- Ein Handler, der einen Datei-Stream zurückgibt, beantwortet `HEAD` selbst: gleiche Header, Body `null` und keine
+  geöffnete Datei (oder ihr Handle geschlossen). h3 v2 führt für `HEAD` den GET-Handler aus und verwirft den Stream
+  ungelesen (`reference/nuxt5.md` § `HEAD` on a file stream).
 - Speicher, der bei vielen verschiedenen URLs wächst (Nitro `3.0.261103-rc`): `reference/nuxt5.md` § Memory with many
   distinct URLs.
 - Jede Runtime-Abhängigkeit kommt in `package.json`, auch eine, die transitiv schon da ist.

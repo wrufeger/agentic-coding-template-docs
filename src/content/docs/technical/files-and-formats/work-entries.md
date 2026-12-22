@@ -168,7 +168,7 @@ Probes, throwaway projects, clones and scratch files are made only when the work
 
 - Whoever makes them removes them after use; a worker says so in its result, and `.act-local/tmp/` is open to every worker whatever its `Write scope:`.
 - A probe never sets an access right its owner could not take back alone, and takes back every right it set.
-- When the assistant commits a task, `act-commit` removes that task's folders (`act_local_tidy.py --task <id>`).
+- When the assistant commits a task, `act-commit` removes that task's folders (`act_local_tidy.py --task <id>`). A single folder goes with `--folder <task-id>-<slug>` or `--folder <YYYYMMDD>-<slug>`.
 - What is left is cleared at session start by `act-local-tidy` after 7 days, unless the name starts with an open task's id or `act-local-keep` lists it (see the [configuration reference](/agentic-coding-template-docs/reference/configuration/#checks)).
 
 ## Solo and team mode

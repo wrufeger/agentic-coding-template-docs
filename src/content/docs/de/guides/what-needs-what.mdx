@@ -3,7 +3,7 @@ title: "Konzept, Test, Review: was braucht was"
 description: Eine Entscheidungstabelle - braucht eine Änderung zuerst ein Konzept, einen Test oder anderen Beleg, ein Review - und was du im Chat sagst, um jedes zu starten, ihm zu widersprechen oder es anzufordern.
 sidebar:
   order: 6
-sourceHash: f0481bdee6f5c88dc5706930c367bde662f764903a99cf16de10f0c70b81a121
+sourceHash: 60e15a8538442c3bfd535f2773dbfefa39768685fd75002b81ecbb5c4ffba9b7
 ---
 
 import Chat from '../../../../components/Chat.astro';
@@ -85,7 +85,7 @@ Bei einem konstruierten Randfall blockiert er nicht; der wird als Backlog-Fall a
 Wo das Projekt die Prüfungen eingerichtet hat, laufen sie in Stufen (`R-code-commit`):
 
 - innerhalb eines Schritts: die betroffenen Tests mit Lint und Typecheck, auch wenn der Assistent die Korrekturen nach einem `BLOCK` selbst prüft,
-- vor jedem Commit: Lint, Typecheck und Tests, einmal auf dem abgenommenen Stand,
+- vor jedem Commit: Lint, Typecheck und Tests, einmal auf dem abgenommenen Stand; ein Commit nur mit Dokumentation oder Einträgen darf sie auslassen und sagt das, außer einer dieser Befehle prüft die Doku,
 - einmal vor einem Push und nach einem Update von Framework oder Abhängigkeiten: die volle oder E2E-Suite (ein optionaler vierter `commands`-Eintrag).
 
 Solange eine Prüfung rot bleibt, wird nichts committet oder gepusht.

@@ -3,7 +3,7 @@ title: Inbox, Aufgaben und Journal
 description: Ordner, Kopffelder, Statusablauf, Archiv, Compacting und Id-Vergabe hinter den Einträgen unter docs/ai/.
 sidebar:
   order: 1
-sourceHash: 53da299843aa6800b0627488cfbc218f239b5404d4ab035b2d4d24bece52e109
+sourceHash: 6ed14c49aff5fed6417b09e7bf8678483be6648e9dfd768301523560555be421
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Inbox, Aufgaben und Journal](/agentic-coding-template-docs/de/concepts/work-entries/): die Dateien und ihre Kopffelder, den Statusablauf, wie Archiv und Compacting arbeiten und wann ein Eintrag seine Id bekommt.
@@ -171,7 +171,7 @@ Proben, Wegwerfprojekte, Klone und Hilfsdateien entstehen nur, wenn die Arbeit s
 
 - Wer sie anlegt, entfernt sie nach Gebrauch; ein Worker sagt das in seinem Ergebnis, und `.act-local/tmp/` steht jedem Worker offen, egal welchen `Write scope:` er hat.
 - Eine Probe setzt nie ein Zugriffsrecht, das ihr Besitzer nicht allein zurücknehmen könnte, und nimmt jedes Recht zurück, das sie gesetzt hat.
-- Committet der Assistent eine Aufgabe, entfernt `act-commit` die Ordner dieser Aufgabe (`act_local_tidy.py --task <id>`).
+- Committet der Assistent eine Aufgabe, entfernt `act-commit` die Ordner dieser Aufgabe (`act_local_tidy.py --task <id>`). Ein einzelner Ordner geht mit `--folder <task-id>-<slug>` oder `--folder <YYYYMMDD>-<slug>`.
 - Was übrig bleibt, räumt `act-local-tidy` beim Sitzungsstart nach 7 Tagen ab, es sei denn, der Name beginnt mit der Id einer offenen Aufgabe oder `act-local-keep` nennt ihn (siehe die [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#checks)).
 
 ## Solo- und Team-Modus

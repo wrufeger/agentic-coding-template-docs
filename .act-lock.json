@@ -343,7 +343,7 @@
     ]
   },
   "overrides": {
-    "skill:act-update": "f223f291dcb0d41452396f9093661c3f3737a564cb1531cd6dec7c5dbb701bb6"
+    "skill:act-update": "dc9b7ddc6e141e871feef730aa2e4ec2fc931a1b20226306c7b61bdfa096805a"
   },
   "generated": {
     ".claude/rules/act-typescript.md": "66db12a71a8117bd7f31e8ee75380eaf7617e9ae3aea98f9d7f6b8d64cce29b0",

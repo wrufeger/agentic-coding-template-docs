@@ -120,7 +120,8 @@ This page adds the mechanics behind the checks of [How configuration works](/age
   - `tmp/` entries and unknown entries directly under `.act-local/` (none that a template script creates) that are older than 7 days and whose name does not start with an open task's id,
   - all but the newest 5 backups of `update`,
   - compiled-module files under `.act-local/pyc/` that belong to another Python version than the running one and are older than 7 days.
-- The next session start reports count, size and kinds; it names only entries that could not be removed.
+- An unknown entry stays whatever its age when it is an env file (`.env`, `.env.<x>`, `<x>.env`) or holds one, or when a document in the project root or below `docs/` names `.act-local/<name>`. Documents in `docs/ai/work/` and `docs/ai/inbox/` do not count.
+- The next session start reports count, size and kinds. It names the first five unknown entries and the entries that could not be removed.
 - The first run in a project only reports what it would remove; removal starts on a later day, after a session start has shown that report.
 - `warn` only reports, `off` skips it. `act-local-keep` lists patterns relative to `.act-local/` (for example `exports, tmp/long-*`) that are never removed, or `none`.
 - `python .act/scripts/act_local_tidy.py` shows the plan without removing anything. The rule behind it is [`R-work-throwaway`](/agentic-coding-template-docs/reference/rules/#r-work-throwaway).

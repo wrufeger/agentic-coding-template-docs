@@ -94,7 +94,7 @@ An assignment that runs tests or probes adds a `Tests:` line naming the files an
 
 - The runs work in the throwaway folder, with `TEMP`, `TMP` and `TMPDIR` pointed there where the runner allows.
 - Workers run tests only with a `Tests:` line, and only those the change affects. A probe a worker writes itself that reads and runs only its own throwaway material needs no `Tests:` line; running the project's code, tests or probes does.
-- The commit's checks (lint, typecheck, the test command) run once on the accepted state before the commit, from the orchestrator. A red test is re-run alone, never the whole suite.
+- The commit's checks (lint, typecheck, the test command) run once on the accepted state before the commit, from the orchestrator. A commit of documentation or records alone may skip them; the secret check always runs. A red test is re-run alone, never the whole suite.
 - Throwaway material goes into `.act-local/tmp/<task-id>-<slug>/` (`.act-local/tmp/<YYYYMMDD>-<slug>/` for work with no task).
 - `.act-local/tmp/` of the project is open to every worker whatever its scope, so the assignment needs no scope entry for it (`R-work-throwaway`).
 

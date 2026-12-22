@@ -3,7 +3,7 @@ title: Update
 description: Die Scripts, Schritte und Sonderfälle hinter act-update.
 sidebar:
   order: 3
-sourceHash: f59f48477a3ae1f43e8698cb847d4b18cb7eda73f0e3746d97704b50a7e1e497
+sourceHash: 78d9d2054515558db385dbd9a65440199b002d300bcc2d2865f0ab9972b9863b
 ---
 
 import { Steps } from '@astrojs/starlight/components';
@@ -316,6 +316,8 @@ Die Prüfung `act-local-tidy` läuft beim Sitzungsstart einmal am Tag im Hinterg
 - Einträge unter `tmp/` und unbekannte Einträge direkt unter `.act-local/`, die älter als 7 Tage sind. Nicht entfernt
   wird, was mit der Id einer offenen Aufgabe beginnt oder was `act-local-keep` in `docs/ai/config.md` § Checks nennt.
   Wegwerfmaterial liegt in `tmp/<task-id>-<slug>/`, bei Arbeit ohne Aufgabe in `tmp/<YYYYMMDD>-<slug>/`.
+  Ein unbekannter Eintrag außerhalb von `tmp/` bleibt auch, wenn er eine Env-Datei ist oder enthält oder wenn ein
+  Dokument in `docs/` oder im Projektstamm seinen Pfad nennt (`docs/ai/work/` und `docs/ai/inbox/` zählen nicht).
 - alle bis auf die neuesten 5 Backups von `update`.
 - kompilierte Moduldateien (`.pyc`) unter `.act-local/pyc/`, die zu einer anderen Python-Version als der laufenden
   gehören und älter als 7 Tage sind (Links werden nicht verfolgt, Dateien der laufenden Version nie angetastet).

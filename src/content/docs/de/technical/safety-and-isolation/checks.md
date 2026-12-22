@@ -3,7 +3,7 @@ title: Die Prüfungen im Detail
 description: Wie sich die Prüfungen verhalten, was die aufwendigeren einzeln tun, Ignore-Dateien und warum die Prüfungen keine Sandbox sind.
 sidebar:
   order: 1
-sourceHash: 7729d34b9379e6287d432ecae4248758cf53b7b9b75e5e286ed9ec3a61c49c23
+sourceHash: 51964d3b2b4c3c7d4a954689456c93fab69aeade126d677cb80ded489c66f231
 ---
 
 Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die Konfiguration](/agentic-coding-template-docs/de/concepts/configuration/#prüfungen-block-warn-off): Zeitgrenzen, die aufwendigeren Prüfungen einzeln und was die Prüfungen nicht sind. Die ganze Tabelle der Prüfungen mit ihren Standards steht in der [Konfigurationsreferenz](/agentic-coding-template-docs/de/reference/configuration/#checks).
@@ -122,7 +122,8 @@ Diese Seite ergänzt die Mechanik hinter den Prüfungen aus [So funktioniert die
   - `tmp/`-Einträge und unbekannte Einträge direkt unter `.act-local/` (keine, die ein Template-Skript anlegt), die älter als 7 Tage sind und deren Name nicht mit der ID einer offenen Aufgabe beginnt,
   - alle bis auf die neuesten 5 Sicherungen von `update`,
   - kompilierte Modul-Dateien unter `.act-local/pyc/`, die zu einer anderen Python-Version als der laufenden gehören und älter als 7 Tage sind.
-- Der nächste Sitzungsstart meldet Anzahl, Größe und Arten; er nennt nur Einträge, die sich nicht entfernen ließen.
+- Ein unbekannter Eintrag bleibt unabhängig vom Alter, wenn er eine Env-Datei ist (`.env`, `.env.<x>`, `<x>.env`) oder eine enthält oder wenn ein Dokument im Projektstamm oder unter `docs/` `.act-local/<name>` nennt. Dokumente in `docs/ai/work/` und `docs/ai/inbox/` zählen nicht.
+- Der nächste Sitzungsstart meldet Anzahl, Größe und Arten. Er nennt die ersten fünf unbekannten Einträge und die Einträge, die sich nicht entfernen ließen.
 - Der erste Lauf in einem Projekt meldet nur, was er entfernen würde; das Entfernen beginnt an einem späteren Tag, nachdem ein Sitzungsstart diese Meldung gezeigt hat.
 - `warn` meldet nur, `off` überspringt sie. `act-local-keep` listet Muster relativ zu `.act-local/` (zum Beispiel `exports, tmp/long-*`), die nie entfernt werden, oder `none`.
 - `python .act/scripts/act_local_tidy.py` zeigt den Plan, ohne etwas zu entfernen. Die Regel dahinter ist [`R-work-throwaway`](/agentic-coding-template-docs/de/reference/rules/#r-work-throwaway).

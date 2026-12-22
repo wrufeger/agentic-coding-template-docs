@@ -3,7 +3,7 @@ title: Rollen und Worker
 description: Caps, Write Scope, Prüfungen, Regeln, Git-Zugriff und Messwerte hinter den Rollen und Workern.
 sidebar:
   order: 3
-sourceHash: 5d4fa4ef03ec98a4a37285c13fec2097569e660ac21b3b683b4cec7385592c2e
+sourceHash: 320722d246580b8d0b68730bf359c776405e9ab7e33339d34fa131aa4edbf96d
 ---
 
 Diese Seite ergänzt die Mechanik hinter [Rollen und Worker](/agentic-coding-template-docs/de/concepts/roles/): wie ein Auftrag abgegrenzt wird, was die Prüfungen ablehnen und was gemessen wird.
@@ -95,7 +95,7 @@ Ein Auftrag, der Tests oder Proben ausführt, fügt eine Zeile `Tests:` mit den 
 
 - Die Läufe arbeiten im Wegwerf-Ordner, mit `TEMP`, `TMP` und `TMPDIR` dorthin gelegt, wo der Runner es zulässt.
 - Worker führen Tests nur mit einer `Tests:`-Zeile aus, und nur die, die die Änderung betreffen. Eine Probe, die ein Worker selbst schreibt und die nur sein eigenes Wegwerfmaterial liest und ausführt, braucht keine `Tests:`-Zeile; den Code, die Tests oder Proben des Projekts auszuführen schon.
-- Die Prüfungen des Commits (Lint, Typecheck, der Testbefehl) laufen einmal auf dem abgenommenen Stand vor dem Commit, durch den Orchestrator. Ein roter Test wird allein wiederholt, nie die ganze Suite.
+- Die Prüfungen des Commits (Lint, Typecheck, der Testbefehl) laufen einmal auf dem abgenommenen Stand vor dem Commit, durch den Orchestrator. Ein Commit nur mit Dokumentation oder Einträgen darf sie auslassen; die Geheimnisprüfung läuft immer. Ein roter Test wird allein wiederholt, nie die ganze Suite.
 - Wegwerfmaterial gehört nach `.act-local/tmp/<task-id>-<slug>/` (`.act-local/tmp/<YYYYMMDD>-<slug>/` für Arbeit ohne Aufgabe).
 - `.act-local/tmp/` des Projekts steht jedem Worker offen, gleich welchen Write Scope er hat; der Auftrag braucht dafür keinen Scope-Eintrag (`R-work-throwaway`).
 
